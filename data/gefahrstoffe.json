@@ -1,0 +1,592 @@
+[
+  {
+    "un": "1001",
+    "name": "Acetylen, gelöst",
+    "hazardClass": "2.1",
+    "hazardNumber": "239",
+    "risk": "Hoch entzündlich, explosionsgefährlich, instabil",
+    "firstActions": "Zündquellen entfernen, Flasche kühlen, nicht erschüttern",
+    "ppe": "Vollschutz + AS, Hitzeschutz",
+    "evacuation": "300 m bei Feuer"
+  },
+  {
+    "un": "1005",
+    "name": "Ammoniak, wasserfrei",
+    "hazardClass": "2.3",
+    "hazardNumber": "268",
+    "risk": "Giftig, ätzend, beißender Geruch",
+    "firstActions": "Niederschlagen mit Sprühstrahl, Bevölkerung warnen, Lüften",
+    "ppe": "CSA + Atemschutz",
+    "evacuation": "200 m + windseitig 800 m"
+  },
+  {
+    "un": "1006",
+    "name": "Argon, verdichtet",
+    "hazardClass": "2.2",
+    "hazardNumber": "20",
+    "risk": "Erstickungsgefahr in geschlossenen Räumen",
+    "firstActions": "Lüften, Behälter bergen, kühlen",
+    "ppe": "AS unter Pressluft",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1011",
+    "name": "Butan",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich, schwerer als Luft, Verpuffungsgefahr",
+    "firstActions": "Zündquellen entfernen, Sprühstrahl, Quelle absperren",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m, bei Feuer 800 m"
+  },
+  {
+    "un": "1017",
+    "name": "Chlor",
+    "hazardClass": "2.3",
+    "hazardNumber": "265",
+    "risk": "Sehr giftig, ätzend, gelb-grünes Gas",
+    "firstActions": "Niederschlagen mit Wasserwand, Bevölkerung warnen",
+    "ppe": "CSA Form 1",
+    "evacuation": "500 m + windseitig 1000 m"
+  },
+  {
+    "un": "1040",
+    "name": "Ethylenoxid",
+    "hazardClass": "2.3",
+    "hazardNumber": "263",
+    "risk": "Giftig, hoch entzündlich, krebserzeugend",
+    "firstActions": "Quelle absperren, Wassersprühstrahl, Bevölkerung warnen",
+    "ppe": "CSA",
+    "evacuation": "500 m"
+  },
+  {
+    "un": "1046",
+    "name": "Helium, verdichtet",
+    "hazardClass": "2.2",
+    "hazardNumber": "20",
+    "risk": "Erstickungsgefahr",
+    "firstActions": "Lüften, Behälter kühlen",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1049",
+    "name": "Wasserstoff, verdichtet",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich, Knallgasbildung",
+    "firstActions": "Quelle absperren, Zündquellen entfernen",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m, Feuer 800 m"
+  },
+  {
+    "un": "1066",
+    "name": "Stickstoff, verdichtet",
+    "hazardClass": "2.2",
+    "hazardNumber": "20",
+    "risk": "Erstickungsgefahr",
+    "firstActions": "Lüften, kühlen",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1072",
+    "name": "Sauerstoff, verdichtet",
+    "hazardClass": "2.2",
+    "hazardNumber": "25",
+    "risk": "Brandfördernd, keine Öle/Fette",
+    "firstActions": "Quelle abstellen, kühlen, ölfrei",
+    "ppe": "AS, ölfreie Schutzkleidung",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1075",
+    "name": "Petroleumgase verflüssigt (LPG)",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich, schwerer als Luft",
+    "firstActions": "Quelle absperren, Sprühstrahl, Zündquellen weg",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m, Feuer 800 m"
+  },
+  {
+    "un": "1090",
+    "name": "Aceton",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich",
+    "firstActions": "Schaum/CO₂, Quelle absperren",
+    "ppe": "AS + CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1114",
+    "name": "Benzol",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich, krebserzeugend",
+    "firstActions": "Schaum, Auffangen, Bevölkerung warnen",
+    "ppe": "CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1170",
+    "name": "Ethanol",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich",
+    "firstActions": "Schaum/Wasser, Auffangen",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1202",
+    "name": "Dieselkraftstoff / Heizöl EL",
+    "hazardClass": "3",
+    "hazardNumber": "30",
+    "risk": "Entzündbar, umweltgefährlich",
+    "firstActions": "Schaum, Auffangen, Ölbindemittel, Gewässerschutz",
+    "ppe": "AS + Chemikalienschutz",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1203",
+    "name": "Benzin / Ottokraftstoff",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich, Dämpfe schwerer als Luft",
+    "firstActions": "Schaum, Quelle absperren, Zündquellen weg",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "50 m, Feuer 300 m"
+  },
+  {
+    "un": "1206",
+    "name": "Heptan",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich",
+    "firstActions": "Schaum/CO₂",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1219",
+    "name": "Isopropanol (2-Propanol)",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich",
+    "firstActions": "Schaum/Wasser",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1230",
+    "name": "Methanol",
+    "hazardClass": "3",
+    "hazardNumber": "336",
+    "risk": "Leicht entzündlich, giftig",
+    "firstActions": "Schaum/Wasser, Bevölkerung warnen",
+    "ppe": "CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1267",
+    "name": "Erdöl, roh",
+    "hazardClass": "3",
+    "hazardNumber": "30",
+    "risk": "Entzündbar, umweltgefährlich",
+    "firstActions": "Schaum, Auffangen, Gewässerschutz",
+    "ppe": "AS + Chemikalienschutz",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1268",
+    "name": "Erdöldestillate, n.a.g.",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich",
+    "firstActions": "Schaum, Auffangen",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1294",
+    "name": "Toluol",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Leicht entzündlich, gesundheitsschädlich",
+    "firstActions": "Schaum, Auffangen, lüften",
+    "ppe": "AS + CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1307",
+    "name": "Xylene",
+    "hazardClass": "3",
+    "hazardNumber": "33",
+    "risk": "Entzündbar, gesundheitsschädlich",
+    "firstActions": "Schaum, Auffangen",
+    "ppe": "AS + CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1325",
+    "name": "Entzündbarer organischer Feststoff, n.a.g.",
+    "hazardClass": "4.1",
+    "hazardNumber": "40",
+    "risk": "Brennbarer Feststoff",
+    "firstActions": "Wasser/Schaum, Glutnester ablöschen",
+    "ppe": "AS",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1350",
+    "name": "Schwefel",
+    "hazardClass": "4.1",
+    "hazardNumber": "40",
+    "risk": "Brennbar, SO₂-Bildung",
+    "firstActions": "Wassersprühstrahl, Sprühnebel",
+    "ppe": "AS + CSA",
+    "evacuation": "100 m bei Feuer"
+  },
+  {
+    "un": "1361",
+    "name": "Kohle / Holzkohle",
+    "hazardClass": "4.2",
+    "hazardNumber": "40",
+    "risk": "Selbstentzündlich",
+    "firstActions": "Wasser, Glutnester durchsuchen, lüften",
+    "ppe": "AS",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1381",
+    "name": "Phosphor, weiß/gelb",
+    "hazardClass": "4.2",
+    "hazardNumber": "46",
+    "risk": "Selbstentzündlich, sehr giftig",
+    "firstActions": "Unter Wasser halten, mit Sand abdecken",
+    "ppe": "CSA",
+    "evacuation": "200 m"
+  },
+  {
+    "un": "1428",
+    "name": "Natrium",
+    "hazardClass": "4.3",
+    "hazardNumber": "X423",
+    "risk": "Reagiert heftig mit Wasser → H₂",
+    "firstActions": "KEIN Wasser! Trockenlöschpulver, Sand",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1442",
+    "name": "Ammoniumperchlorat",
+    "hazardClass": "5.1",
+    "hazardNumber": "50",
+    "risk": "Brandfördernd, explosionsgefährlich",
+    "firstActions": "Viel Wasser, brennbare Stoffe entfernen",
+    "ppe": "AS",
+    "evacuation": "500 m"
+  },
+  {
+    "un": "1486",
+    "name": "Kaliumnitrat",
+    "hazardClass": "5.1",
+    "hazardNumber": "50",
+    "risk": "Brandfördernd",
+    "firstActions": "Viel Wasser",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1654",
+    "name": "Nikotin",
+    "hazardClass": "6.1",
+    "hazardNumber": "60",
+    "risk": "Giftig",
+    "firstActions": "Auffangen, abdecken",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1789",
+    "name": "Salzsäure",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Ätzend, HCl-Dämpfe",
+    "firstActions": "Niederschlagen, mit Wasser verdünnen",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1791",
+    "name": "Hypochlorit-Lösung",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Ätzend, oxidierend, Cl₂-Bildung",
+    "firstActions": "Wasser sprühen, nicht mit Säuren mischen",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1805",
+    "name": "Phosphorsäure",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Ätzend",
+    "firstActions": "Mit Wasser verdünnen, neutralisieren",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1813",
+    "name": "Kaliumhydroxid, fest",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend",
+    "firstActions": "Trocken aufnehmen, danach neutralisieren",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1814",
+    "name": "Kaliumhydroxid-Lösung",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend",
+    "firstActions": "Auffangen, neutralisieren",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1823",
+    "name": "Natriumhydroxid, fest",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend",
+    "firstActions": "Trocken aufnehmen",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1824",
+    "name": "Natronlauge",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend",
+    "firstActions": "Auffangen, neutralisieren",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "1830",
+    "name": "Schwefelsäure",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend, exotherm mit Wasser",
+    "firstActions": "NIE direkt Wasser einleiten – mit Sand binden",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1888",
+    "name": "Chloroform",
+    "hazardClass": "6.1",
+    "hazardNumber": "60",
+    "risk": "Giftig, narkotisch",
+    "firstActions": "Auffangen, lüften",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "1942",
+    "name": "Ammoniumnitrat",
+    "hazardClass": "5.1",
+    "hazardNumber": "50",
+    "risk": "Brandfördernd, kann detonieren",
+    "firstActions": "Viel Wasser, brennbare Stoffe entfernen, NIE einschließen",
+    "ppe": "AS",
+    "evacuation": "500 m – bei Feuer 1000 m"
+  },
+  {
+    "un": "1950",
+    "name": "Aerosole",
+    "hazardClass": "2.1",
+    "hazardNumber": "",
+    "risk": "Druckbehälter, Berstgefahr",
+    "firstActions": "Kühlen, Sicherheitsabstand",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "1965",
+    "name": "Kohlenwasserstoffgasgemisch verflüssigt",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich (LPG-Gemisch)",
+    "firstActions": "Quelle absperren, Sprühstrahl",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m, Feuer 800 m"
+  },
+  {
+    "un": "1971",
+    "name": "Methan / Erdgas, verdichtet",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich, leichter als Luft",
+    "firstActions": "Quelle absperren, Zündquellen weg",
+    "ppe": "AS",
+    "evacuation": "100 m, Feuer 800 m"
+  },
+  {
+    "un": "1972",
+    "name": "Methan / Erdgas, tiefgekühlt (LNG)",
+    "hazardClass": "2.1",
+    "hazardNumber": "223",
+    "risk": "Tiefkalt, hoch entzündlich, Erfrierungsgefahr",
+    "firstActions": "Wasserspülung, kein direkter Wasserstrahl auf Flüssigphase",
+    "ppe": "AS + Tiefkalt-Schutz",
+    "evacuation": "200 m"
+  },
+  {
+    "un": "1978",
+    "name": "Propan",
+    "hazardClass": "2.1",
+    "hazardNumber": "23",
+    "risk": "Hoch entzündlich, schwerer als Luft",
+    "firstActions": "Quelle absperren, Sprühstrahl, Zündquellen weg",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m, Feuer 800 m"
+  },
+  {
+    "un": "2014",
+    "name": "Wasserstoffperoxid 20–60 %",
+    "hazardClass": "5.1",
+    "hazardNumber": "58",
+    "risk": "Brandfördernd, ätzend",
+    "firstActions": "Mit viel Wasser verdünnen",
+    "ppe": "CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "2031",
+    "name": "Salpetersäure",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Stark ätzend, oxidierend, NOx-Bildung",
+    "firstActions": "Mit viel Wasser verdünnen, NOx beachten",
+    "ppe": "CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "2067",
+    "name": "Ammoniumnitrathaltige Düngemittel",
+    "hazardClass": "5.1",
+    "hazardNumber": "50",
+    "risk": "Brandfördernd, kann detonieren",
+    "firstActions": "Viel Wasser, brennbare Stoffe entfernen",
+    "ppe": "AS",
+    "evacuation": "500 m"
+  },
+  {
+    "un": "2187",
+    "name": "Kohlendioxid, tiefgekühlt flüssig",
+    "hazardClass": "2.2",
+    "hazardNumber": "22",
+    "risk": "Erstickung, Erfrierung",
+    "firstActions": "Lüften, Bereich räumen",
+    "ppe": "AS + Tiefkalt-Schutz",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "2448",
+    "name": "Schwefel, geschmolzen",
+    "hazardClass": "4.1",
+    "hazardNumber": "44",
+    "risk": "Heiß, brennbar, SO₂",
+    "firstActions": "Sprühnebel, abkühlen lassen",
+    "ppe": "AS + Hitzeschutz",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "2790",
+    "name": "Essigsäure-Lösung",
+    "hazardClass": "8",
+    "hazardNumber": "80",
+    "risk": "Ätzend",
+    "firstActions": "Mit viel Wasser verdünnen",
+    "ppe": "CSA",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "2810",
+    "name": "Giftige organische Flüssigkeit, n.a.g.",
+    "hazardClass": "6.1",
+    "hazardNumber": "60",
+    "risk": "Giftig",
+    "firstActions": "Auffangen, abdecken",
+    "ppe": "CSA",
+    "evacuation": "100 m"
+  },
+  {
+    "un": "2924",
+    "name": "Entzündbare Flüssigkeit, ätzend",
+    "hazardClass": "3",
+    "hazardNumber": "338",
+    "risk": "Leicht entzündlich + ätzend",
+    "firstActions": "Schaum/CO₂, Auffangen",
+    "ppe": "CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "3077",
+    "name": "Umweltgefährdender Stoff, fest",
+    "hazardClass": "9",
+    "hazardNumber": "90",
+    "risk": "Wassergefährdend",
+    "firstActions": "Bergen, Gewässerschutz",
+    "ppe": "AS",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "3082",
+    "name": "Umweltgefährdender Stoff, flüssig",
+    "hazardClass": "9",
+    "hazardNumber": "90",
+    "risk": "Wassergefährdend",
+    "firstActions": "Auffangen, Gewässerschutz",
+    "ppe": "AS",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "3257",
+    "name": "Erwärmter flüssiger Stoff, n.a.g.",
+    "hazardClass": "9",
+    "hazardNumber": "99",
+    "risk": "Verbrennungsgefahr (>100 °C)",
+    "firstActions": "Abstand halten, abkühlen lassen",
+    "ppe": "Hitzeschutz",
+    "evacuation": "25 m"
+  },
+  {
+    "un": "3480",
+    "name": "Lithium-Ionen-Batterien",
+    "hazardClass": "9",
+    "hazardNumber": "90",
+    "risk": "Brand, Stichflamme, toxische Rauchgase",
+    "firstActions": "Sehr viel Wasser, Akku unter Wasser fluten, lange kühlen",
+    "ppe": "AS + CSA",
+    "evacuation": "50 m"
+  },
+  {
+    "un": "3481",
+    "name": "Lithium-Ionen-Batterien in/mit Ausrüstung",
+    "hazardClass": "9",
+    "hazardNumber": "90",
+    "risk": "Brand, Stichflamme, toxische Rauchgase",
+    "firstActions": "Viel Wasser, kühlen, Re-Ignition beachten",
+    "ppe": "AS",
+    "evacuation": "50 m"
+  }
+]

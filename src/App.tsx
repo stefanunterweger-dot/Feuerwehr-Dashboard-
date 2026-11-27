@@ -1,0 +1,118 @@
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
+import { BookOpen, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
+import { useAuth } from './auth';
+import type { Place } from './lib/geo';
+import { LoginScreen } from './screens/LoginScreen';
+import { SetupScreen } from './screens/SetupScreen';
+import { AccountSheet } from './screens/AccountSheet';
+
+// Bereiche werden erst beim Öffnen geladen → schnellerer Start bei schlechtem Netz.
+// Kurz nach dem Start werden alle im Hintergrund nachgeladen, damit sie auch offline verfügbar sind.
+const loaders = {
+  live: () => import('./modules/live/LivePage').then(m => ({ default: m.LivePage })),
+  wetter: () => import('./modules/wetter/WetterPage').then(m => ({ default: m.WetterPage })),
+  gefahrstoff: () => import('./modules/gefahrstoff/GefahrstoffPage').then(m => ({ default: m.GefahrstoffPage })),
+  navi: () => import('./modules/navi/NaviPage').then(m => ({ default: m.NaviPage })),
+  ausbildung: () => import('./modules/ausbildung/AusbildungPage').then(m => ({ default: m.AusbildungPage })),
+  admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
+};
+const LivePage = lazy(loaders.live);
+const WetterPage = lazy(loaders.wetter);
+const GefahrstoffPage = lazy(loaders.gefahrstoff);
+const NaviPage = lazy(loaders.navi);
+const AusbildungPage = lazy(loaders.ausbildung);
+const AdminPage = lazy(loaders.admin);
+
+/** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
+export interface PageProps {
+  /** Ziel an die Navi übergeben und dorthin wechseln */
+  navigateTo: (target: Place) => void;
+  navTarget: Place | null;
+}
+
+interface Tab {
+  id: string;
+  label: string;
+  icon: ComponentType<{ size?: number }>;
+  page: ComponentType<PageProps>;
+  adminOnly?: boolean;
+}
+
+// Neuer Bereich = neuer Eintrag hier + Ordner unter src/modules/
+const TABS: Tab[] = [
+  { id: 'live', label: 'Live', icon: Radio, page: LivePage },
+  { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage },
+  { id: 'gefahrstoff', label: 'Gefahrstoff', icon: TriangleAlert, page: GefahrstoffPage },
+  { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage },
+  { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true },
+];
+
+const tabFromHash = () => location.hash.replace('#', '') || 'live';
+
+export function App() {
+  const { phase } = useAuth();
+  if (phase === 'loading') return <div className="login"><div className="logo">FF</div></div>;
+  if (phase === 'setup') return <SetupScreen />;
+  if (phase === 'login') return <LoginScreen />;
+  return <MainApp />;
+}
+
+function MainApp() {
+  const { me, offline } = useAuth();
+  const [tabId, setTabId] = useState(tabFromHash);
+  const [navTarget, setNavTarget] = useState<Place | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => Object.values(loaders).forEach(load => void load().catch(() => {})), 3000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setTabId(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const tabs = TABS.filter(t => !t.adminOnly || me?.role === 'admin');
+  const tab = tabs.find(t => t.id === tabId) ?? tabs[0];
+  const go = (id: string) => { location.hash = id; setTabId(id); };
+
+  const navigateTo = useCallback((target: Place) => {
+    setNavTarget(target);
+    location.hash = 'navi';
+    setTabId('navi');
+  }, []);
+
+  const Page = tab.page;
+  return (
+    <div className="shell">
+      <header className="header">
+        <div className="logo">FF</div>
+        <div className="grow" style={{ flex: 1, minWidth: 0 }}>
+          <h1>FF Sirnitz</h1>
+          <small>{me?.rank} · {me?.name}</small>
+        </div>
+        <button className="header-btn" aria-label="Mein Konto" onClick={() => setAccountOpen(true)}>
+          <UserRound size={20} />
+        </button>
+      </header>
+      {offline && <div className="offline-bar">Offline – angezeigt wird der zuletzt geladene Stand</div>}
+      <main key={tab.id}>
+        <Suspense fallback={<div className="empty">Lädt …</div>}>
+          <Page navigateTo={navigateTo} navTarget={navTarget} />
+        </Suspense>
+      </main>
+      <nav className="tabbar" aria-label="Bereiche">
+        {tabs.map(t => (
+          <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
+            <t.icon />
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      {accountOpen && <AccountSheet onClose={() => setAccountOpen(false)} />}
+    </div>
+  );
+}

@@ -1,0 +1,132 @@
+import quizSeed from '../data/quiz.json';
+import hazmatSeed from '../data/gefahrstoffe.json';
+
+/** Standard-Link zur LFV-Einsatzkarte (aus der alten App übernommen) */
+export const DEFAULT_LIVE_URL =
+  'https://feuerwehr.einsatz.or.at/l/7pb7Gr717m?c={map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}';
+
+// Die Datenbank legt sich beim ersten Aufruf selbst an – keine manuellen Schritte in Cloudflare nötig.
+// Änderungen am Schema: neuen Eintrag an MIGRATIONS anhängen, bestehende Einträge nie ändern.
+const MIGRATIONS: string[][] = [
+  [
+    `CREATE TABLE IF NOT EXISTS members (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      rank TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'member',
+      pin_hash TEXT NOT NULL,
+      ai_access INTEGER NOT NULL DEFAULT 0,
+      quiz_access TEXT,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL,
+      last_login INTEGER,
+      login_count INTEGER NOT NULL DEFAULT 0,
+      failed_logins INTEGER NOT NULL DEFAULT 0,
+      lock_count INTEGER NOT NULL DEFAULT 0,
+      locked_until INTEGER NOT NULL DEFAULT 0
+    )`,
+    `CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS hazmat (
+      un TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      hazard_class TEXT NOT NULL,
+      hazard_number TEXT NOT NULL DEFAULT '',
+      risk TEXT NOT NULL,
+      first_actions TEXT NOT NULL,
+      ppe TEXT NOT NULL,
+      evacuation TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS quiz_questions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      category TEXT NOT NULL,
+      question TEXT NOT NULL,
+      answers TEXT NOT NULL,
+      correct INTEGER NOT NULL,
+      explanation TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL DEFAULT 0
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_quiz_category ON quiz_questions(category, position)`,
+    `CREATE TABLE IF NOT EXISTS quiz_results (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      category TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      total INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_results_member ON quiz_results(member_id)`,
+  ],
+];
+
+let ready: Promise<void> | null = null;
+
+export function ensureSchema(db: D1Database): Promise<void> {
+  ready ??= migrate(db).catch(err => {
+    ready = null; // beim nächsten Aufruf erneut versuchen
+    throw err;
+  });
+  return ready;
+}
+
+async function migrate(db: D1Database): Promise<void> {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)`).run();
+  const row = await db.prepare(`SELECT version FROM schema_version LIMIT 1`).first<{ version: number }>();
+  if (!row) await db.prepare(`INSERT INTO schema_version (version) VALUES (0)`).run();
+  let version = row?.version ?? 0;
+
+  while (version < MIGRATIONS.length) {
+    await db.batch([
+      ...MIGRATIONS[version].map(sql => db.prepare(sql)),
+      db.prepare(`UPDATE schema_version SET version = ?`).bind(version + 1),
+    ]);
+    version++;
+  }
+  await seed(db);
+}
+
+/** Füllt leere Tabellen mit den Startdaten aus data/*.json */
+async function seed(db: D1Database): Promise<void> {
+  const counts = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM hazmat) AS h,
+              (SELECT COUNT(*) FROM quiz_questions) AS q,
+              (SELECT COUNT(*) FROM settings WHERE key = 'liveUrl') AS s`,
+    )
+    .first<{ h: number; q: number; s: number }>();
+
+  const stmts: D1PreparedStatement[] = [];
+  if (!counts?.h) {
+    for (const h of hazmatSeed) {
+      stmts.push(
+        db
+          .prepare(`INSERT OR IGNORE INTO hazmat VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(h.un, h.name, h.hazardClass, h.hazardNumber, h.risk, h.firstActions, h.ppe, h.evacuation),
+      );
+    }
+  }
+  if (!counts?.q) {
+    for (const cat of quizSeed) {
+      cat.questions.forEach((q, i) =>
+        stmts.push(
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO quiz_questions (category, question, answers, correct, explanation, position)
+               VALUES (?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(cat.category, q.question, JSON.stringify(q.answers), q.correct, q.explanation, i),
+        ),
+      );
+    }
+  }
+  if (!counts?.s) {
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO settings VALUES ('liveUrl', ?)`).bind(DEFAULT_LIVE_URL));
+  }
+  // in Häppchen schreiben, damit einzelne Batches klein bleiben
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+}

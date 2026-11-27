@@ -1,0 +1,88 @@
+import { useEffect, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Navigation, RotateCcw, Search } from 'lucide-react';
+import { appleMapsUrl, distanceKm, estimateMinutes, geocode, googleMapsUrl, HQ, isApple, type Place } from '../../lib/geo';
+import type { PageProps } from '../../App';
+
+const pin = (cls: string, text: string) =>
+  L.divIcon({ className: '', html: `<div class="map-pin ${cls}">${text}</div>`, iconSize: [32, 32], iconAnchor: [16, 16] });
+
+export function NaviPage({ navTarget }: PageProps) {
+  const mapEl = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const [target, setTarget] = useState<Place | null>(navTarget);
+  const [query, setQuery] = useState('');
+  const [msg, setMsg] = useState('');
+
+  // Karte einmalig aufbauen
+  useEffect(() => {
+    if (!mapEl.current) return;
+    const m = L.map(mapEl.current).setView([HQ.lat, HQ.lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
+    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup('Gerätehaus FF Sirnitz');
+    layer.current = L.layerGroup().addTo(m);
+    m.on('click', e => setTarget({ lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` }));
+    map.current = m;
+    return () => { m.remove(); map.current = null; };
+  }, []);
+
+  // Ziel einzeichnen
+  useEffect(() => {
+    const m = map.current;
+    const g = layer.current;
+    if (!m || !g) return;
+    g.clearLayers();
+    if (!target) { m.setView([HQ.lat, HQ.lng], 13); return; }
+    L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(target.label);
+    const line = L.polyline([[HQ.lat, HQ.lng], [target.lat, target.lng]], { color: '#991B1B', weight: 4, dashArray: '8 8' }).addTo(g);
+    m.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 16 });
+  }, [target]);
+
+  const search = async () => {
+    if (!query.trim()) return;
+    setMsg('Suche …');
+    try {
+      const place = await geocode(query.trim());
+      setMsg(place ? '' : 'Adresse nicht gefunden.');
+      if (place) setTarget(place);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Fehler bei der Adresssuche');
+    }
+  };
+
+  const km = target ? distanceKm(HQ, target) : 0;
+  const apple = isApple();
+
+  return (
+    <div className="stack">
+      <h2 className="page-title">Navigation</h2>
+      <form className="card stack" onSubmit={e => { e.preventDefault(); void search(); }}>
+        <div className="field">
+          <label htmlFor="nav-q">Einsatzort</label>
+          <input id="nav-q" className="input" placeholder="z. B. Sirnitz 12, 9571 Sirnitz" value={query} onChange={e => setQuery(e.target.value)} enterKeyHint="search" />
+        </div>
+        <div className="btn-row">
+          <button className="btn" type="submit"><Search /> Suchen</button>
+          <button className="btn ghost" type="button" onClick={() => { setTarget(null); setQuery(''); setMsg(''); }}><RotateCcw /> Zurücksetzen</button>
+        </div>
+        <div className="small muted">{msg || 'Tipp: Ziel auch direkt auf der Karte antippen.'}</div>
+      </form>
+
+      <div className="card flush"><div ref={mapEl} className="map" /></div>
+
+      {target && (
+        <div className="card">
+          <div className="kv"><span className="k">Ziel</span><span className="v small">{target.label}</span></div>
+          <div className="kv"><span className="k">Luftlinie ab Gerätehaus</span><span className="v">{km.toLocaleString('de-AT', { maximumFractionDigits: 1 })} km</span></div>
+          <div className="kv"><span className="k">Fahrzeit (grob geschätzt)</span><span className="v">ca. {estimateMinutes(km)} Min</span></div>
+          <div className="btn-row" style={{ marginTop: 10 }}>
+            <a className={`btn ${apple ? '' : 'secondary'}`} href={appleMapsUrl(target)}><Navigation /> Apple Karten</a>
+            <a className={`btn ${apple ? 'secondary' : ''}`} href={googleMapsUrl(target)} target="_blank" rel="noopener"><Navigation /> Google Maps</a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

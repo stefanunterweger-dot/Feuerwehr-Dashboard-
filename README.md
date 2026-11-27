@@ -1,26 +1,44 @@
 # FF Sirnitz – Einsatz-App
 
 Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrstoffe,
-Navigation, Ausbildung (Quiz), KI-Einsatzberater und Administration.
+Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
 
-Live: https://feuerwehrsirnitz.netlify.app
+- **Einrichtung:** [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
+- **Analyse der alten Version:** [docs/ANALYSE.md](docs/ANALYSE.md)
+- **Ideen für die nächsten Schritte:** [docs/IDEEN.md](docs/IDEEN.md)
 
-## Ordner
+## Aufbau
 
 | Pfad | Inhalt |
 |---|---|
-| `legacy/` | Unveränderter Originalstand der Live-Seite (gesichert am 27.11.2026) |
-| `docs/ANALYSE.md` | Analyse des Originalstands: Aufbau, Funktionen, Probleme |
-| `netlify.toml` | Netlify-Konfiguration (aktuell: `legacy/` wird ausgeliefert) |
+| `src/` | Oberfläche (React + TypeScript) |
+| `src/modules/<bereich>/` | Ein Ordner pro Tab: `live`, `wetter`, `gefahrstoff`, `navi`, `ausbildung`, `admin` |
+| `src/App.tsx` | Tab-Leiste – neuer Bereich = neuer Eintrag in `TABS` |
+| `src/styles.css` | Design (Farben/Abstände als Variablen, hell + dunkel) |
+| `server/` | Schnittstelle `/api` (Hono) – Login, Mitglieder, Daten |
+| `server/schema.ts` | Datenbank-Tabellen; legt sich selbst an und füllt Startdaten ein |
+| `functions/api/` | Cloudflare-Anbindung der Schnittstelle |
+| `shared/` | Typen, die Oberfläche und Server gemeinsam nutzen |
+| `data/` | Startdaten: `quiz.json` (240 Fragen), `gefahrstoffe.json` (59 Stoffe) |
+| `public/` | Icons, Manifest, Service Worker (Offline) |
+| `tests/` | API-Tests |
+| `legacy/` | Unveränderter Stand der alten App (nur zum Nachschlagen) |
 
-## Plan für eine wartbare Version
+## Technik
 
-1. **Phase 0: Quellcode sichern** ✅
-   Originalstand liegt in `legacy/`. Netlify wird mit diesem GitHub-Repo verbunden,
-   dann deployt jeder Push automatisch. Die URL bleibt gleich.
-2. **Phase 1: Neue Struktur, gleiche Funktionen**
-   Vite + TypeScript, ein Modul pro Tab, CSS getrennt, Daten (Gefahrstoffe, Quiz) als JSON.
-3. **Phase 2: Sicherheit**
-   Firebase Auth, Firestore-Regeln im Repo, KI-Key nur serverseitig (Netlify Function),
-   Firebase-Konfiguration als Umgebungsvariable statt Einladungslink.
-4. **Phase 3: Neue Funktionen** (später festzulegen)
+- **Oberfläche:** React 19, TypeScript, Vite, Leaflet (Karte), Lucide (Icons), Schriften lokal eingebunden (kein Google-Fonts-Abruf)
+- **Server:** Cloudflare Pages Functions + Hono, Datenbank Cloudflare D1 (SQLite)
+- **Login:** Name + PIN (4–6 Ziffern). PIN wird am Server geprüft (PBKDF2 + Salt + geheimer Schlüssel),
+  Sperre nach Fehlversuchen, Sitzung als HttpOnly-Cookie
+- **Offline:** App startet ohne Netz; Gefahrstoffe, Quiz und Einstellungen kommen aus dem zuletzt geladenen Stand
+
+## Lokal entwickeln
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars     # lokale Geheimnisse
+npm run preview                    # baut die App und startet http://localhost:8788
+npm run test:api                   # API-Tests (bei leerer lokaler Datenbank)
+```
+
+Ersteinrichtung lokal mit dem `SETUP_CODE` aus `.dev.vars`.
