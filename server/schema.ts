@@ -1,5 +1,4 @@
 import quizSeed from '../data/quiz.json';
-import hazmatSeed from '../data/gefahrstoffe.json';
 
 /** Standard-Link zur LFV-Einsatzkarte (aus der alten App übernommen) */
 export const DEFAULT_LIVE_URL =
@@ -32,16 +31,7 @@ const MIGRATIONS: string[][] = [
       expires_at INTEGER NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
-    `CREATE TABLE IF NOT EXISTS hazmat (
-      un TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      hazard_class TEXT NOT NULL,
-      hazard_number TEXT NOT NULL DEFAULT '',
-      risk TEXT NOT NULL,
-      first_actions TEXT NOT NULL,
-      ppe TEXT NOT NULL,
-      evacuation TEXT NOT NULL
-    )`,
+    `CREATE TABLE IF NOT EXISTS hazmat (un TEXT PRIMARY KEY)`, // ab Version 2 entfernt
     `CREATE TABLE IF NOT EXISTS quiz_questions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       category TEXT NOT NULL,
@@ -62,6 +52,8 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS idx_results_member ON quiz_results(member_id)`,
   ],
+  // 2: Gefahrstoffe kommen jetzt aus amtlichen Daten (public/data/), alte Tabelle entfällt
+  [`DROP TABLE IF EXISTS hazmat`],
 ];
 
 let ready: Promise<void> | null = null;
@@ -94,22 +86,12 @@ async function migrate(db: D1Database): Promise<void> {
 async function seed(db: D1Database): Promise<void> {
   const counts = await db
     .prepare(
-      `SELECT (SELECT COUNT(*) FROM hazmat) AS h,
-              (SELECT COUNT(*) FROM quiz_questions) AS q,
+      `SELECT (SELECT COUNT(*) FROM quiz_questions) AS q,
               (SELECT COUNT(*) FROM settings WHERE key = 'liveUrl') AS s`,
     )
-    .first<{ h: number; q: number; s: number }>();
+    .first<{ q: number; s: number }>();
 
   const stmts: D1PreparedStatement[] = [];
-  if (!counts?.h) {
-    for (const h of hazmatSeed) {
-      stmts.push(
-        db
-          .prepare(`INSERT OR IGNORE INTO hazmat VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-          .bind(h.un, h.name, h.hazardClass, h.hazardNumber, h.risk, h.firstActions, h.ppe, h.evacuation),
-      );
-    }
-  }
   if (!counts?.q) {
     for (const cat of quizSeed) {
       cat.questions.forEach((q, i) =>

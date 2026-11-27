@@ -7,7 +7,6 @@ import { hashPin, randomHex, sha256Hex, verifyPin } from './crypto';
 import {
   PIN_RULE,
   RANKS,
-  type Hazmat,
   type LoginMember,
   type Me,
   type Member,
@@ -193,7 +192,6 @@ app.use('/me', requireUser);
 app.use('/me/*', requireUser);
 app.use('/logout', requireUser);
 app.use('/settings', requireUser);
-app.use('/hazmat', requireUser);
 app.use('/quiz/*', requireUser);
 app.use('/members', requireUser, requireAdmin);
 app.use('/members/*', requireUser, requireAdmin);
@@ -229,14 +227,6 @@ app.put('/settings', requireAdmin, async c => {
   if (!/^https:\/\//.test(url)) return fail(c, 400, 'Bitte eine vollständige https://-Adresse eingeben');
   await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(url).run();
   return c.json({ liveUrl: url });
-});
-
-app.get('/hazmat', async c => {
-  const { results } = await c.env.DB.prepare(
-    `SELECT un, name, hazard_class AS hazardClass, hazard_number AS hazardNumber, risk,
-            first_actions AS firstActions, ppe, evacuation FROM hazmat ORDER BY un`,
-  ).all<Hazmat>();
-  return c.json(results);
 });
 
 // ---------- Ausbildung

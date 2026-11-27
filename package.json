@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "preview": "npm run build && wrangler pages dev dist --d1 DB --port 8788",
     "test:api": "node tests/api-smoke.mjs",
-    "data:extract-legacy": "node scripts/extract-legacy.mjs"
+    "data:gefahrgut": "node scripts/import-gefahrgut.mjs"
   },
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.0",

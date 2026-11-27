@@ -1,8 +1,9 @@
 // Service Worker der FF-Sirnitz-App
 // - Seite (HTML): erst Netz, sonst Cache → Updates kommen sofort, offline startet die App trotzdem
 // - Dateien unter /assets/ (mit Hash im Namen): aus dem Cache
+// - /data/ (Gefahrgut): aus dem Cache, im Hintergrund aktualisiert
 // - /api/* und fremde Dienste (Wetter, Karten): nie cachen – Daten-Offline-Puffer macht die App selbst
-const CACHE = 'ff-sirnitz-v2';
+const CACHE = 'ff-sirnitz-v3';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -31,6 +32,20 @@ self.addEventListener('fetch', event => {
           return res;
         })
         .catch(() => caches.match('/')),
+    );
+    return;
+  }
+
+  // Gefahrgut-Daten: sofort aus dem Cache, im Hintergrund aktualisieren (offline im Einsatz verfügbar)
+  if (url.pathname.startsWith('/data/')) {
+    event.respondWith(
+      caches.open(CACHE).then(async cache => {
+        const cached = await cache.match(req);
+        const update = fetch(req)
+          .then(res => { if (res.ok) cache.put(req, res.clone()); return res; })
+          .catch(() => cached);
+        return cached ?? update;
+      }),
     );
     return;
   }

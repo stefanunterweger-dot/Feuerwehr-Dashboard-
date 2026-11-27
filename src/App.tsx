@@ -42,7 +42,7 @@ interface Tab {
 const TABS: Tab[] = [
   { id: 'live', label: 'Live', icon: Radio, page: LivePage },
   { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage },
-  { id: 'gefahrstoff', label: 'Gefahrstoff', icon: TriangleAlert, page: GefahrstoffPage },
+  { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage },
   { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage },
   { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage },
   { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true },

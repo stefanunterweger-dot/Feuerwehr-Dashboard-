@@ -36,17 +36,6 @@ export interface Member extends Me {
   quizCount: number;
 }
 
-export interface Hazmat {
-  un: string;
-  name: string;
-  hazardClass: string;
-  hazardNumber: string;
-  risk: string;
-  firstActions: string;
-  ppe: string;
-  evacuation: string;
-}
-
 export interface QuizCategory {
   name: string;
   count: number;

@@ -1,6 +1,6 @@
 # FF Sirnitz – Einsatz-App
 
-Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrstoffe,
+Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrgut (alle UN-Nummern mit ERICards),
 Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
 
 - **Einrichtung:** [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
@@ -12,14 +12,16 @@ Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Clo
 | Pfad | Inhalt |
 |---|---|
 | `src/` | Oberfläche (React + TypeScript) |
-| `src/modules/<bereich>/` | Ein Ordner pro Tab: `live`, `wetter`, `gefahrstoff`, `navi`, `ausbildung`, `admin` |
+| `src/modules/<bereich>/` | Ein Ordner pro Tab: `live`, `wetter`, `gefahrstoff` (Gefahrgut), `navi`, `ausbildung`, `admin` |
 | `src/App.tsx` | Tab-Leiste – neuer Bereich = neuer Eintrag in `TABS` |
 | `src/styles.css` | Design (Farben/Abstände als Variablen, hell + dunkel) |
 | `server/` | Schnittstelle `/api` (Hono) – Login, Mitglieder, Daten |
 | `server/schema.ts` | Datenbank-Tabellen; legt sich selbst an und füllt Startdaten ein |
 | `functions/api/` | Cloudflare-Anbindung der Schnittstelle |
 | `shared/` | Typen, die Oberfläche und Server gemeinsam nutzen |
-| `data/` | Startdaten: `quiz.json` (240 Fragen), `gefahrstoffe.json` (59 Stoffe) |
+| `data/quiz.json` | Startdaten Ausbildung (240 Fragen) |
+| `public/data/` | Gefahrgut: `gefahrgut.json` (ADR-Verzeichnis der BAM), `ericards.json` (ERICards auf Deutsch) |
+| `scripts/import-gefahrgut.mjs` | Aktualisiert die Gefahrgut-Daten: `npm run data:gefahrgut` |
 | `public/` | Icons, Manifest, Service Worker (Offline) |
 | `tests/` | API-Tests |
 | `legacy/` | Unveränderter Stand der alten App (nur zum Nachschlagen) |
@@ -31,6 +33,17 @@ Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Clo
 - **Login:** Name + PIN (4–6 Ziffern). PIN wird am Server geprüft (PBKDF2 + Salt + geheimer Schlüssel),
   Sperre nach Fehlversuchen, Sitzung als HttpOnly-Cookie
 - **Offline:** App startet ohne Netz; Gefahrstoffe, Quiz und Einstellungen kommen aus dem zuletzt geladenen Stand
+
+## Gefahrgut-Daten und Quellen
+
+- **Stoffdaten (UN-Nr., Benennung, Klasse, Gefahrnummer, Gefahrzettel):** Bundesanstalt für Materialforschung und
+  -prüfung (BAM) – Datenbank GEFAHRGUT, https://tes.bam.de/en/dangerous-goods-database –
+  Lizenz: Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0).
+  Auszug der feuerwehrrelevanten Spalten, ergänzt um die ERICard-Zuordnung.
+- **Einsatzhinweise:** ERICards (Emergency Response Intervention Cards), © European Chemical Industry Council (Cefic),
+  https://ericards.net – vollständig und unverändert wiedergegeben, nicht zum Verkauf; Leitlinien und
+  Haftungsausschluss sind in der App abrufbar.
+- **Aktualisieren** (z. B. bei neuer ADR-Ausgabe): `npm run data:gefahrgut`, danach `public/data/` committen.
 
 ## Lokal entwickeln
 

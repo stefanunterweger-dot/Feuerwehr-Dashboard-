@@ -46,7 +46,7 @@ await step('Setup legt ersten Admin an', async () => {
 });
 
 await step('Ohne Login kein Zugriff', async () => {
-  assert.equal((await anon('GET', '/hazmat')).status, 401);
+  assert.equal((await anon('GET', '/quiz/categories')).status, 401);
   assert.equal((await anon('GET', '/members')).status, 401);
 });
 
@@ -59,8 +59,7 @@ await step('Admin-Login', async () => {
   assert.equal(r.data.role, 'admin');
 });
 
-await step('Startdaten vorhanden (Gefahrstoffe, Quiz, Live-URL)', async () => {
-  assert.equal((await admin('GET', '/hazmat')).data.length, 59);
+await step('Startdaten vorhanden (Quiz, Live-URL)', async () => {
   const cats = (await admin('GET', '/quiz/categories')).data;
   assert.equal(cats.length, 12);
   assert.ok((await admin('GET', '/settings')).data.liveUrl.startsWith('https://feuerwehr.einsatz.or.at'));

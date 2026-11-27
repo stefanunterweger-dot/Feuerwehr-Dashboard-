@@ -18,7 +18,9 @@
 - **iPhone und Android:** Navigation öffnet automatisch Apple Karten bzw. Google Maps.
 - **Wetter:** echte Niederschlagsmenge der letzten 24 h (vorher falsch berechnet), Windböen, Glätte- und Gewitterhinweis,
   Brandneigung klar als Schätzung gekennzeichnet.
-- **Gefahrstoffe:** Suche auch nach Gefahrnummer (Kemler-Zahl), Hinweis auf ERI-Card/Sicherheitsdatenblatt.
+- **Gefahrgut aus amtlichen Quellen:** alle UN-Nummern des ADR (BAM) mit der passenden **ERICard auf Deutsch**
+  (Eigenschaften, Gefahren, Schutzausrüstung, Einsatzmaßnahmen, Erste Hilfe). Eingabe wie auf der orangen Warntafel,
+  Bedeutung der Gefahrnummer, offline verfügbar.
 - **Fahrzeit** berücksichtigt den Straßenumweg (vorher reine Luftlinie).
 - **Ausbildung:** neue Mitglieder sehen standardmäßig alle Kategorien; Admin kann einschränken.
 - **Admin:** Mitglieder deaktivieren statt löschen (Ergebnisse bleiben erhalten), letzter Login direkt in der Liste.
@@ -26,7 +28,7 @@
 ## Noch offen aus der alten App
 - **KI-Einsatzberater** – kommt zurück, aber mit dem Schlüssel nur am Server (Kosten: ca. 0,1 Cent pro Frage mit Claude Haiku 5.5).
 - **Alarm-Funktion** – kommt als echte Push-Benachrichtigung (siehe unten), nicht mehr nur bei offener App.
-- **Fragen- und Gefahrstoff-Editor** in der App (bis dahin: `data/*.json` im Repo bearbeiten).
+- **Fragen-Editor** in der App (bis dahin: `data/quiz.json` im Repo bearbeiten).
 
 ## Ideen für Einsatz und Dienst
 
@@ -34,8 +36,8 @@ Sortiert nach Nutzen im Einsatz. **Fett** = meine Empfehlung für die nächsten 
 
 | # | Idee | Nutzen | Aufwand |
 |---|---|---|---|
-| 1 | **Einsatz-Rückmeldung** „Komme / komme später / komme nicht“ mit geschätzter Ankunftszeit, Übersicht im Gerätehaus | Einsatzleiter weiß sofort, wer kommt und wie viele Atemschutzträger/Maschinisten | mittel |
-| 2 | **Push-Benachrichtigungen** (Einsatzinfo, Übung, Mitteilung) – auch bei gesperrtem Handy | Infos kommen an, ohne die App zu öffnen. Ergänzung zur offiziellen Alarmierung, kein Ersatz | mittel |
+| 1 | **BlaulichtSMS anbinden** (offizielle Dashboard-Schnittstelle): aktueller Einsatz mit Text und Adresse → ein Tipp zur Navigation; Rückmeldungen mit Funktionen (wie viele Atemschutzträger, Maschinisten kommen) | Alarm und Rückmeldung bleiben bei BlaulichtSMS, die App ergänzt Navi, Gefahrgut und Überblick | mittel |
+| 2 | **Push-Benachrichtigungen** für Mitteilungen und Übungen (nicht für Alarme – die kommen über BlaulichtSMS) | Infos kommen an, ohne die App zu öffnen | mittel |
 | 3 | **Hydranten & Löschwasserentnahmestellen** auf der Karte (aus OpenStreetMap + eigene Einträge) | Wasserversorgung schneller finden, auch für Nachbarwehren | mittel |
 | 4 | **Atemschutzüberwachung** digital: Trupp anlegen, Startdruck, Uhr mit Warnung bei 1/3 und 2/3 Luftverbrauch | Unterstützt den Atemschutzüberwacher, läuft offline | mittel |
 | 5 | **Wichtige Telefonnummern** (BH, Bürgermeister, Wasserversorger, Abschleppdienst, Nachbarwehren, LAWZ) | Ein Tipp zum Anrufen statt suchen | klein |
