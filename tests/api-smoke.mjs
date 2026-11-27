@@ -91,6 +91,26 @@ await step('Quiz-Ergebnis speichern und in Auswertung sehen', async () => {
   assert.equal(stats.find(s => s.memberId === memberId).average, 75);
 });
 
+await step('Termine: Admin legt an, Mitglied sieht, darf aber nicht ändern', async () => {
+  const start = Date.now() + 3 * 86400000;
+  assert.equal((await admin('POST', '/events', { title: '', startsAt: start })).status, 400);
+  assert.equal((await admin('POST', '/events', { title: 'X', startsAt: start, endsAt: start - 1 })).status, 400);
+  const r = await admin('POST', '/events', { title: 'Monatsübung', category: 'Übung', startsAt: start, endsAt: start + 7200000, location: 'Gerätehaus' });
+  assert.equal(r.status, 200);
+  const list = (await member('GET', '/events')).data;
+  assert.equal(list.length, 1);
+  assert.equal(list[0].title, 'Monatsübung');
+  assert.equal(list[0].createdBy, 'Test Admin');
+  assert.equal((await member('POST', '/events', { title: 'Hack', startsAt: start })).status, 403);
+  assert.equal((await member('DELETE', '/events/' + r.data.id)).status, 403);
+  assert.equal((await admin('PUT', '/events/' + r.data.id, { title: 'Monatsübung Atemschutz', category: 'Übung', startsAt: start })).status, 200);
+  assert.equal((await member('GET', '/events')).data[0].title, 'Monatsübung Atemschutz');
+  // vergangener Termin nur mit past=1
+  assert.equal((await admin('POST', '/events', { title: 'Alt', startsAt: Date.now() - 30 * 86400000 })).status, 200);
+  assert.equal((await member('GET', '/events')).data.length, 1);
+  assert.equal((await member('GET', '/events?past=1')).data.length, 2);
+});
+
 await step('Eigene PIN ändern', async () => {
   assert.equal((await member('POST', '/me/pin', { oldPin: '0000', newPin: '5555' })).status, 403);
   assert.equal((await member('POST', '/me/pin', { oldPin: '4321', newPin: '5555' })).status, 200);

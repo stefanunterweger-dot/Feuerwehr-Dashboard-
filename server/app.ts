@@ -5,8 +5,10 @@ import type { AppEnv } from './env';
 import { ensureSchema } from './schema';
 import { hashPin, randomHex, sha256Hex, verifyPin } from './crypto';
 import {
+  EVENT_CATEGORIES,
   PIN_RULE,
   RANKS,
+  type EventItem,
   type LoginMember,
   type Me,
   type Member,
@@ -193,6 +195,8 @@ app.use('/me/*', requireUser);
 app.use('/logout', requireUser);
 app.use('/settings', requireUser);
 app.use('/quiz/*', requireUser);
+app.use('/events', requireUser);
+app.use('/events/*', requireUser);
 app.use('/members', requireUser, requireAdmin);
 app.use('/members/*', requireUser, requireAdmin);
 
@@ -371,6 +375,70 @@ app.delete('/members/:id', async c => {
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM members WHERE id = ?`).bind(id),
   ]);
+  return c.json({ ok: true });
+});
+
+// ---------- Termine (alle lesen, Admins pflegen)
+
+interface EventRow {
+  id: string; title: string; category: string; starts_at: number; ends_at: number | null; all_day: number;
+  location: string; description: string; created_by: string; updated_at: number;
+}
+const toEvent = (r: EventRow): EventItem => ({
+  id: r.id, title: r.title, category: r.category, startsAt: r.starts_at, endsAt: r.ends_at, allDay: !!r.all_day,
+  location: r.location, description: r.description, createdBy: r.created_by, updatedAt: r.updated_at,
+});
+
+/** Prüft und normalisiert die Eingaben eines Termins; Fehlertext oder Werte */
+function readEvent(b: Partial<EventItem>): string | Omit<EventItem, 'id' | 'createdBy' | 'updatedAt'> {
+  const title = str(b.title, 120);
+  const startsAt = Number(b.startsAt);
+  const endsAt = b.endsAt == null || b.endsAt === ('' as unknown) ? null : Number(b.endsAt);
+  if (!title) return 'Titel fehlt';
+  if (!Number.isFinite(startsAt) || startsAt <= 0) return 'Beginn fehlt';
+  if (endsAt !== null && (!Number.isFinite(endsAt) || endsAt < startsAt)) return 'Ende liegt vor dem Beginn';
+  const category = (EVENT_CATEGORIES as readonly string[]).includes(str(b.category)) ? str(b.category) : 'Sonstiges';
+  return {
+    title, category, startsAt, endsAt, allDay: !!b.allDay,
+    location: str(b.location, 200), description: str(b.description, 2000),
+  };
+}
+
+app.get('/events', async c => {
+  // Standard: ab heute (Zeitpunkt kommt vom Gerät, damit "heute" in Ortszeit gilt); mit past=1 auch das letzte Jahr
+  const from = Number(c.req.query('from')) || Date.now() - DAY;
+  const since = c.req.query('past') === '1' ? from - 365 * DAY : from;
+  const { results } = await c.env.DB.prepare(
+    `SELECT * FROM events WHERE COALESCE(ends_at, starts_at) >= ? ORDER BY starts_at LIMIT 500`,
+  ).bind(since).all<EventRow>();
+  return c.json(results.map(toEvent));
+});
+
+app.post('/events', requireAdmin, async c => {
+  const e = readEvent(await body<EventItem>(c));
+  if (typeof e === 'string') return fail(c, 400, e);
+  const id = randomHex(8);
+  const now = Date.now();
+  await c.env.DB.prepare(
+    `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, c.get('user').name, now, now).run();
+  return c.json({ id });
+});
+
+app.put('/events/:id', requireAdmin, async c => {
+  const e = readEvent(await body<EventItem>(c));
+  if (typeof e === 'string') return fail(c, 400, e);
+  const res = await c.env.DB.prepare(
+    `UPDATE events SET title = ?, category = ?, starts_at = ?, ends_at = ?, all_day = ?, location = ?, description = ?, updated_at = ?
+     WHERE id = ?`,
+  ).bind(e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, Date.now(), c.req.param('id')).run();
+  if (!res.meta.changes) return fail(c, 404, 'Termin nicht gefunden');
+  return c.json({ ok: true });
+});
+
+app.delete('/events/:id', requireAdmin, async c => {
+  await c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(c.req.param('id')).run();
   return c.json({ ok: true });
 });
 

@@ -76,7 +76,8 @@ Danach unter **Deployments** beim obersten Eintrag **⋯ → Retry deployment**,
 2. Es erscheint **„Einrichtung“**:
    - Einrichtungscode: `SETUP_CODE` aus KeePass
    - Name, Funktion und eine **6-stellige PIN** → **Einrichtung abschließen**
-3. Du bist jetzt Administrator. Unter **Admin → Neu** legst du die Kameraden an.
+3. Du bist jetzt Administrator. Über das **Schild-Symbol oben rechts** kommst du in den Admin-Bereich –
+   dort legst du unter **Neu** die Kameraden an. Termine pflegst du direkt im Tab **Termine**.
 
 Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 

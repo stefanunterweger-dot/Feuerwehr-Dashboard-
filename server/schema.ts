@@ -54,6 +54,23 @@ const MIGRATIONS: string[][] = [
   ],
   // 2: Gefahrstoffe kommen jetzt aus amtlichen Daten (public/data/), alte Tabelle entfällt
   [`DROP TABLE IF EXISTS hazmat`],
+  // 3: Termine
+  [
+    `CREATE TABLE IF NOT EXISTS events (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'Sonstiges',
+      starts_at INTEGER NOT NULL,
+      ends_at INTEGER,
+      all_day INTEGER NOT NULL DEFAULT 0,
+      location TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      created_by TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_events_start ON events(starts_at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

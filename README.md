@@ -1,7 +1,7 @@
 # FF Sirnitz – Einsatz-App
 
 Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrgut (alle UN-Nummern mit ERICards),
-Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
+Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
 
 - **Einrichtung:** [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
 - **Analyse der alten Version:** [docs/ANALYSE.md](docs/ANALYSE.md)
@@ -12,7 +12,7 @@ Navigation, Ausbildung (Quiz) und Mitgliederverwaltung. Läuft kostenlos auf Clo
 | Pfad | Inhalt |
 |---|---|
 | `src/` | Oberfläche (React + TypeScript) |
-| `src/modules/<bereich>/` | Ein Ordner pro Tab: `live`, `wetter`, `gefahrstoff` (Gefahrgut), `navi`, `ausbildung`, `admin` |
+| `src/modules/<bereich>/` | Ein Ordner pro Tab: `live`, `wetter`, `gefahrstoff` (Gefahrgut), `navi`, `ausbildung`, `termine`, `admin` |
 | `src/App.tsx` | Tab-Leiste – neuer Bereich = neuer Eintrag in `TABS` |
 | `src/styles.css` | Design (Farben/Abstände als Variablen, hell + dunkel) |
 | `server/` | Schnittstelle `/api` (Hono) – Login, Mitglieder, Daten |

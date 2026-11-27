@@ -61,5 +61,21 @@ export interface Settings {
   liveUrl: string;
 }
 
+export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltung', 'Bewerb', 'Sonstiges'] as const;
+
+export interface EventItem {
+  id: string;
+  title: string;
+  category: string;
+  /** Beginn in Millisekunden (bei ganztägig: Mitternacht Ortszeit) */
+  startsAt: number;
+  endsAt: number | null;
+  allDay: boolean;
+  location: string;
+  description: string;
+  createdBy: string;
+  updatedAt: number;
+}
+
 /** PIN: 4 bis 6 Ziffern */
 export const PIN_RULE = /^\d{4,6}$/;

@@ -1,0 +1,42 @@
+import type { EventItem } from '../../../shared/types';
+
+// Kalenderdatei (.ics) für einen Termin – öffnet am Handy den eigenen Kalender zum Übernehmen.
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const utc = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`;
+};
+const localDate = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+};
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+export function toIcs(e: EventItem): string {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FF Sirnitz//Einsatz-App//DE', 'BEGIN:VEVENT',
+    `UID:${e.id}@ff-sirnitz-app`, `DTSTAMP:${utc(Date.now())}`];
+  if (e.allDay) {
+    const end = (e.endsAt ?? e.startsAt) + 86400000; // Ende ist bei ganztägig exklusiv
+    lines.push(`DTSTART;VALUE=DATE:${localDate(e.startsAt)}`, `DTEND;VALUE=DATE:${localDate(end)}`);
+  } else {
+    lines.push(`DTSTART:${utc(e.startsAt)}`, `DTEND:${utc(e.endsAt ?? e.startsAt + 2 * 3600000)}`);
+  }
+  lines.push(`SUMMARY:${esc(`FF Sirnitz: ${e.title}`)}`);
+  if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
+  if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+export function downloadIcs(e: EventItem) {
+  const blob = new Blob([toIcs(e)], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${e.title.replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'termin'}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}

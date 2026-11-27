@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
-import { BookOpen, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
+import { BookOpen, CalendarDays, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
 import { useAuth } from './auth';
 import type { Place } from './lib/geo';
 import { LoginScreen } from './screens/LoginScreen';
@@ -14,6 +14,7 @@ const loaders = {
   gefahrstoff: () => import('./modules/gefahrstoff/GefahrstoffPage').then(m => ({ default: m.GefahrstoffPage })),
   navi: () => import('./modules/navi/NaviPage').then(m => ({ default: m.NaviPage })),
   ausbildung: () => import('./modules/ausbildung/AusbildungPage').then(m => ({ default: m.AusbildungPage })),
+  termine: () => import('./modules/termine/TerminePage').then(m => ({ default: m.TerminePage })),
   admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
 };
 const LivePage = lazy(loaders.live);
@@ -21,6 +22,7 @@ const WetterPage = lazy(loaders.wetter);
 const GefahrstoffPage = lazy(loaders.gefahrstoff);
 const NaviPage = lazy(loaders.navi);
 const AusbildungPage = lazy(loaders.ausbildung);
+const TerminePage = lazy(loaders.termine);
 const AdminPage = lazy(loaders.admin);
 
 /** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
@@ -36,6 +38,8 @@ interface Tab {
   icon: ComponentType<{ size?: number }>;
   page: ComponentType<PageProps>;
   adminOnly?: boolean;
+  /** false = nicht in der Tab-Leiste, sondern über die Kopfzeile erreichbar */
+  inTabbar?: boolean;
 }
 
 // Neuer Bereich = neuer Eintrag hier + Ordner unter src/modules/
@@ -45,7 +49,8 @@ const TABS: Tab[] = [
   { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage },
   { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage },
   { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage },
-  { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true },
+  { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true, inTabbar: false },
 ];
 
 const tabFromHash = () => location.hash.replace('#', '') || 'live';
@@ -94,6 +99,11 @@ function MainApp() {
           <h1>FF Sirnitz</h1>
           <small>{me?.rank} · {me?.name}</small>
         </div>
+        {me?.role === 'admin' && (
+          <button className="header-btn" aria-label="Administration" aria-current={tab.id === 'admin' ? 'page' : undefined} onClick={() => go('admin')}>
+            <ShieldCheck size={20} />
+          </button>
+        )}
         <button className="header-btn" aria-label="Mein Konto" onClick={() => setAccountOpen(true)}>
           <UserRound size={20} />
         </button>
@@ -105,7 +115,7 @@ function MainApp() {
         </Suspense>
       </main>
       <nav className="tabbar" aria-label="Bereiche">
-        {tabs.map(t => (
+        {tabs.filter(t => t.inTabbar !== false).map(t => (
           <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.icon />
             {t.label}

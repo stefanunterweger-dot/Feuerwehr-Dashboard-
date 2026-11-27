@@ -25,6 +25,12 @@
 - **Ausbildung:** neue Mitglieder sehen standardmäßig alle Kategorien; Admin kann einschränken.
 - **Admin:** Mitglieder deaktivieren statt löschen (Ergebnisse bleiben erhalten), letzter Login direkt in der Liste.
 
+### Neu: Termine
+- Eigener Tab **Termine**: Admins legen Übungen, Ausbildungen, Sitzungen, Veranstaltungen und Bewerbe an,
+  alle Kameraden sehen sie (auch offline). Ein Tipp übernimmt den Termin in den eigenen Handy-Kalender,
+  ein weiterer startet die Navigation zum Ort.
+- Der Admin-Bereich ist jetzt über das Schild-Symbol oben rechts erreichbar (nur für Admins sichtbar).
+
 ## Noch offen aus der alten App
 - **KI-Einsatzberater** – kommt zurück, aber mit dem Schlüssel nur am Server (Kosten: ca. 0,1 Cent pro Frage mit Claude Haiku 5.5).
 - **Alarm-Funktion** – kommt als echte Push-Benachrichtigung (siehe unten), nicht mehr nur bei offener App.
@@ -42,7 +48,7 @@ Sortiert nach Nutzen im Einsatz. **Fett** = meine Empfehlung für die nächsten 
 | 4 | **Atemschutzüberwachung** digital: Trupp anlegen, Startdruck, Uhr mit Warnung bei 1/3 und 2/3 Luftverbrauch | Unterstützt den Atemschutzüberwacher, läuft offline | mittel |
 | 5 | **Wichtige Telefonnummern** (BH, Bürgermeister, Wasserversorger, Abschleppdienst, Nachbarwehren, LAWZ) | Ein Tipp zum Anrufen statt suchen | klein |
 | 6 | **Fahrzeuge & Geräte:** Checkliste nach Einsatz/Übung, Mängelmeldung mit Foto | Nichts fehlt beim nächsten Einsatz | mittel |
-| 7 | **Termine & Übungen** mit Zu-/Absage und Anwesenheitsliste | Weniger WhatsApp-Chaos, Ausbildungsnachweis | mittel |
+| 7 | **Termine erweitern:** Zu-/Absage, Anwesenheitsliste, Kalender-Abo (Termine erscheinen automatisch im Handy-Kalender) | Weniger WhatsApp-Chaos, Ausbildungsnachweis | mittel |
 | 8 | **Einsatztagebuch / Bericht:** Zeiten, Fahrzeuge, Mannschaft, Maßnahmen → als PDF für den Bericht | Spart Schreibarbeit nach dem Einsatz | groß |
 | 9 | **Fristen:** Atemschutz-Untersuchung, Lehrgänge, Führerschein C – Erinnerung vor Ablauf | Niemand fällt unbemerkt aus | klein |
 | 10 | **Objektinfos** für besondere Objekte (BMA, Zufahrt, Schlüsseltresor, Gefahren) | Schnelle Lageinfos beim Anfahren | mittel |
