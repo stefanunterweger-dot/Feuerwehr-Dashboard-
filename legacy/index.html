@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=c08ee3e9-96a1-45f7-b09e-88b7c458acc8
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FF Sirnitz">
+<meta name="theme-color" content="#991B1B">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>FF Sirnitz</title>
+
+<!-- Frühe Fehlerdiagnose: zeigt Fehler statt weißen Bildschirm -->
+<script>
+window.__earlyError = function(msg, src){
+  document.body && (document.body.innerHTML = `
+    <div style="padding:40px 20px;font-family:-apple-system,sans-serif;line-height:1.5">
+      <h2 style="color:#991B1B;margin:0 0 12px">⚠️ Startfehler</h2>
+      <p style="color:#333;font-size:14px">${msg}</p>
+      <p style="color:#666;font-size:12px;margin-top:16px"><strong>Quelle:</strong> ${src||'unbekannt'}</p>
+      <p style="color:#666;font-size:12px;margin-top:16px">Ist die Seite über https:// (Webserver) geöffnet, nicht aus einer lokalen Datei? Service Worker und ES-Module brauchen HTTPS oder localhost.</p>
+      <p style="color:#666;font-size:11px;margin-top:24px">URL-Schema: <code>${location.protocol}</code></p>
+    </div>`);
+};
+window.addEventListener('error', e => window.__earlyError(e.message + ' (Zeile '+e.lineno+')', e.filename));
+window.addEventListener('unhandledrejection', e => window.__earlyError('Promise-Fehler: '+(e.reason?.message||e.reason), 'Promise'));
+
+// Fallback-Click-Diagnose: wenn das Modul nicht startet, sehen wir's beim Klick
+window.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('setup-go');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    setTimeout(() => {
+      if (!window.__moduleReady) {
+        window.__earlyError(
+          'Das Haupt-Skript wurde nie geladen (Module-Import schlug fehl). Sehr wahrscheinlich: Firebase-CDN nicht erreichbar oder kein HTTPS.',
+          'Modul-Boot fehlgeschlagen'
+        );
+      }
+    }, 200);
+  }, { capture: true });
+});
+// Insurance: nach 8 s ohne sichtbares App-UI → Hinweis
+setTimeout(()=>{
+  const setup = document.getElementById('setup-screen');
+  const login = document.getElementById('login-screen');
+  const app   = document.getElementById('app');
+  const visible = [setup,login,app].some(el => el && !el.classList.contains('hidden'));
+  if (!visible) window.__earlyError('App-UI lädt nicht. Vermutlich blockiert das Hosting (z. B. file://) das Laden von Modulen.', 'Boot-Timeout');
+}, 8000);
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
+
+<!-- Firebase Compat (klassische Scripts, kein Module-Loading nötig) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<!-- Leaflet (für Karten) -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin></script>
+<!-- Quiz-Fragenkatalog LFS Kärnten (240 Fragen) -->
+<script src="./quiz_data.js"></script>
+
+<style>
+:root{
+  --red:#991B1B; --red-dark:#7F1515; --red-light:#FEE2E2;
+  --bg:#F2F2F7; --card:#FFFFFF; --line:#E5E5EA;
+  --text:#0B0B0F; --text2:#3C3C43; --text3:#8E8E93;
+  --green:#34C759; --orange:#FF9500; --warn:#FF3B30;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px}
+.bebas{font-family:'Bebas Neue',sans-serif;letter-spacing:0.5px}
+.hidden{display:none!important}
+
+/* ========== App Shell ========== */
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.header{
+  background:var(--red);color:#fff;padding:calc(var(--safe-top) + 10px) 16px 10px;
+  display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,0.12)
+}
+.header .logo{
+  width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;
+  color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:18px;flex-shrink:0
+}
+.header .title{flex:1;display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.header .title h1{font-family:'Bebas Neue',sans-serif;font-size:22px;margin:0;letter-spacing:1px}
+.header .title small{font-size:11px;opacity:.85;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alarm-btn{
+  background:#fff;color:var(--red);width:42px;height:42px;border-radius:50%;
+  font-size:22px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .15s
+}
+.alarm-btn:active{transform:scale(.92)}
+
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 14px calc(var(--safe-bot) + 80px)}
+
+/* Tab Bar */
+.tabbar{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--line);
+  padding:6px 0 calc(var(--safe-bot) + 4px);display:flex;justify-content:space-around;z-index:100
+}
+.tabbar button{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:6px 4px;color:var(--text3);font-size:10px;font-weight:500;gap:2px;min-width:0
+}
+.tabbar button .ic{font-size:22px;line-height:1}
+.tabbar button.active{color:var(--red)}
+.tabbar button .lb{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Cards & Sections */
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h3{margin:0 0 8px 0;font-size:15px;font-weight:600}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1px;margin:6px 4px 10px;color:var(--text)}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:11px 16px;border-radius:10px;font-weight:600;font-size:15px;
+  background:var(--red);color:#fff;width:100%;transition:opacity .15s
+}
+.btn:active{opacity:.8}
+.btn.sec{background:var(--card);color:var(--red);border:1px solid var(--red)}
+.btn.muted{background:#E5E5EA;color:var(--text)}
+.btn.danger{background:var(--warn)}
+.btn.small{padding:8px 12px;font-size:13px;width:auto}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn-row .btn{flex:1}
+
+/* Inputs */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12px;font-weight:600;color:var(--text2)}
+.input,select.input{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;color:var(--text);font-size:16px;outline:none
+}
+.input:focus{border-color:var(--red)}
+
+/* Banners */
+.banner{padding:12px;border-radius:12px;font-weight:600;font-size:14px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.banner.green{background:#D1FAE5;color:#065F46}
+.banner.orange{background:#FEF3C7;color:#92400E}
+.banner.red{background:#FEE2E2;color:#991B1B}
+
+/* Stat grid */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#F9FAFB;border-radius:10px;padding:10px}
+.stat .v{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--red);line-height:1}
+.stat .l{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* Login Screen */
+.login-wrap{
+  position:fixed;inset:0;background:linear-gradient(180deg,var(--red) 0,var(--red-dark) 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(var(--safe-top) + 20px) 24px calc(var(--safe-bot) + 20px);color:#fff;z-index:1000
+}
+.login-logo{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--red);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:42px;margin-bottom:18px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.login-wrap h1{font-family:'Bebas Neue',sans-serif;font-size:42px;margin:0;letter-spacing:2px}
+.login-wrap .sub{opacity:.85;margin-bottom:30px;font-size:14px}
+.login-card{background:#fff;color:var(--text);border-radius:18px;padding:20px;width:100%;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.pin-display{display:flex;justify-content:center;gap:14px;margin:10px 0 18px}
+.pin-dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--red);background:#fff;transition:background .15s}
+.pin-dot.filled{background:var(--red)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keypad button{background:#F2F2F7;font-size:24px;font-weight:600;padding:14px 0;border-radius:12px;color:var(--text);transition:background .1s}
+.keypad button:active{background:#E5E5EA}
+.keypad button.empty{background:transparent;visibility:hidden}
+.keypad button.del{font-size:18px}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--text2)}
+.checkbox-row input{width:18px;height:18px;accent-color:var(--red)}
+.error-msg{color:var(--warn);font-size:13px;text-align:center;margin-top:8px;font-weight:500;min-height:18px}
+
+/* Setup screen */
+.setup-wrap{position:fixed;inset:0;background:#fff;z-index:2000;overflow-y:auto;padding:calc(var(--safe-top) + 20px) 18px calc(var(--safe-bot) + 20px)}
+.setup-wrap h1{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--red);margin:0 0 4px;letter-spacing:1px}
+.setup-wrap .step-num{background:var(--red);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-right:6px}
+.setup-wrap textarea{width:100%;min-height:200px;padding:12px;border-radius:10px;border:1px solid var(--line);font-family:ui-monospace,Menlo,monospace;font-size:13px}
+
+/* Hazmat list */
+.hazmat-item{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#fff;border-radius:10px;margin-bottom:6px;border:1px solid var(--line)}
+.hazmat-item:active{background:#F2F2F7}
+.un-badge{background:var(--red);color:#fff;font-family:'Bebas Neue',sans-serif;font-size:14px;padding:4px 8px;border-radius:6px;letter-spacing:.5px;flex-shrink:0;min-width:62px;text-align:center}
+.hazmat-item .name{flex:1;font-size:14px;font-weight:500;line-height:1.2}
+.hazmat-item .cls{font-size:11px;color:var(--text3);margin-top:2px}
+.hazmat-search{
+  position:sticky;top:0;background:var(--bg);padding:4px 0 8px;z-index:5
+}
+
+/* Detail Sheet */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet-overlay.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  z-index:501;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+  max-height:88vh;overflow-y:auto;padding:calc(var(--safe-bot) + 16px) 18px;
+}
+.sheet.open{transform:translateY(0)}
+.sheet .grip{width:40px;height:5px;background:#D1D1D6;border-radius:3px;margin:8px auto 14px}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.info-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.info-row .lab{color:var(--text3)}
+.info-row .val{color:var(--text);text-align:right;font-weight:500}
+.danger-box{background:var(--red-light);color:var(--red-dark);padding:12px;border-radius:10px;margin:10px 0;font-size:14px;line-height:1.4;font-weight:500}
+.gams-box{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 12px}
+.gams-cell{background:var(--red-light);padding:10px;border-radius:10px}
+.gams-cell .l{font-family:'Bebas Neue',sans-serif;color:var(--red);font-size:18px;letter-spacing:1px;line-height:1}
+.gams-cell .t{font-size:11px;color:var(--text2);margin-top:2px;line-height:1.2}
+
+/* Map */
+#nav-map,#weather-map{width:100%;border-radius:14px;overflow:hidden;background:#E5E5EA}
+#nav-map{height:420px}
+#weather-map{height:480px}
+
+/* Quiz */
+.quiz-cat{
+  background:#fff;border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:10px;border:1px solid var(--line)
+}
+.quiz-cat .ic{width:42px;height:42px;border-radius:50%;background:var(--red-light);color:var(--red);font-size:22px;display:flex;align-items:center;justify-content:center}
+.quiz-cat .body{flex:1}
+.quiz-cat .body .nm{font-weight:600;font-size:15px}
+.quiz-cat .body .info{font-size:12px;color:var(--text3)}
+.progress-bar{background:#E5E5EA;height:6px;border-radius:3px;overflow:hidden;margin-bottom:14px}
+.progress-bar .fill{background:var(--red);height:100%;transition:width .3s}
+.quiz-q{font-size:17px;font-weight:600;margin-bottom:14px;line-height:1.3}
+.quiz-ans{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);padding:12px 14px;border-radius:12px;margin-bottom:8px;font-size:15px;transition:all .15s}
+.quiz-ans:active{background:#F2F2F7}
+.quiz-ans.correct{border-color:var(--green);background:#D1FAE5;color:#065F46;font-weight:600}
+.quiz-ans.wrong{border-color:var(--warn);background:#FEE2E2;color:#991B1B;font-weight:600}
+.quiz-ans:disabled{cursor:default}
+.quiz-explain{background:#F2F2F7;border-radius:12px;padding:12px;font-size:14px;line-height:1.4;margin-top:10px}
+
+/* Member list */
+.member{display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border-radius:10px;margin-bottom:6px;border:1px solid var(--line)}
+.member .av{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.member .body{flex:1;min-width:0}
+.member .nm{font-weight:600;font-size:14px;line-height:1.2}
+.member .rk{font-size:11px;color:var(--text3);line-height:1.2}
+.member .pin-mask{font-family:monospace;color:var(--text3);font-size:13px;letter-spacing:2px}
+.del-btn{color:var(--warn);background:transparent;padding:6px 10px;font-size:18px}
+
+/* Alarm Overlay */
+.alarm-overlay{
+  position:fixed;inset:0;background:var(--red);color:#fff;z-index:1500;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(var(--safe-top) + 20px) 24px calc(var(--safe-bot) + 20px);
+  text-align:center;animation:flashbg .8s infinite alternate
+}
+@keyframes flashbg{from{background:var(--red)}to{background:#7F1515}}
+.alarm-overlay .ic{font-size:80px;animation:shake .4s infinite}
+@keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.alarm-overlay h1{font-family:'Bebas Neue',sans-serif;font-size:48px;letter-spacing:2px;margin:6px 0}
+.alarm-overlay .typ{font-size:24px;font-weight:700;margin:6px 0}
+.alarm-overlay .addr{font-size:18px;font-weight:500;opacity:.95}
+.alarm-overlay .time{font-family:'Bebas Neue',sans-serif;font-size:36px;margin:14px 0;letter-spacing:1px}
+.alarm-overlay .btn{background:#fff;color:var(--red);font-size:16px}
+.alarm-overlay .btn.sec{background:transparent;color:#fff;border:2px solid #fff}
+
+/* Member edit modal & alarm dialog */
+.modal-wrap{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-wrap.open{opacity:1;pointer-events:auto}
+.modal{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px}
+.modal h2{margin:0 0 12px;font-size:18px}
+
+/* Chart */
+.chart{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.chart-row{display:flex;align-items:center;gap:8px;font-size:13px}
+.chart-row .lab{width:90px;color:var(--text2);flex-shrink:0;font-size:12px}
+.chart-row .bar{flex:1;background:#E5E5EA;height:14px;border-radius:7px;overflow:hidden;position:relative}
+.chart-row .fl{background:var(--red);height:100%}
+.chart-row .pct{font-weight:600;width:40px;text-align:right}
+
+/* Misc */
+.empty{text-align:center;color:var(--text3);font-size:14px;padding:24px 0}
+a{color:var(--red)}
+.kvc{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.kvc:last-child{border:none}
+.kvc .k{color:var(--text3)}
+.kvc .v{font-weight:600}
+
+/* Tab content */
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* AI Chat */
+.ai-msg{max-width:85%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.ai-msg.assistant{align-self:flex-start;background:#F2F2F7;color:var(--text);border-bottom-left-radius:4px}
+.ai-msg.assistant strong{color:var(--red)}
+.ai-typing{align-self:flex-start;background:#F2F2F7;padding:10px 14px;border-radius:14px;color:var(--text3);font-size:13px;font-style:italic}
+.ai-empty{text-align:center;color:var(--text3);font-size:13px;padding:30px 10px;line-height:1.5}
+.ai-empty .ex{display:inline-block;background:#F2F2F7;padding:6px 10px;border-radius:14px;margin:3px;font-size:12px;color:var(--text2);cursor:pointer}
+.ai-empty .ex:active{background:#E5E5EA}
+</style>
+</head>
+<body>
+
+<!-- ============== SETUP SCREEN ============== -->
+<div id="setup-screen" class="setup-wrap">
+  <div style="max-width:520px;margin:0 auto">
+    <h1>FF Sirnitz – Einrichtung</h1>
+    <p style="color:var(--text2);margin:0 0 22px">Einmalige Einrichtung beim ersten Start.</p>
+
+    <div class="card">
+      <h3><span class="step-num">1</span>Firebase-Konfiguration</h3>
+      <p style="font-size:13px;color:var(--text2);margin:6px 0 8px">Den <code>firebaseConfig</code>-Block aus der Firebase Konsole hier einfügen (siehe SETUP.md):</p>
+      <textarea id="setup-fbcfg" placeholder='{
+  "apiKey": "...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+    </div>
+
+    <div class="card" id="setup-pin-card">
+      <h3><span class="step-num">2</span>Admin-PIN festlegen</h3>
+      <p style="font-size:13px;color:var(--text2);margin:6px 0 8px">Nur beim ersten Gerät: PIN für <strong>Gwenger Niklas</strong> (4 Stellen). Auf weiteren Geräten leer lassen – existierende PIN bleibt erhalten.</p>
+      <input class="input" id="setup-pin" type="tel" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="•••• (leer = bestehender Admin)" autocomplete="off">
+      <input class="input" id="setup-pin2" type="tel" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="PIN bestätigen" autocomplete="off" style="margin-top:8px">
+    </div>
+
+    <button class="btn" id="setup-go">Einrichtung abschließen</button>
+    <div class="error-msg" id="setup-err"></div>
+  </div>
+</div>
+
+<!-- ============== LOGIN SCREEN ============== -->
+<div id="login-screen" class="login-wrap hidden">
+  <div class="login-logo bebas">FF</div>
+  <h1>FF Sirnitz</h1>
+  <div class="sub">Einsatz-App · Login</div>
+  <div class="login-card">
+    <div class="field">
+      <label>Benutzer</label>
+      <select class="input" id="login-user"><option value="">– auswählen –</option></select>
+    </div>
+    <label style="font-size:12px;font-weight:600;color:var(--text2)">PIN</label>
+    <div class="pin-display">
+      <div class="pin-dot" data-i="0"></div>
+      <div class="pin-dot" data-i="1"></div>
+      <div class="pin-dot" data-i="2"></div>
+      <div class="pin-dot" data-i="3"></div>
+    </div>
+    <div class="keypad">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button class="empty"></button><button data-k="0">0</button>
+      <button class="del" data-k="del">⌫</button>
+    </div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="stay-logged" checked>
+      <label for="stay-logged">Angemeldet bleiben (30 Tage)</label>
+    </div>
+    <div class="error-msg" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ============== MAIN APP ============== -->
+<div id="app" class="hidden">
+  <header class="header">
+    <div class="logo bebas">FF</div>
+    <div class="title">
+      <h1>FF Sirnitz</h1>
+      <small id="user-info">–</small>
+    </div>
+    <button class="alarm-btn hidden" id="alarm-btn" aria-label="Alarm">🔔</button>
+  </header>
+
+  <main>
+    <!-- Tab: Live-Einsätze -->
+    <section class="tab-pane active" id="tab-live">
+      <div class="section-title">Einsatzlage – Live</div>
+      <div class="card" style="padding:0;overflow:hidden;background:#000">
+        <iframe id="live-iframe" name="live-iframe-frame" src="" style="width:100%;height:65vh;min-height:420px;border:0;display:block;background:#fff" allow="geolocation; clipboard-read"></iframe>
+      </div>
+      <div class="card" style="background:var(--red);color:#fff;padding:12px 14px">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.5px;opacity:.85;margin-bottom:6px">🚨 EINSATZADRESSE NAVIGIEREN</div>
+        <div style="display:flex;gap:8px">
+          <input class="input" id="live-nav-addr" placeholder="Adresse aus Karte eingeben …" autocomplete="off"
+            style="flex:1;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff;font-size:15px;font-weight:600"
+            oninput="this.style.color='#fff'"
+          >
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" id="live-nav-apple" style="background:#fff;color:var(--red);flex:1">🗺️ Apple Maps</button>
+          <button class="btn" id="live-nav-inapp" style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);flex:1">📍 In App</button>
+        </div>
+        <div id="live-nav-msg" style="font-size:12px;margin-top:6px;opacity:.9;min-height:16px"></div>
+      </div>
+
+      <div class="card">
+        <h3>📡 feuerwehr.einsatz.or.at</h3>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--text2)">Einsatz-Lage-Karte FF Sirnitz – Live-Einsatzdaten vom LFV Kärnten. Automatische Aktualisierung.</p>
+        <div class="btn-row">
+          <button class="btn" id="live-reload">↻ Neu laden</button>
+          <button class="btn sec" id="live-extern">In Safari öffnen ↗</button>
+        </div>
+        <div id="live-msg" class="error-msg"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Wetter -->
+    <section class="tab-pane" id="tab-weather">
+      <div class="section-title">Wetter & Lage</div>
+      <div id="weather-banner"></div>
+
+      <div class="card">
+        <h3>Aktuelle Wetterdaten</h3>
+        <div class="stats" id="weather-stats">
+          <div class="stat"><div class="v" id="w-temp">–</div><div class="l">Temperatur</div></div>
+          <div class="stat"><div class="v" id="w-hum">–</div><div class="l">Luftfeuchte</div></div>
+          <div class="stat"><div class="v" id="w-wind">–</div><div class="l">Wind</div></div>
+          <div class="stat"><div class="v" id="w-vis">–</div><div class="l">Sicht</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Einsatzrelevante Lage</h3>
+        <div id="risk-info"></div>
+        <div class="kvc"><span class="k">Waldbrandgefahr</span><span class="v" id="risk-fire">–</span></div>
+        <div class="kvc"><span class="k">Windrichtung</span><span class="v" id="risk-wdir">–</span></div>
+        <div class="kvc"><span class="k">Niederschlag 24h</span><span class="v" id="risk-rain">–</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Windy – Live-Karte</h3>
+        <iframe id="windy" width="100%" height="480" frameborder="0" style="border-radius:12px"
+          src="https://embed.windy.com/embed2.html?lat=46.821933&lon=14.059696&zoom=10&level=surface&overlay=wind&menu=&message=&marker=true&calendar=&pressure=&type=map&location=coordinates&detail=&detailLat=46.821933&detailLon=14.059696&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1"></iframe>
+      </div>
+
+      <button class="btn sec" onclick="window.open('https://uwz.at/de/r','_blank')">UWZ – Aktuelle Warnungen ↗</button>
+    </section>
+
+    <!-- Tab: Gefahrstoff -->
+    <section class="tab-pane" id="tab-hazmat">
+      <div class="section-title">Gefahrstoff</div>
+      <div class="card" style="background:var(--red);color:#fff">
+        <h3 style="color:#fff;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:1.5px;margin-bottom:8px">GAMS-REGEL</h3>
+        <div class="gams-box" style="background:transparent">
+          <div class="gams-cell" style="background:rgba(255,255,255,.18);color:#fff"><div class="l" style="color:#fff">G</div><div class="t" style="color:#fff;opacity:.95">Gefahr erkennen</div></div>
+          <div class="gams-cell" style="background:rgba(255,255,255,.18);color:#fff"><div class="l" style="color:#fff">A</div><div class="t" style="color:#fff;opacity:.95">Absperren</div></div>
+          <div class="gams-cell" style="background:rgba(255,255,255,.18);color:#fff"><div class="l" style="color:#fff">M</div><div class="t" style="color:#fff;opacity:.95">Menschenrettung</div></div>
+          <div class="gams-cell" style="background:rgba(255,255,255,.18);color:#fff"><div class="l" style="color:#fff">S</div><div class="t" style="color:#fff;opacity:.95">Spezialkräfte alarmieren</div></div>
+        </div>
+      </div>
+
+      <div class="hazmat-search">
+        <input class="input" id="hazmat-q" type="search" placeholder="Suche: UN-Nummer oder Stoffname …" autocomplete="off">
+      </div>
+      <div id="hazmat-list"></div>
+    </section>
+
+    <!-- Tab: Navigation -->
+    <section class="tab-pane" id="tab-nav">
+      <div class="section-title">Navigation</div>
+      <div class="card">
+        <div class="field">
+          <label>Einsatzort (Adresse)</label>
+          <input class="input" id="nav-addr" placeholder="z. B. Klagenfurter Straße 1, 9560 Feldkirchen">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="nav-search">Suchen</button>
+          <button class="btn muted" id="nav-clear">Reset</button>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:8px">Tipp: oder direkt auf Karte tippen</div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="nav-map"></div>
+      </div>
+
+      <div class="card" id="nav-info" style="display:none">
+        <div class="kvc"><span class="k">Distanz</span><span class="v" id="nav-dist">–</span></div>
+        <div class="kvc"><span class="k">Fahrzeit (geschätzt)</span><span class="v" id="nav-time">–</span></div>
+        <div class="kvc"><span class="k">Zieladresse</span><span class="v" id="nav-target" style="text-align:right;max-width:60%;font-size:12px">–</span></div>
+        <div class="btn-row">
+          <button class="btn" id="nav-apple">Apple Maps</button>
+          <button class="btn sec" id="nav-google">Google Maps</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab: Ausbildung -->
+    <section class="tab-pane" id="tab-training">
+      <div class="section-title">Ausbildung</div>
+      <div id="training-home">
+        <div class="card">
+          <h3>Multiple-Choice-Quiz</h3>
+          <p style="font-size:13px;color:var(--text2);margin:0">Wähle eine Kategorie zum Üben.</p>
+        </div>
+        <div id="quiz-cats"></div>
+        <div id="admin-training-tools" class="hidden">
+          <div class="btn-row">
+            <button class="btn sec" id="btn-quiz-stats">📊 Auswertung</button>
+            <button class="btn sec" id="btn-quiz-edit">⚙️ Fragen verwalten</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="training-quiz" class="hidden">
+        <button class="btn muted small" id="quiz-back" style="margin-bottom:10px">← Zurück</button>
+        <div class="progress-bar"><div class="fill" id="quiz-progress"></div></div>
+        <div class="card">
+          <div id="quiz-q-num" style="font-size:12px;color:var(--text3);font-weight:600;margin-bottom:6px"></div>
+          <div class="quiz-q" id="quiz-q-text"></div>
+          <div id="quiz-ans-list"></div>
+          <div class="quiz-explain hidden" id="quiz-explain"></div>
+          <button class="btn hidden" id="quiz-next" style="margin-top:10px">Weiter →</button>
+        </div>
+      </div>
+
+      <div id="training-result" class="hidden">
+        <div class="card" style="text-align:center;padding:24px 16px">
+          <div style="font-size:60px;margin-bottom:8px" id="quiz-res-emoji">🎉</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--red)" id="quiz-res-pct">–</div>
+          <div style="font-size:14px;color:var(--text2)" id="quiz-res-info">–</div>
+        </div>
+        <button class="btn" id="quiz-result-back">Zurück zur Übersicht</button>
+      </div>
+
+      <div id="training-stats" class="hidden">
+        <button class="btn muted small" id="stats-back" style="margin-bottom:10px">← Zurück</button>
+        <div class="section-title">Auswertung Kameraden</div>
+        <div id="stats-content"></div>
+      </div>
+
+      <div id="training-edit" class="hidden">
+        <button class="btn muted small" id="edit-back" style="margin-bottom:10px">← Zurück</button>
+        <div class="section-title">Fragen verwalten</div>
+        <div id="edit-content"></div>
+      </div>
+    </section>
+
+    <!-- Tab: KI-Assistent -->
+    <section class="tab-pane" id="tab-ai">
+      <div class="section-title">KI-Einsatzberater</div>
+      <div id="ai-disabled" class="card hidden">
+        <p style="margin:0;font-size:14px;color:var(--text2)">Der KI-Assistent ist noch nicht eingerichtet. Der Admin muss im Admin-Tab den API-Key hinterlegen.</p>
+      </div>
+      <div id="ai-chat-wrap">
+        <div id="ai-chat" style="background:var(--card);border-radius:14px;padding:12px;min-height:300px;max-height:60vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+        <div style="display:flex;gap:6px;align-items:flex-end">
+          <textarea class="input" id="ai-input" rows="2" placeholder="Frage stellen … z. B. „Vorgehen bei Lithium-Akku-Brand?"" style="resize:none;flex:1;min-height:44px;font-size:15px"></textarea>
+          <button class="btn" id="ai-send" style="width:auto;padding:11px 14px">↑</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <small style="color:var(--text3)">Claude Haiku · Verlauf nur auf diesem Gerät</small>
+          <button class="btn muted small" id="ai-clear">Verlauf löschen</button>
+        </div>
+        <div class="error-msg" id="ai-err"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Admin -->
+    <section class="tab-pane" id="tab-admin">
+      <div class="section-title">Administration</div>
+
+      <div class="card">
+        <h3>Neues Mitglied anlegen</h3>
+        <div class="field"><label>Name</label><input class="input" id="m-name" placeholder="Vorname Nachname"></div>
+        <div class="field">
+          <label>Dienstgrad</label>
+          <select class="input" id="m-rank">
+            <option value="Kommandant">Kommandant</option>
+            <option value="Zugskommandant">Zugskommandant</option>
+            <option value="Gruppenkommandant">Gruppenkommandant</option>
+            <option value="Gruppe" selected>Gruppe</option>
+            <option value="Maschinist">Maschinist</option>
+            <option value="Atemschutzträger">Atemschutzträger</option>
+          </select>
+        </div>
+        <div class="field"><label>PIN (4-stellig)</label><input class="input" id="m-pin" type="tel" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="••••"></div>
+        <button class="btn" id="m-add">Mitglied speichern</button>
+        <div class="error-msg" id="m-err"></div>
+      </div>
+
+      <div class="card">
+        <h3>Mitglieder (<span id="m-count">0</span>)</h3>
+        <div id="m-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>📡 Einsatz-Lage Live – URL</h3>
+        <p style="font-size:13px;color:var(--text2);margin:0 0 8px">Vollständige URL für die Einsatz-Lage-Karte (feuerwehr.einsatz.or.at). Wird direkt im Live-Tab geladen.</p>
+        <div class="field"><label>Live-URL</label><input class="input" id="live-url" placeholder="https://feuerwehr.einsatz.or.at/l/..." autocomplete="off" style="font-size:12px"></div>
+        <button class="btn" id="live-url-save">Speichern</button>
+        <div class="error-msg" id="live-url-msg"></div>
+      </div>
+
+      <div class="card">
+        <h3>🤖 KI-Assistent</h3>
+        <p style="font-size:13px;color:var(--text2);margin:0 0 8px">Anthropic-API-Key (von <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>). Wird verschlüsselt in Firestore gespeichert.</p>
+        <div class="field">
+          <label>API-Key</label>
+          <input class="input" id="ai-apikey" type="password" placeholder="sk-ant-…" autocomplete="off">
+        </div>
+        <button class="btn" id="ai-key-save">API-Key speichern</button>
+        <div class="error-msg" id="ai-key-msg"></div>
+        <p style="font-size:12px;color:var(--text3);margin-top:10px">KI-Berechtigung pro Mitglied: in der Mitgliederliste oben den 🤖-Button antippen.</p>
+      </div>
+
+      <div class="card">
+        <h3>📤 Einladungslink</h3>
+        <p style="font-size:13px;color:var(--text2);margin:0 0 8px">Diesen Link an neue Mitglieder per WhatsApp schicken. Wenn das Mitglied tippt, ist die App automatisch konfiguriert – nur noch Login mit der vergebenen PIN nötig.</p>
+        <div class="btn-row">
+          <button class="btn" id="invite-copy">📋 Link kopieren</button>
+          <button class="btn sec" id="invite-share">↗ Teilen</button>
+        </div>
+        <div class="error-msg" id="invite-msg"></div>
+      </div>
+
+      <div class="card">
+        <h3>Admin-PIN ändern</h3>
+        <div class="field"><label>Aktuelle Admin-PIN</label><input class="input" id="adm-old" type="tel" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+        <div class="field"><label>Neue PIN</label><input class="input" id="adm-new" type="tel" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+        <button class="btn" id="adm-save">PIN ändern</button>
+        <div class="error-msg" id="adm-err"></div>
+      </div>
+
+      <div class="card">
+        <h3>📊 Aktivitätsübersicht</h3>
+        <p style="font-size:13px;color:var(--text2);margin:0 0 10px">Letzte Logins und Quiz-Aktivität aller Mitglieder.</p>
+        <button class="btn sec" id="btn-activity">Aktivität laden</button>
+        <div id="activity-content" style="margin-top:12px"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="tab-live" class="active"><div class="ic">📡</div><div class="lb">Live</div></button>
+    <button data-tab="tab-weather"><div class="ic">🌤</div><div class="lb">Wetter</div></button>
+    <button data-tab="tab-hazmat"><div class="ic">⚠️</div><div class="lb">Gefahrst.</div></button>
+    <button data-tab="tab-nav"><div class="ic">📍</div><div class="lb">Navi</div></button>
+    <button data-tab="tab-training"><div class="ic">📚</div><div class="lb">Ausb.</div></button>
+    <button data-tab="tab-ai" id="tab-ai-btn" class="hidden"><div class="ic">🤖</div><div class="lb">KI</div></button>
+    <button data-tab="tab-admin" id="tab-admin-btn" class="hidden"><div class="ic">👑</div><div class="lb">Admin</div></button>
+  </nav>
+</div>
+
+<!-- Detail Sheet -->
+<div class="sheet-overlay" id="sheet-overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="grip"></div>
+  <div id="sheet-content"></div>
+</div>
+
+<!-- Alarm Overlay -->
+<div class="alarm-overlay hidden" id="alarm-overlay">
+  <div class="ic">🚨</div>
+  <h1>ALARM</h1>
+  <div class="typ" id="al-typ">–</div>
+  <div class="addr" id="al-addr">–</div>
+  <div class="time" id="al-time">–</div>
+  <div style="display:flex;gap:10px;width:100%;max-width:340px">
+    <button class="btn" id="al-confirm">✅ Bestätigen + Karte</button>
+    <button class="btn sec" id="al-nav">🗺️ Apple Maps starten</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-wrap" id="modal-wrap">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script>
+window.__moduleReady = true;
+if (typeof firebase === 'undefined') {
+  window.__earlyError && window.__earlyError('Firebase wurde nicht geladen (Netzwerk?)','firebase-compat');
+}
+
+/* ===========================================================
+   FF SIRNITZ – PWA
+   =========================================================== */
+
+const HQ = { lat: 46.821933, lng: 14.059696, name: 'Gerätehaus FF Sirnitz', address: 'Sirnitz 8, 9571 Sirnitz' };
+const RANK_ORDER = ['Kommandant','Zugskommandant','Gruppenkommandant','Gruppe','Maschinist','Atemschutzträger'];
+const RANK_W = Object.fromEntries(RANK_ORDER.map((r,i)=>[r,i]));
+const ADMIN_NAME = 'Gwenger Niklas';
+
+/* ----- Storage helpers (mit Cookie-Fallback gegen iOS-localStorage-Wipe) ----- */
+function setCookie(k, v) {
+  try {
+    const enc = encodeURIComponent(JSON.stringify(v));
+    document.cookie = `${k}=${enc}; path=/; max-age=31536000; SameSite=Lax; Secure`;
+  } catch(e) {}
+}
+function getCookie(k) {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+    return m ? JSON.parse(decodeURIComponent(m[1])) : null;
+  } catch(e) { return null; }
+}
+function rmCookie(k) { document.cookie = `${k}=; path=/; max-age=0; SameSite=Lax; Secure`; }
+
+const ls = {
+  get: (k, def=null) => {
+    try {
+      const v = localStorage.getItem(k);
+      if (v != null) return JSON.parse(v);
+    } catch(e) {}
+    // Fallback: Cookie
+    const c = getCookie(k);
+    if (c != null) {
+      // Wieder in localStorage zurückspielen
+      try { localStorage.setItem(k, JSON.stringify(c)); } catch(e) {}
+      return c;
+    }
+    return def;
+  },
+  set: (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {}
+    setCookie(k, v);
+  },
+  rm:  (k) => {
+    try { localStorage.removeItem(k); } catch(e) {}
+    rmCookie(k);
+  }
+};
+
+/* ----- PIN hashing ----- */
+async function hashPin(pin, salt='ff-sirnitz') {
+  const data = new TextEncoder().encode(pin + ':' + salt);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ----- DOM helpers ----- */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ===========================================================
+   STATE
+   =========================================================== */
+let db = null, app = null;
+let currentUser = null; // { id, name, rank, isAdmin }
+let members = [];       // cached members from Firestore
+let unsubMembers = null;
+let unsubAlarm = null;
+let lastAlarmId = null;
+let questionsLocal = null; // cached questions
+
+/* ===========================================================
+   APP STATE BOOT
+   =========================================================== */
+async function boot() {
+  // Einladungslink? -> Config aus URL-Hash übernehmen
+  if (location.hash.startsWith('#cfg=')) {
+    try {
+      const enc = location.hash.substring(5);
+      const cfgFromLink = JSON.parse(atob(decodeURIComponent(enc)));
+      if (cfgFromLink.apiKey && cfgFromLink.projectId) {
+        ls.set('fb-config', cfgFromLink);
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch(e) { console.warn('Invalid invite hash', e); }
+  }
+  const cfg = ls.get('fb-config');
+  if (!cfg) { showSetup(); return; }
+  try {
+    app = firebase.initializeApp(cfg);
+    db  = firebase.firestore();
+    $('#setup-screen').classList.add('hidden');
+    afterFbReady();
+  } catch (e) {
+    console.error('Firebase init failed', e);
+    ls.rm('fb-config');
+    showSetup();
+  }
+}
+
+let firstMembersSnapshot = false;
+async function afterFbReady() {
+  const sess = ls.get('session');
+  const wantRestore = sess && sess.until > Date.now();
+
+  // Subscribe to members – beim ersten Snapshot Session wiederherstellen
+  unsubMembers = db.collection('members').onSnapshot(snap => {
+    members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    members.sort((a,b)=>(RANK_W[a.rank]??99)-(RANK_W[b.rank]??99) || a.name.localeCompare(b.name));
+    refreshMemberDependentUI();
+    if (!firstMembersSnapshot) {
+      firstMembersSnapshot = true;
+      if (wantRestore) {
+        const m = members.find(x => x.id === sess.id);
+        if (m) { loginAs(m); }
+        else { showLogin(); }
+      } else {
+        showLogin();
+      }
+    }
+  }, err => {
+    console.error('Firestore error', err);
+    if (!firstMembersSnapshot) { firstMembersSnapshot = true; showLogin(); }
+  });
+
+  // Subscribe to alarm
+  subscribeAlarm();
+}
+
+/* ===========================================================
+   SETUP SCREEN
+   =========================================================== */
+function showSetup() {
+  $('#setup-screen').classList.remove('hidden');
+}
+$('#setup-go').addEventListener('click', async () => {
+  const cfgStr = $('#setup-fbcfg').value.trim();
+  const pin = $('#setup-pin').value;
+  const pin2 = $('#setup-pin2').value;
+  const err = $('#setup-err');
+  err.textContent = '';
+  let cfg;
+  try {
+    let s = cfgStr;
+    // entferne const/let/var-Präfix und Semikolon
+    s = s.replace(/^\s*(const|let|var)\s+\w+\s*=\s*/, '').replace(/;[\s\n]*$/, '').trim();
+    // Versuch 1: striktes JSON
+    try { cfg = JSON.parse(s); }
+    catch {
+      // Versuch 2: JS-Objektnotation via Function-Constructor (lokal sicher)
+      try { cfg = (new Function('return (' + s + ')'))(); }
+      catch (e2) { throw new Error('Block konnte nicht gelesen werden – bitte als JSON einfügen.'); }
+    }
+    if (!cfg.apiKey || !cfg.projectId) throw new Error('apiKey/projectId fehlt');
+  } catch(e) { err.textContent = 'Ungültige Firebase-Config: ' + e.message; return; }
+
+  $('#setup-go').textContent = 'Verbinde …';
+  try {
+    const tApp = firebase.initializeApp(cfg, 'setup-test-'+Date.now());
+    const tDb  = tApp.firestore();
+    // Prüfen ob Admin schon existiert
+    const adminRef = tDb.collection('members').doc('admin-niklas');
+    const existing = await adminRef.get();
+    if (existing.exists) {
+      // Folge-Gerät: keine PIN-Änderung, einfach Config übernehmen
+      if (pin && (!/^\d{4}$/.test(pin) || pin !== pin2)) {
+        err.textContent='PIN-Felder ungültig. Tipp: leer lassen, Admin existiert bereits.';
+        $('#setup-go').textContent='Einrichtung abschließen'; return;
+      }
+      if (pin) {
+        if (!confirm('Es existiert bereits ein Admin. Aktuelle PIN wirklich überschreiben?')) {
+          $('#setup-go').textContent='Einrichtung abschließen'; return;
+        }
+        await adminRef.set({ ...existing.data(), pinHash: await hashPin(pin) }, { merge:true });
+      }
+      ls.set('fb-config', cfg);
+      location.reload();
+      return;
+    }
+    // Erstes Gerät: PIN ist Pflicht
+    if (!/^\d{4}$/.test(pin)) { err.textContent='PIN (4 Ziffern) ist beim ersten Gerät Pflicht.'; $('#setup-go').textContent='Einrichtung abschließen'; return; }
+    if (pin !== pin2) { err.textContent='PINs stimmen nicht überein.'; $('#setup-go').textContent='Einrichtung abschließen'; return; }
+    await adminRef.set({
+      name: ADMIN_NAME, rank: 'Kommandant',
+      pinHash: await hashPin(pin), isAdmin: true, createdAt: Date.now()
+    });
+    ls.set('fb-config', cfg);
+    location.reload();
+  } catch(e) {
+    err.textContent = 'Fehler beim Speichern: ' + (e.message || e);
+    $('#setup-go').textContent='Einrichtung abschließen';
+  }
+});
+
+/* ===========================================================
+   LOGIN
+   =========================================================== */
+let pinBuffer = '';
+function showLogin() {
+  $('#setup-screen').classList.add('hidden');
+  $('#login-screen').classList.remove('hidden');
+  fillUserSelect();
+  pinBuffer = '';
+  updatePinDots();
+  $('#login-err').textContent = '';
+}
+function fillUserSelect() {
+  const sel = $('#login-user');
+  sel.innerHTML = '<option value="">– Benutzer wählen –</option>' +
+    members.map(m => `<option value="${m.id}">${m.name} – ${m.rank}</option>`).join('');
+}
+function updatePinDots() {
+  $$('.pin-dot').forEach((d,i) => d.classList.toggle('filled', i < pinBuffer.length));
+}
+async function tryLogin() {
+  const id = $('#login-user').value;
+  if (!id) { $('#login-err').textContent='Bitte Benutzer wählen.'; return; }
+  if (pinBuffer.length !== 4) return;
+  const m = members.find(x => x.id===id);
+  if (!m) { $('#login-err').textContent='Mitglied nicht gefunden.'; return; }
+  // Brute-force protection
+  const lock = ls.get('login-lock', {});
+  if (lock[id]?.until > Date.now()) {
+    const sec = Math.ceil((lock[id].until - Date.now())/1000);
+    $('#login-err').textContent=`Zu viele Versuche. ${sec}s warten.`;
+    return;
+  }
+  const hashed = await hashPin(pinBuffer);
+  if (hashed === m.pinHash) {
+    delete lock[id]; ls.set('login-lock', lock);
+    if ($('#stay-logged').checked) {
+      ls.set('session', { id: m.id, until: Date.now() + 30*86400*1000 });
+    } else { ls.rm('session'); }
+    loginAs(m);
+  } else {
+    lock[id] = lock[id] || { fails: 0 };
+    lock[id].fails = (lock[id].fails||0) + 1;
+    if (lock[id].fails >= 5) { lock[id].until = Date.now() + 60_000; lock[id].fails = 0; }
+    ls.set('login-lock', lock);
+    pinBuffer=''; updatePinDots();
+    $('#login-err').textContent='Falsche PIN.';
+    if ('vibrate' in navigator) navigator.vibrate(80);
+  }
+}
+$('#login-user').addEventListener('change', () => $('#login-err').textContent='');
+document.querySelectorAll('.keypad button[data-k]').forEach(b => {
+  b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    if (k==='del') { pinBuffer = pinBuffer.slice(0,-1); }
+    else if (pinBuffer.length<4) { pinBuffer += k; }
+    updatePinDots();
+    if (pinBuffer.length===4) tryLogin();
+  });
+});
+
+function loginAs(m) {
+  currentUser = { id:m.id, name:m.name, rank:m.rank, isAdmin: !!m.isAdmin, aiAccess: !!m.aiAccess };
+  $('#setup-screen').classList.add('hidden');
+  $('#login-screen').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  // Aktivität tracken
+  try {
+    db.collection('activity').doc(m.id).set({
+      lastLogin: Date.now(),
+      memberName: m.name,
+      loginCount: firebase.firestore.FieldValue.increment(1)
+    }, { merge: true }).catch(()=>{});
+  } catch(e) {}
+  $('#user-info').textContent = `${m.rank} · ${m.name}`;
+  $('#tab-admin-btn').classList.toggle('hidden', !currentUser.isAdmin);
+  $('#alarm-btn').classList.toggle('hidden', !currentUser.isAdmin);
+  $('#admin-training-tools').classList.toggle('hidden', !currentUser.isAdmin);
+  $('#tab-ai-btn').classList.toggle('hidden', !(currentUser.isAdmin || currentUser.aiAccess));
+  initAI();
+  initLive();
+  initWeather();
+  initHazmat();
+  initNav();
+  initTraining();
+  initAdmin();
+}
+
+/* Long-press logo to logout */
+let logoTimer;
+$('.logo').addEventListener('touchstart', ()=>{ logoTimer=setTimeout(logout, 1500); });
+$('.logo').addEventListener('touchend', ()=>{ clearTimeout(logoTimer); });
+$('.logo').addEventListener('mousedown', ()=>{ logoTimer=setTimeout(logout, 1500); });
+$('.logo').addEventListener('mouseup', ()=>{ clearTimeout(logoTimer); });
+function logout() {
+  if (!confirm('Abmelden?')) return;
+  ls.rm('session');
+  currentUser = null;
+  $('#app').classList.add('hidden');
+  showLogin();
+}
+
+/* ===========================================================
+   TAB BAR
+   =========================================================== */
+document.querySelectorAll('.tabbar button[data-tab]').forEach(b => {
+  b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+function switchTab(id) {
+  $$('.tab-pane').forEach(p => p.classList.toggle('active', p.id===id));
+  $$('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab===id));
+  if (id==='tab-nav') setTimeout(()=>navMap?.invalidateSize(),60);
+  if (id==='tab-weather') refreshWeather();
+}
+
+/* ===========================================================
+   WETTER
+   =========================================================== */
+async function initWeather() { await refreshWeather(); }
+async function refreshWeather() {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${HQ.lat}&longitude=${HQ.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,visibility&daily=precipitation_sum,weather_code&timezone=Europe%2FBerlin&forecast_days=2`;
+    const r = await fetch(url); const d = await r.json();
+    const c = d.current;
+    $('#w-temp').textContent = Math.round(c.temperature_2m) + '°C';
+    $('#w-hum').textContent  = Math.round(c.relative_humidity_2m) + ' %';
+    $('#w-wind').textContent = Math.round(c.wind_speed_10m) + ' km/h';
+    $('#w-vis').textContent  = c.visibility != null ? (c.visibility/1000).toFixed(1) + ' km' : '–';
+    $('#risk-fire').textContent = fireRisk(c.temperature_2m, c.relative_humidity_2m, c.wind_speed_10m);
+    $('#risk-wdir').textContent = degToCompass(c.wind_direction_10m) + ' (' + Math.round(c.wind_direction_10m) + '°)';
+    const rain24 = (d.daily?.precipitation_sum?.[0] ?? 0) + (d.daily?.precipitation_sum?.[1] ?? 0);
+    $('#risk-rain').textContent = rain24.toFixed(1) + ' mm';
+    renderWeatherBanner(c.weather_code, c.temperature_2m, c.wind_speed_10m);
+  } catch(e) {
+    console.warn('Wetter offline', e);
+    $('#weather-banner').innerHTML = '<div class="banner orange">⚠️ Wetterdaten nicht erreichbar (offline?)</div>';
+  }
+}
+function fireRisk(t, h, w) {
+  let r = 1;
+  if (t>=22) r++;
+  if (t>=28) r++;
+  if (h<=45) r++;
+  if (h<=30) r++;
+  if (w>=20) r++;
+  if (w>=35) r++;
+  r = Math.max(1, Math.min(4, r));
+  return ['Stufe 1 – gering','Stufe 2 – mäßig','Stufe 3 – hoch','Stufe 4 – sehr hoch'][r-1];
+}
+function degToCompass(d) {
+  const dirs = ['N','NNO','NO','ONO','O','OSO','SO','SSO','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return dirs[Math.round(((d%360)/22.5))%16];
+}
+function renderWeatherBanner(code, t, w) {
+  let cls='green', text='Lage ruhig – keine besonderen Gefahren';
+  if ([95,96,99].includes(code) || w>=50) { cls='red'; text='⚠️ Sturm/Gewitter – erhöhte Einsatzbereitschaft'; }
+  else if ([61,63,65,71,73,75,77,80,81,82,85,86].includes(code) || w>=30) { cls='orange'; text='Niederschlag/Wind – Vorsicht'; }
+  else if (t>=28) { cls='orange'; text='Hohe Temperatur – Waldbrandgefahr beachten'; }
+  $('#weather-banner').innerHTML = `<div class="banner ${cls}">${text}</div>`;
+}
+
+/* ===========================================================
+   HAZMAT (Gefahrstoffe)
+   =========================================================== */
+const HAZMAT = [
+{un:'1001',name:'Acetylen, gelöst',cls:'2.1',code:'239',risk:'Hoch entzündlich, explosionsgefährlich, instabil',first:'Zündquellen entfernen, Flasche kühlen, nicht erschüttern',ppe:'Vollschutz + AS, Hitzeschutz',evac:'300 m bei Feuer'},
+{un:'1005',name:'Ammoniak, wasserfrei',cls:'2.3',code:'268',risk:'Giftig, ätzend, beißender Geruch',first:'Niederschlagen mit Sprühstrahl, Bevölkerung warnen, Lüften',ppe:'CSA + Atemschutz',evac:'200 m + windseitig 800 m'},
+{un:'1006',name:'Argon, verdichtet',cls:'2.2',code:'20',risk:'Erstickungsgefahr in geschlossenen Räumen',first:'Lüften, Behälter bergen, kühlen',ppe:'AS unter Pressluft',evac:'50 m'},
+{un:'1011',name:'Butan',cls:'2.1',code:'23',risk:'Hoch entzündlich, schwerer als Luft, Verpuffungsgefahr',first:'Zündquellen entfernen, Sprühstrahl, Quelle absperren',ppe:'AS + Hitzeschutz',evac:'100 m, bei Feuer 800 m'},
+{un:'1017',name:'Chlor',cls:'2.3',code:'265',risk:'Sehr giftig, ätzend, gelb-grünes Gas',first:'Niederschlagen mit Wasserwand, Bevölkerung warnen',ppe:'CSA Form 1',evac:'500 m + windseitig 1000 m'},
+{un:'1040',name:'Ethylenoxid',cls:'2.3',code:'263',risk:'Giftig, hoch entzündlich, krebserzeugend',first:'Quelle absperren, Wassersprühstrahl, Bevölkerung warnen',ppe:'CSA',evac:'500 m'},
+{un:'1046',name:'Helium, verdichtet',cls:'2.2',code:'20',risk:'Erstickungsgefahr',first:'Lüften, Behälter kühlen',ppe:'AS',evac:'50 m'},
+{un:'1049',name:'Wasserstoff, verdichtet',cls:'2.1',code:'23',risk:'Hoch entzündlich, Knallgasbildung',first:'Quelle absperren, Zündquellen entfernen',ppe:'AS + Hitzeschutz',evac:'100 m, Feuer 800 m'},
+{un:'1066',name:'Stickstoff, verdichtet',cls:'2.2',code:'20',risk:'Erstickungsgefahr',first:'Lüften, kühlen',ppe:'AS',evac:'50 m'},
+{un:'1072',name:'Sauerstoff, verdichtet',cls:'2.2',code:'25',risk:'Brandfördernd, keine Öle/Fette',first:'Quelle abstellen, kühlen, ölfrei',ppe:'AS, ölfreie Schutzkleidung',evac:'100 m'},
+{un:'1075',name:'Petroleumgase verflüssigt (LPG)',cls:'2.1',code:'23',risk:'Hoch entzündlich, schwerer als Luft',first:'Quelle absperren, Sprühstrahl, Zündquellen weg',ppe:'AS + Hitzeschutz',evac:'100 m, Feuer 800 m'},
+{un:'1090',name:'Aceton',cls:'3',code:'33',risk:'Leicht entzündlich',first:'Schaum/CO₂, Quelle absperren',ppe:'AS + CSA',evac:'50 m'},
+{un:'1114',name:'Benzol',cls:'3',code:'33',risk:'Leicht entzündlich, krebserzeugend',first:'Schaum, Auffangen, Bevölkerung warnen',ppe:'CSA',evac:'100 m'},
+{un:'1170',name:'Ethanol',cls:'3',code:'33',risk:'Leicht entzündlich',first:'Schaum/Wasser, Auffangen',ppe:'AS',evac:'50 m'},
+{un:'1202',name:'Dieselkraftstoff / Heizöl EL',cls:'3',code:'30',risk:'Entzündbar, umweltgefährlich',first:'Schaum, Auffangen, Ölbindemittel, Gewässerschutz',ppe:'AS + Chemikalienschutz',evac:'25 m'},
+{un:'1203',name:'Benzin / Ottokraftstoff',cls:'3',code:'33',risk:'Leicht entzündlich, Dämpfe schwerer als Luft',first:'Schaum, Quelle absperren, Zündquellen weg',ppe:'AS + Hitzeschutz',evac:'50 m, Feuer 300 m'},
+{un:'1206',name:'Heptan',cls:'3',code:'33',risk:'Leicht entzündlich',first:'Schaum/CO₂',ppe:'AS',evac:'50 m'},
+{un:'1219',name:'Isopropanol (2-Propanol)',cls:'3',code:'33',risk:'Leicht entzündlich',first:'Schaum/Wasser',ppe:'AS',evac:'50 m'},
+{un:'1230',name:'Methanol',cls:'3',code:'336',risk:'Leicht entzündlich, giftig',first:'Schaum/Wasser, Bevölkerung warnen',ppe:'CSA',evac:'100 m'},
+{un:'1267',name:'Erdöl, roh',cls:'3',code:'30',risk:'Entzündbar, umweltgefährlich',first:'Schaum, Auffangen, Gewässerschutz',ppe:'AS + Chemikalienschutz',evac:'50 m'},
+{un:'1268',name:'Erdöldestillate, n.a.g.',cls:'3',code:'33',risk:'Leicht entzündlich',first:'Schaum, Auffangen',ppe:'AS',evac:'50 m'},
+{un:'1294',name:'Toluol',cls:'3',code:'33',risk:'Leicht entzündlich, gesundheitsschädlich',first:'Schaum, Auffangen, lüften',ppe:'AS + CSA',evac:'100 m'},
+{un:'1307',name:'Xylene',cls:'3',code:'33',risk:'Entzündbar, gesundheitsschädlich',first:'Schaum, Auffangen',ppe:'AS + CSA',evac:'50 m'},
+{un:'1325',name:'Entzündbarer organischer Feststoff, n.a.g.',cls:'4.1',code:'40',risk:'Brennbarer Feststoff',first:'Wasser/Schaum, Glutnester ablöschen',ppe:'AS',evac:'25 m'},
+{un:'1350',name:'Schwefel',cls:'4.1',code:'40',risk:'Brennbar, SO₂-Bildung',first:'Wassersprühstrahl, Sprühnebel',ppe:'AS + CSA',evac:'100 m bei Feuer'},
+{un:'1361',name:'Kohle / Holzkohle',cls:'4.2',code:'40',risk:'Selbstentzündlich',first:'Wasser, Glutnester durchsuchen, lüften',ppe:'AS',evac:'25 m'},
+{un:'1381',name:'Phosphor, weiß/gelb',cls:'4.2',code:'46',risk:'Selbstentzündlich, sehr giftig',first:'Unter Wasser halten, mit Sand abdecken',ppe:'CSA',evac:'200 m'},
+{un:'1428',name:'Natrium',cls:'4.3',code:'X423',risk:'Reagiert heftig mit Wasser → H₂',first:'KEIN Wasser! Trockenlöschpulver, Sand',ppe:'AS + Hitzeschutz',evac:'100 m'},
+{un:'1442',name:'Ammoniumperchlorat',cls:'5.1',code:'50',risk:'Brandfördernd, explosionsgefährlich',first:'Viel Wasser, brennbare Stoffe entfernen',ppe:'AS',evac:'500 m'},
+{un:'1486',name:'Kaliumnitrat',cls:'5.1',code:'50',risk:'Brandfördernd',first:'Viel Wasser',ppe:'AS',evac:'50 m'},
+{un:'1654',name:'Nikotin',cls:'6.1',code:'60',risk:'Giftig',first:'Auffangen, abdecken',ppe:'CSA',evac:'50 m'},
+{un:'1789',name:'Salzsäure',cls:'8',code:'80',risk:'Ätzend, HCl-Dämpfe',first:'Niederschlagen, mit Wasser verdünnen',ppe:'CSA',evac:'50 m'},
+{un:'1791',name:'Hypochlorit-Lösung',cls:'8',code:'80',risk:'Ätzend, oxidierend, Cl₂-Bildung',first:'Wasser sprühen, nicht mit Säuren mischen',ppe:'CSA',evac:'50 m'},
+{un:'1805',name:'Phosphorsäure',cls:'8',code:'80',risk:'Ätzend',first:'Mit Wasser verdünnen, neutralisieren',ppe:'CSA',evac:'25 m'},
+{un:'1813',name:'Kaliumhydroxid, fest',cls:'8',code:'80',risk:'Stark ätzend',first:'Trocken aufnehmen, danach neutralisieren',ppe:'CSA',evac:'25 m'},
+{un:'1814',name:'Kaliumhydroxid-Lösung',cls:'8',code:'80',risk:'Stark ätzend',first:'Auffangen, neutralisieren',ppe:'CSA',evac:'25 m'},
+{un:'1823',name:'Natriumhydroxid, fest',cls:'8',code:'80',risk:'Stark ätzend',first:'Trocken aufnehmen',ppe:'CSA',evac:'25 m'},
+{un:'1824',name:'Natronlauge',cls:'8',code:'80',risk:'Stark ätzend',first:'Auffangen, neutralisieren',ppe:'CSA',evac:'25 m'},
+{un:'1830',name:'Schwefelsäure',cls:'8',code:'80',risk:'Stark ätzend, exotherm mit Wasser',first:'NIE direkt Wasser einleiten – mit Sand binden',ppe:'CSA',evac:'50 m'},
+{un:'1888',name:'Chloroform',cls:'6.1',code:'60',risk:'Giftig, narkotisch',first:'Auffangen, lüften',ppe:'CSA',evac:'50 m'},
+{un:'1942',name:'Ammoniumnitrat',cls:'5.1',code:'50',risk:'Brandfördernd, kann detonieren',first:'Viel Wasser, brennbare Stoffe entfernen, NIE einschließen',ppe:'AS',evac:'500 m – bei Feuer 1000 m'},
+{un:'1950',name:'Aerosole',cls:'2.1',code:'',risk:'Druckbehälter, Berstgefahr',first:'Kühlen, Sicherheitsabstand',ppe:'AS + Hitzeschutz',evac:'100 m'},
+{un:'1965',name:'Kohlenwasserstoffgasgemisch verflüssigt',cls:'2.1',code:'23',risk:'Hoch entzündlich (LPG-Gemisch)',first:'Quelle absperren, Sprühstrahl',ppe:'AS + Hitzeschutz',evac:'100 m, Feuer 800 m'},
+{un:'1971',name:'Methan / Erdgas, verdichtet',cls:'2.1',code:'23',risk:'Hoch entzündlich, leichter als Luft',first:'Quelle absperren, Zündquellen weg',ppe:'AS',evac:'100 m, Feuer 800 m'},
+{un:'1972',name:'Methan / Erdgas, tiefgekühlt (LNG)',cls:'2.1',code:'223',risk:'Tiefkalt, hoch entzündlich, Erfrierungsgefahr',first:'Wasserspülung, kein direkter Wasserstrahl auf Flüssigphase',ppe:'AS + Tiefkalt-Schutz',evac:'200 m'},
+{un:'1978',name:'Propan',cls:'2.1',code:'23',risk:'Hoch entzündlich, schwerer als Luft',first:'Quelle absperren, Sprühstrahl, Zündquellen weg',ppe:'AS + Hitzeschutz',evac:'100 m, Feuer 800 m'},
+{un:'2014',name:'Wasserstoffperoxid 20–60 %',cls:'5.1',code:'58',risk:'Brandfördernd, ätzend',first:'Mit viel Wasser verdünnen',ppe:'CSA',evac:'100 m'},
+{un:'2031',name:'Salpetersäure',cls:'8',code:'80',risk:'Stark ätzend, oxidierend, NOx-Bildung',first:'Mit viel Wasser verdünnen, NOx beachten',ppe:'CSA',evac:'100 m'},
+{un:'2067',name:'Ammoniumnitrathaltige Düngemittel',cls:'5.1',code:'50',risk:'Brandfördernd, kann detonieren',first:'Viel Wasser, brennbare Stoffe entfernen',ppe:'AS',evac:'500 m'},
+{un:'2187',name:'Kohlendioxid, tiefgekühlt flüssig',cls:'2.2',code:'22',risk:'Erstickung, Erfrierung',first:'Lüften, Bereich räumen',ppe:'AS + Tiefkalt-Schutz',evac:'50 m'},
+{un:'2448',name:'Schwefel, geschmolzen',cls:'4.1',code:'44',risk:'Heiß, brennbar, SO₂',first:'Sprühnebel, abkühlen lassen',ppe:'AS + Hitzeschutz',evac:'100 m'},
+{un:'2790',name:'Essigsäure-Lösung',cls:'8',code:'80',risk:'Ätzend',first:'Mit viel Wasser verdünnen',ppe:'CSA',evac:'25 m'},
+{un:'2810',name:'Giftige organische Flüssigkeit, n.a.g.',cls:'6.1',code:'60',risk:'Giftig',first:'Auffangen, abdecken',ppe:'CSA',evac:'100 m'},
+{un:'2924',name:'Entzündbare Flüssigkeit, ätzend',cls:'3',code:'338',risk:'Leicht entzündlich + ätzend',first:'Schaum/CO₂, Auffangen',ppe:'CSA',evac:'50 m'},
+{un:'3077',name:'Umweltgefährdender Stoff, fest',cls:'9',code:'90',risk:'Wassergefährdend',first:'Bergen, Gewässerschutz',ppe:'AS',evac:'25 m'},
+{un:'3082',name:'Umweltgefährdender Stoff, flüssig',cls:'9',code:'90',risk:'Wassergefährdend',first:'Auffangen, Gewässerschutz',ppe:'AS',evac:'25 m'},
+{un:'3257',name:'Erwärmter flüssiger Stoff, n.a.g.',cls:'9',code:'99',risk:'Verbrennungsgefahr (>100 °C)',first:'Abstand halten, abkühlen lassen',ppe:'Hitzeschutz',evac:'25 m'},
+{un:'3480',name:'Lithium-Ionen-Batterien',cls:'9',code:'90',risk:'Brand, Stichflamme, toxische Rauchgase',first:'Sehr viel Wasser, Akku unter Wasser fluten, lange kühlen',ppe:'AS + CSA',evac:'50 m'},
+{un:'3481',name:'Lithium-Ionen-Batterien in/mit Ausrüstung',cls:'9',code:'90',risk:'Brand, Stichflamme, toxische Rauchgase',first:'Viel Wasser, kühlen, Re-Ignition beachten',ppe:'AS',evac:'50 m'}
+];
+
+function initHazmat() { renderHazmatList(''); }
+$('#hazmat-q').addEventListener('input', e => renderHazmatList(e.target.value));
+function renderHazmatList(q) {
+  const f = q.trim().toLowerCase();
+  const list = HAZMAT.filter(h =>
+    !f || h.un.includes(f) || h.name.toLowerCase().includes(f) || h.cls.includes(f)
+  );
+  $('#hazmat-list').innerHTML = list.length
+    ? list.map(h => `
+      <div class="hazmat-item" data-un="${h.un}">
+        <div class="un-badge">UN ${h.un}</div>
+        <div class="body" style="flex:1">
+          <div class="name">${h.name}</div>
+          <div class="cls">Klasse ${h.cls}${h.code?' · GefahrenNr. '+h.code:''}</div>
+        </div>
+        <div style="color:var(--text3);font-size:18px">›</div>
+      </div>`).join('')
+    : '<div class="empty">Keine Treffer</div>';
+  $$('#hazmat-list .hazmat-item').forEach(el => {
+    el.addEventListener('click', () => openHazmatDetail(el.dataset.un));
+  });
+}
+function openHazmatDetail(un) {
+  const h = HAZMAT.find(x => x.un===un); if (!h) return;
+  $('#sheet-content').innerHTML = `
+    <h2>UN ${h.un}</h2>
+    <div style="font-size:15px;color:var(--text2);margin-bottom:10px">${h.name}</div>
+    <div class="danger-box">⚠️ ${h.risk}</div>
+    <div class="info-row"><span class="lab">Klasse</span><span class="val">${h.cls}</span></div>
+    <div class="info-row"><span class="lab">Gefahrennummer</span><span class="val">${h.code||'–'}</span></div>
+    <div class="info-row"><span class="lab">Erstmaßnahmen</span><span class="val">${h.first}</span></div>
+    <div class="info-row"><span class="lab">Schutzausrüstung</span><span class="val">${h.ppe}</span></div>
+    <div class="info-row"><span class="lab">Evakuierung</span><span class="val">${h.evac}</span></div>
+    <div style="margin-top:14px">
+      <button class="btn" id="gestis-btn">GESTIS-Stoffdatenbank ↗</button>
+      <button class="btn sec" style="margin-top:8px" id="sheet-close">Schließen</button>
+    </div>
+  `;
+  openSheet();
+  $('#gestis-btn').onclick = () => {
+    // Direktsuche nach Stoffname → zeigt sofort das richtige Datenblatt
+    const searchName = h.name.split('/')[0].split(',')[0].trim();
+    window.open(`https://gestis.dguv.de/search?q=${encodeURIComponent(searchName)}`,'_blank');
+  };
+  $('#sheet-close').onclick = closeSheet;
+}
+function openSheet(){ $('#sheet-overlay').classList.add('open'); $('#sheet').classList.add('open'); }
+function closeSheet(){ $('#sheet-overlay').classList.remove('open'); $('#sheet').classList.remove('open'); }
+$('#sheet-overlay').addEventListener('click', closeSheet);
+
+/* ===========================================================
+   NAVIGATION
+   =========================================================== */
+let navMap, hqMarker, tgtMarker, routeLine, target=null;
+function initNav() {
+  if (navMap) return;
+  navMap = L.map('nav-map', { zoomControl:true }).setView([HQ.lat, HQ.lng], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 19
+  }).addTo(navMap);
+  hqMarker = L.marker([HQ.lat,HQ.lng], { icon: L.divIcon({
+    className:'',
+    html:`<div style="background:var(--green);color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">🏠</div>`,
+    iconSize:[34,34], iconAnchor:[17,17]
+  })}).addTo(navMap).bindPopup('FF Sirnitz – Gerätehaus');
+  navMap.on('click', e => setTarget({lat:e.latlng.lat, lng:e.latlng.lng, label:`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`}));
+}
+$('#nav-search').addEventListener('click', async () => {
+  const q = $('#nav-addr').value.trim(); if (!q) return;
+  $('#nav-search').textContent = 'Sucht …';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=at&limit=1&q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    if (!d.length) { alert('Adresse nicht gefunden.'); return; }
+    setTarget({ lat:+d[0].lat, lng:+d[0].lon, label:d[0].display_name });
+  } catch(e) { alert('Fehler bei Adressuche: '+e.message); }
+  $('#nav-search').textContent = 'Suchen';
+});
+$('#nav-clear').addEventListener('click', () => {
+  if (tgtMarker) navMap.removeLayer(tgtMarker);
+  if (routeLine) navMap.removeLayer(routeLine);
+  tgtMarker=null; routeLine=null; target=null;
+  $('#nav-info').style.display='none';
+  $('#nav-addr').value='';
+  navMap.setView([HQ.lat,HQ.lng], 13);
+});
+function setTarget(t) {
+  target = t;
+  if (tgtMarker) navMap.removeLayer(tgtMarker);
+  if (routeLine) navMap.removeLayer(routeLine);
+  tgtMarker = L.marker([t.lat,t.lng], { icon: L.divIcon({
+    className:'',
+    html:`<div style="background:var(--red);color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">📍</div>`,
+    iconSize:[34,34], iconAnchor:[17,17]
+  })}).addTo(navMap).bindPopup(t.label).openPopup();
+  routeLine = L.polyline([[HQ.lat,HQ.lng],[t.lat,t.lng]], { color:'#991B1B', weight:4, dashArray:'8,8' }).addTo(navMap);
+  navMap.fitBounds(routeLine.getBounds(), { padding:[40,40] });
+  const dist = haversine(HQ.lat,HQ.lng,t.lat,t.lng);
+  $('#nav-dist').textContent = dist.toFixed(2) + ' km';
+  $('#nav-time').textContent = Math.max(1, Math.round(dist/0.8)) + ' Min'; // ~48 km/h Mix
+  $('#nav-target').textContent = t.label;
+  $('#nav-info').style.display='block';
+}
+function haversine(a,b,c,d) {
+  const R=6371, toRad=x=>x*Math.PI/180;
+  const dLat=toRad(c-a), dLon=toRad(d-b);
+  const lat1=toRad(a), lat2=toRad(c);
+  const x = Math.sin(dLat/2)**2 + Math.sin(dLon/2)**2*Math.cos(lat1)*Math.cos(lat2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+$('#nav-apple').addEventListener('click', () => {
+  if (!target) return;
+  window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${target.lat},${target.lng}&dirflg=d`;
+});
+$('#nav-google').addEventListener('click', () => {
+  if (!target) return;
+  window.open(`https://www.google.com/maps/dir/?api=1&origin=${HQ.lat},${HQ.lng}&destination=${target.lat},${target.lng}&travelmode=driving`,'_blank');
+});
+
+/* ===========================================================
+   AUSBILDUNG / QUIZ
+   =========================================================== */
+const QUIZ_ICONS = {
+  'Brandlehre':'🔥','Löschmittel':'💧','Atemschutz':'🫁','Fahrzeuge':'🚒',
+  'Geräte':'🔧','Technische Rettung':'🚑','Führung':'👑','ABC':'☢️',
+  'ErsteHilfe':'🏥','Funk':'📻','Wasser':'🚿','VorbBrandschutz':'🏗️',
+  'Fahrzeugkunde':'🚒','Erste Hilfe':'🚑'
+};
+
+const ALL_QUIZ_QUESTIONS = (typeof QUIZ_DATA !== 'undefined') ? QUIZ_DATA : {};
+
+async function getQuestions() {
+  if (questionsLocal) return questionsLocal;
+  const snap = await db.collection('quizQuestions').doc('data').get();
+  if (!snap.exists) {
+    questionsLocal = JSON.parse(JSON.stringify(ALL_QUIZ_QUESTIONS));
+  } else {
+    const stored = snap.data().categories || {};
+    // Merge: stored overrides base, new Excel categories get added
+    questionsLocal = { ...ALL_QUIZ_QUESTIONS, ...stored };
+  }
+  return questionsLocal;
+}
+async function saveQuestions(qs) {
+  questionsLocal = qs;
+  await db.collection('quizQuestions').doc('data').set({ categories: qs });
+}
+
+async function initTraining() {
+  const qs = await getQuestions();
+  const allCats = Object.keys(qs);
+  // Admin sieht alles; Mitglieder nur freigegebene Kategorien
+  let allowedCats;
+  if (currentUser.isAdmin) {
+    allowedCats = allCats;
+  } else {
+    const me = members.find(m => m.id === currentUser.id);
+    const acc = me?.quizAccess;
+    allowedCats = Array.isArray(acc) && acc.length > 0
+      ? allCats.filter(c => acc.includes(c))
+      : [];
+  }
+  if (!allowedCats.length) {
+    $('#quiz-cats').innerHTML = '<div class="empty">Keine Kategorien freigegeben.<br>Bitte Admin kontaktieren.</div>';
+    return;
+  }
+  $('#quiz-cats').innerHTML = allowedCats.map(cat => `
+    <button class="quiz-cat" data-cat="${cat}" style="text-align:left;width:100%">
+      <div class="ic">${QUIZ_ICONS[cat]||'📘'}</div>
+      <div class="body">
+        <div class="nm">${cat.replace('ErsteHilfe','Erste Hilfe').replace('VorbBrandschutz','Vorb. Brandschutz')}</div>
+        <div class="info">${(qs[cat]||[]).length} Fragen</div>
+      </div>
+      <div style="color:var(--text3);font-size:18px">›</div>
+    </button>`).join('');
+  $$('#quiz-cats button[data-cat]').forEach(b => b.addEventListener('click', ()=>startQuiz(b.dataset.cat)));
+}
+
+let quizState = null;
+function startQuiz(cat) {
+  const qs = (questionsLocal[cat]||[]).map(q=>({...q}));
+  // shuffle
+  for (let i=qs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qs[i],qs[j]]=[qs[j],qs[i]];}
+  quizState = { cat, qs, idx:0, score:0 };
+  $('#training-home').classList.add('hidden');
+  $('#training-result').classList.add('hidden');
+  $('#training-quiz').classList.remove('hidden');
+  renderQuizQuestion();
+}
+function renderQuizQuestion() {
+  const s = quizState; const q = s.qs[s.idx];
+  $('#quiz-progress').style.width = ((s.idx)/s.qs.length*100) + '%';
+  $('#quiz-q-num').textContent = `Frage ${s.idx+1} / ${s.qs.length} · ${s.cat}`;
+  $('#quiz-q-text').textContent = q.q;
+  $('#quiz-explain').classList.add('hidden');
+  $('#quiz-next').classList.add('hidden');
+  $('#quiz-ans-list').innerHTML = q.a.map((a,i) => `<button class="quiz-ans" data-i="${i}">${a}</button>`).join('');
+  $$('#quiz-ans-list .quiz-ans').forEach(b => b.addEventListener('click', ()=>answerQuiz(+b.dataset.i)));
+}
+function answerQuiz(i) {
+  const s = quizState; const q = s.qs[s.idx];
+  $$('#quiz-ans-list .quiz-ans').forEach((b,idx) => {
+    b.disabled = true;
+    if (idx===q.c) b.classList.add('correct');
+    else if (idx===i) b.classList.add('wrong');
+  });
+  if (i===q.c) s.score++;
+  $('#quiz-explain').textContent = q.e;
+  $('#quiz-explain').classList.remove('hidden');
+  $('#quiz-next').classList.remove('hidden');
+  $('#quiz-next').textContent = (s.idx < s.qs.length-1) ? 'Weiter →' : 'Auswertung anzeigen';
+}
+$('#quiz-next').addEventListener('click', () => {
+  const s = quizState; s.idx++;
+  if (s.idx >= s.qs.length) showQuizResult();
+  else renderQuizQuestion();
+});
+async function showQuizResult() {
+  const s = quizState;
+  const pct = Math.round(s.score / s.qs.length * 100);
+  $('#training-quiz').classList.add('hidden');
+  $('#training-result').classList.remove('hidden');
+  $('#quiz-res-emoji').textContent = pct>=80?'🎉': pct>=50?'👍':'📚';
+  $('#quiz-res-pct').textContent = `${pct} %  ·  ${s.score}/${s.qs.length}`;
+  $('#quiz-res-info').textContent = `Kategorie: ${s.cat}`;
+  // Save result
+  try {
+    await db.collection('quizResults').add({
+      memberId: currentUser.id, memberName: currentUser.name,
+      category: s.cat, score: s.score, total: s.qs.length,
+      percentage: pct, date: Date.now()
+    });
+  } catch(e) { console.warn('result not saved', e); }
+}
+$('#quiz-back').addEventListener('click', () => {
+  if (!confirm('Quiz abbrechen? Fortschritt geht verloren.')) return;
+  $('#training-quiz').classList.add('hidden');
+  $('#training-home').classList.remove('hidden');
+});
+$('#quiz-result-back').addEventListener('click', () => {
+  $('#training-result').classList.add('hidden');
+  $('#training-home').classList.remove('hidden');
+  initTraining();
+});
+
+/* Admin: Auswertung */
+$('#btn-quiz-stats').addEventListener('click', async () => {
+  $('#training-home').classList.add('hidden');
+  $('#training-stats').classList.remove('hidden');
+  $('#stats-content').innerHTML = '<div class="empty">Lade …</div>';
+  const snap = await db.collection('quizResults').get();
+  const all = snap.docs.map(d=>d.data());
+  if (!all.length) { $('#stats-content').innerHTML='<div class="empty">Noch keine Quiz-Ergebnisse.</div>'; return; }
+  // Group by member
+  const byMember = {};
+  all.forEach(r => {
+    if (!byMember[r.memberId]) byMember[r.memberId] = { name:r.memberName, total:0, count:0, byCat:{} };
+    const m = byMember[r.memberId];
+    m.total += r.percentage; m.count++;
+    if (!m.byCat[r.category]) m.byCat[r.category]={s:0,c:0};
+    m.byCat[r.category].s += r.percentage; m.byCat[r.category].c++;
+  });
+  $('#stats-content').innerHTML = Object.values(byMember).map(m => {
+    const avg = Math.round(m.total/m.count);
+    const cats = Object.entries(m.byCat).map(([cat,v])=>{
+      const a = Math.round(v.s/v.c);
+      return `<div class="chart-row"><div class="lab">${cat}</div><div class="bar"><div class="fl" style="width:${a}%"></div></div><div class="pct">${a}%</div></div>`;
+    }).join('');
+    return `<div class="card"><h3>${m.name}</h3>
+      <div style="font-size:13px;color:var(--text3)">Ø ${avg} % · ${m.count} Quizze</div>
+      <div class="chart">${cats}</div></div>`;
+  }).join('');
+});
+$('#stats-back').addEventListener('click', () => {
+  $('#training-stats').classList.add('hidden');
+  $('#training-home').classList.remove('hidden');
+});
+
+/* Admin: Fragen verwalten */
+$('#btn-quiz-edit').addEventListener('click', async () => {
+  $('#training-home').classList.add('hidden');
+  $('#training-edit').classList.remove('hidden');
+  await renderQuizEditor();
+});
+$('#edit-back').addEventListener('click', () => {
+  $('#training-edit').classList.add('hidden');
+  $('#training-home').classList.remove('hidden');
+  initTraining();
+});
+
+async function renderQuizEditor() {
+  const qs = await getQuestions();
+  $('#edit-content').innerHTML = Object.keys(qs).map(cat => `
+    <div class="card">
+      <h3>${QUIZ_ICONS[cat]||'📘'} ${cat} (${qs[cat].length})</h3>
+      <div class="qe-list" data-cat="${cat}">
+        ${qs[cat].map((q,i)=>`
+          <div style="background:#F9FAFB;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px">
+            <div style="font-weight:600">${i+1}. ${escapeHtml(q.q)}</div>
+            <div style="color:var(--text3);font-size:11px;margin-top:2px">Richtig: ${escapeHtml(q.a[q.c])}</div>
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <button class="btn small sec" data-act="edit" data-cat="${cat}" data-i="${i}">Bearbeiten</button>
+              <button class="btn small danger" data-act="del" data-cat="${cat}" data-i="${i}">Löschen</button>
+            </div>
+          </div>`).join('')}
+      </div>
+      <button class="btn sec small" data-act="add" data-cat="${cat}" style="margin-top:6px">+ Frage hinzufügen</button>
+    </div>
+  `).join('');
+  $$('#edit-content button[data-act]').forEach(b => {
+    b.addEventListener('click', () => handleQuizEdit(b.dataset.act, b.dataset.cat, +b.dataset.i));
+  });
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);}
+
+function handleQuizEdit(act, cat, i) {
+  const qs = questionsLocal; const list = qs[cat];
+  if (act==='del') {
+    if (!confirm('Frage löschen?')) return;
+    list.splice(i,1); saveQuestions(qs).then(renderQuizEditor);
+    return;
+  }
+  const q = act==='edit' ? list[i] : { q:'', a:['','','',''], c:0, e:'' };
+  openQuestionModal(q, async (data)=>{
+    if (act==='edit') list[i]=data; else list.push(data);
+    await saveQuestions(qs);
+    renderQuizEditor();
+  });
+}
+function openQuestionModal(q, onSave) {
+  $('#modal-body').innerHTML = `
+    <h2>Frage bearbeiten</h2>
+    <div class="field"><label>Frage</label><textarea class="input" id="mq-q" rows="3">${escapeHtml(q.q)}</textarea></div>
+    ${[0,1,2,3].map(i=>`<div class="field"><label>Antwort ${i+1} ${i===q.c?'(richtig)':''}</label><input class="input" id="mq-a${i}" value="${escapeHtml(q.a[i]||'')}"></div>`).join('')}
+    <div class="field"><label>Index der richtigen Antwort (0-3)</label><input class="input" id="mq-c" type="number" min="0" max="3" value="${q.c}"></div>
+    <div class="field"><label>Erklärung</label><textarea class="input" id="mq-e" rows="3">${escapeHtml(q.e)}</textarea></div>
+    <div class="btn-row">
+      <button class="btn" id="mq-save">Speichern</button>
+      <button class="btn muted" id="mq-cancel">Abbrechen</button>
+    </div>`;
+  $('#modal-wrap').classList.add('open');
+  $('#mq-cancel').onclick = ()=>$('#modal-wrap').classList.remove('open');
+  $('#mq-save').onclick = ()=>{
+    const data = {
+      q: $('#mq-q').value.trim(),
+      a: [0,1,2,3].map(i=>$('#mq-a'+i).value.trim()),
+      c: Math.max(0,Math.min(3, +$('#mq-c').value || 0)),
+      e: $('#mq-e').value.trim()
+    };
+    if (!data.q || data.a.some(x=>!x)) { alert('Bitte Frage und alle 4 Antworten ausfüllen.'); return; }
+    $('#modal-wrap').classList.remove('open');
+    onSave(data);
+  };
+}
+
+/* ===========================================================
+   ADMIN
+   =========================================================== */
+function initAdmin() { renderMembers(); }
+function refreshMemberDependentUI() {
+  fillUserSelect();
+  renderMembers();
+  // Update AI tab visibility for current user
+  if (currentUser) {
+    const me = members.find(m => m.id === currentUser.id);
+    if (me) {
+      currentUser.aiAccess = !!me.aiAccess;
+      $('#tab-ai-btn').classList.toggle('hidden', !(currentUser.isAdmin || currentUser.aiAccess));
+    }
+  }
+}
+function renderMembers() {
+  const wrap = $('#m-list');
+  if (!wrap) return;
+  $('#m-count').textContent = members.length;
+  if (!members.length) { wrap.innerHTML = '<div class="empty">Keine Mitglieder.</div>'; return; }
+  wrap.innerHTML = members.map(m => {
+    const qAcc = Array.isArray(m.quizAccess) ? m.quizAccess : [];
+    const qLabel = qAcc.length ? `${qAcc.length} Kat.` : 'keine';
+    return `
+    <div class="member">
+      <div class="av">${m.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()}</div>
+      <div class="body">
+        <div class="nm">${m.name}${m.isAdmin?' 👑':''}${m.aiAccess?' 🤖':''}</div>
+        <div class="rk">${m.rank}</div>
+      </div>
+      ${m.isAdmin ? '' : `<button class="quiz-acc-btn" data-id="${m.id}" title="Quiz-Kategorien freigeben" style="font-size:11px;font-weight:600;padding:4px 7px;background:var(--red-light);color:var(--red);border-radius:8px;flex-shrink:0">📚 ${qLabel}</button>`}
+      ${m.isAdmin ? '' : `<button class="ai-tog" data-id="${m.id}" title="KI-Zugang umschalten" style="font-size:18px;padding:6px 8px;opacity:${m.aiAccess?1:0.3}">🤖</button>`}
+      ${m.isAdmin ? '' : `<button class="del-btn" data-id="${m.id}">🗑️</button>`}
+    </div>`;
+  }).join('');
+  $$('#m-list .del-btn').forEach(b => b.addEventListener('click', async () => {
+    const m = members.find(x => x.id === b.dataset.id); if (!m) return;
+    if (!confirm(`Mitglied „${m.name}" wirklich löschen?`)) return;
+    try { await db.collection('members').doc(m.id).delete(); }
+    catch(e) { alert('Fehler: ' + e.message); }
+  }));
+  $$('#m-list .ai-tog').forEach(b => b.addEventListener('click', async () => {
+    const m = members.find(x => x.id === b.dataset.id); if (!m) return;
+    try { await db.collection('members').doc(m.id).update({ aiAccess: !m.aiAccess }); }
+    catch(e) { alert('Fehler: ' + e.message); }
+  }));
+  $$('#m-list .quiz-acc-btn').forEach(b => b.addEventListener('click', () => {
+    const m = members.find(x => x.id === b.dataset.id); if (!m) return;
+    openQuizAccessModal(m);
+  }));
+}
+
+$('#m-add').addEventListener('click', async () => {
+  const err = $('#m-err'); err.textContent = '';
+  const name = $('#m-name').value.trim();
+  const rank = $('#m-rank').value;
+  const pin  = $('#m-pin').value;
+  if (!name) { err.textContent = 'Name eingeben.'; return; }
+  if (!/^\d{4}$/.test(pin)) { err.textContent = 'PIN muss 4 Ziffern haben.'; return; }
+  try {
+    const id = name.toLowerCase().replace(/[^a-z0-9]/g,'-') + '-' + Math.random().toString(36).slice(2,6);
+    const pinHash = await hashPin(pin);
+    await db.collection('members').doc(id).set({ name, rank, pinHash, isAdmin:false, aiAccess:false, createdAt: Date.now() });
+    $('#m-name').value=''; $('#m-pin').value='';
+    err.style.color='var(--green)'; err.textContent='Mitglied gespeichert.';
+    setTimeout(()=>{ err.textContent=''; err.style.color=''; }, 2500);
+  } catch(e) { err.textContent='Fehler: ' + e.message; }
+});
+
+/* ===========================================================
+   QUIZ-KATEGORIE-ZUGRIFF (Admin)
+   =========================================================== */
+async function openQuizAccessModal(m) {
+  const qs = await getQuestions();
+  const allCats = Object.keys(qs);
+  const current = Array.isArray(m.quizAccess) ? m.quizAccess : [];
+  const checkboxes = allCats.map(cat => {
+    const checked = current.includes(cat) ? 'checked' : '';
+    const label = cat.replace('ErsteHilfe','Erste Hilfe').replace('VorbBrandschutz','Vorb. Brandschutz');
+    return `<label style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer">
+      <input type="checkbox" value="${cat}" ${checked} style="width:18px;height:18px;accent-color:var(--red)">
+      ${QUIZ_ICONS[cat]||'📘'} ${label} <span style="color:var(--text3);font-size:12px;margin-left:auto">${(qs[cat]||[]).length} Fragen</span>
+    </label>`;
+  }).join('');
+
+  $('#modal-body').innerHTML = `
+    <h2>📚 Quiz-Zugriff: ${m.name}</h2>
+    <p style="font-size:13px;color:var(--text2);margin:0 0 10px">Kategorien auswählen, die ${m.name} im Quiz sehen darf:</p>
+    <div style="margin-bottom:10px">
+      <button class="btn sec small" id="qam-all" style="margin-right:6px">Alle auswählen</button>
+      <button class="btn muted small" id="qam-none">Alle abwählen</button>
+    </div>
+    <div id="qam-checks" style="max-height:50vh;overflow-y:auto">${checkboxes}</div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn" id="qam-save">Speichern</button>
+      <button class="btn muted" id="qam-cancel">Abbrechen</button>
+    </div>`;
+  $('#modal-wrap').classList.add('open');
+
+  $('#qam-all').onclick = () => document.querySelectorAll('#qam-checks input').forEach(c=>c.checked=true);
+  $('#qam-none').onclick = () => document.querySelectorAll('#qam-checks input').forEach(c=>c.checked=false);
+  $('#qam-cancel').onclick = () => $('#modal-wrap').classList.remove('open');
+  $('#qam-save').onclick = async () => {
+    const selected = [...document.querySelectorAll('#qam-checks input:checked')].map(c=>c.value);
+    try {
+      await db.collection('members').doc(m.id).update({ quizAccess: selected });
+      $('#modal-wrap').classList.remove('open');
+    } catch(e) { alert('Fehler: ' + e.message); }
+  };
+}
+
+/* ===========================================================
+   AKTIVITÄTSPROTOKOLL (Admin)
+   =========================================================== */
+$('#btn-activity').addEventListener('click', loadActivity);
+async function loadActivity() {
+  const wrap = $('#activity-content');
+  wrap.innerHTML = '<div class="empty">Lade …</div>';
+  try {
+    const [actSnap, quizSnap] = await Promise.all([
+      db.collection('activity').get(),
+      db.collection('quizResults').get()
+    ]);
+    const actMap = {};
+    actSnap.docs.forEach(d => { actMap[d.id] = d.data(); });
+
+    const quizByMember = {};
+    quizSnap.docs.forEach(d => {
+      const r = d.data();
+      if (!quizByMember[r.memberId]) quizByMember[r.memberId] = [];
+      quizByMember[r.memberId].push(r);
+    });
+    Object.values(quizByMember).forEach(arr => arr.sort((a,b)=>(b.date||0)-(a.date||0)));
+
+    const rows = members.map(m => {
+      const act = actMap[m.id] || {};
+      const quizzes = quizByMember[m.id] || [];
+      const lastLogin = act.lastLogin ? new Date(act.lastLogin).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '–';
+      const logins = act.loginCount || 0;
+      const lastQuiz = quizzes[0] ? new Date(quizzes[0].date).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '–';
+      const avgPct = quizzes.length ? Math.round(quizzes.reduce((s,r)=>s+r.percentage,0)/quizzes.length) : null;
+      return `<div class="card" style="margin-bottom:8px;padding:10px 12px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <div style="width:32px;height:32px;font-size:12px;flex-shrink:0;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${m.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase()}</div>
+          <div>
+            <div style="font-weight:600;font-size:14px">${m.name}</div>
+            <div style="font-size:11px;color:var(--text3)">${m.rank}</div>
+          </div>
+        </div>
+        <div class="kvc"><span class="k">Letzter Login</span><span class="v">${lastLogin}</span></div>
+        <div class="kvc"><span class="k">Logins gesamt</span><span class="v">${logins}</span></div>
+        <div class="kvc"><span class="k">Quiz-Einträge</span><span class="v">${quizzes.length}</span></div>
+        <div class="kvc"><span class="k">Letztes Quiz</span><span class="v">${lastQuiz}</span></div>
+        <div class="kvc" style="border:none"><span class="k">Ø Quizpunktzahl</span><span class="v">${avgPct !== null ? avgPct+'%' : '–'}</span></div>
+      </div>`;
+    }).join('');
+    wrap.innerHTML = rows || '<div class="empty">Keine Daten.</div>';
+  } catch(e) {
+    wrap.innerHTML = `<div class="empty">Fehler: ${e.message}</div>`;
+  }
+}
+
+/* ===========================================================
+   EINLADUNGSLINK
+   =========================================================== */
+function buildInviteLink() {
+  const cfg = ls.get('fb-config');
+  if (!cfg) return null;
+  const enc = btoa(JSON.stringify(cfg));
+  return `${location.origin}${location.pathname}#cfg=${encodeURIComponent(enc)}`;
+}
+$('#invite-copy').addEventListener('click', async () => {
+  const link = buildInviteLink();
+  const msg = $('#invite-msg');
+  if (!link) { msg.textContent = 'Keine Konfiguration vorhanden.'; return; }
+  try {
+    await navigator.clipboard.writeText(link);
+    msg.style.color = 'var(--green)';
+    msg.textContent = 'Link kopiert! Per WhatsApp einfügen + PIN getrennt schicken.';
+    setTimeout(()=>{ msg.textContent=''; msg.style.color=''; }, 4000);
+  } catch(e) {
+    prompt('Diesen Link kopieren und an Mitglied senden:', link);
+  }
+});
+$('#invite-share').addEventListener('click', async () => {
+  const link = buildInviteLink();
+  if (!link) return;
+  const text = `Einladung zur FF-Sirnitz-App:\n${link}\n\nLink in Safari öffnen, App zum Homescreen hinzufügen, dann mit Name + PIN anmelden.`;
+  if (navigator.share) {
+    try { await navigator.share({ title:'FF Sirnitz App', text, url: link }); } catch(e) {}
+  } else {
+    prompt('Diese Nachricht teilen:', text);
+  }
+});
+
+/* ===========================================================
+   ADMIN-PIN ÄNDERN
+   =========================================================== */
+$('#adm-save').addEventListener('click', async () => {
+  const err = $('#adm-err'); err.textContent='';
+  const oldP = $('#adm-old').value; const newP = $('#adm-new').value;
+  if (!/^\d{4}$/.test(oldP) || !/^\d{4}$/.test(newP)) { err.textContent='4 Ziffern erforderlich.'; return; }
+  const me = members.find(m => m.isAdmin);
+  if (!me) { err.textContent='Admin nicht gefunden.'; return; }
+  if (await hashPin(oldP) !== me.pinHash) { err.textContent='Aktuelle PIN falsch.'; return; }
+  await db.collection('members').doc(me.id).update({ pinHash: await hashPin(newP) });
+  $('#adm-old').value=''; $('#adm-new').value='';
+  err.style.color='var(--green)'; err.textContent='PIN aktualisiert.';
+  setTimeout(()=>{ err.textContent=''; err.style.color=''; }, 2500);
+});
+
+/* ===========================================================
+   LIVE-EINSATZ (feuerwehreinsatz.info)
+   =========================================================== */
+const LIVE_DEFAULT_URL = 'https://feuerwehr.einsatz.or.at/l/7pb7Gr717m?c={map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}';
+let liveUrl = LIVE_DEFAULT_URL;
+
+async function initLive() {
+  try {
+    const snap = await db.collection('config').doc('live').get();
+    if (snap.exists) {
+      const d = snap.data();
+      if (d.url) liveUrl = d.url;
+    }
+  } catch(e) {}
+  loadLiveIframe();
+  if (currentUser?.isAdmin) {
+    const uIn = document.getElementById('live-url');
+    if (uIn) uIn.value = liveUrl;
+  }
+}
+
+function loadLiveIframe() {
+  const ifr = document.getElementById('live-iframe');
+  if (ifr) ifr.src = liveUrl;
+}
+
+/* Live-Tab Schnellnavigation */
+document.getElementById('live-nav-apple')?.addEventListener('click', async () => {
+  const addr = document.getElementById('live-nav-addr').value.trim();
+  const msg  = document.getElementById('live-nav-msg');
+  if (!addr) { msg.textContent = '⚠️ Bitte Adresse eingeben.'; return; }
+  msg.textContent = '🔍 Suche …';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=at&limit=1&q=${encodeURIComponent(addr)}`);
+    const d = await r.json();
+    if (d.length) {
+      const t = { lat:+d[0].lat, lng:+d[0].lon };
+      msg.textContent = `✅ ${d[0].display_name.split(',')[0]}`;
+      window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${t.lat},${t.lng}&dirflg=d`;
+    } else {
+      // Fallback: Adresse direkt übergeben
+      window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${encodeURIComponent(addr)}&dirflg=d`;
+    }
+  } catch(e) {
+    window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${encodeURIComponent(addr)}&dirflg=d`;
+  }
+});
+
+document.getElementById('live-nav-inapp')?.addEventListener('click', async () => {
+  const addr = document.getElementById('live-nav-addr').value.trim();
+  const msg  = document.getElementById('live-nav-msg');
+  if (!addr) { msg.textContent = '⚠️ Bitte Adresse eingeben.'; return; }
+  msg.textContent = '🔍 Suche …';
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=at&limit=1&q=${encodeURIComponent(addr)}`);
+    const d = await r.json();
+    if (!d.length) { msg.textContent = '❌ Adresse nicht gefunden.'; return; }
+    const t = { lat:+d[0].lat, lng:+d[0].lon, label:d[0].display_name };
+    msg.textContent = `✅ Route berechnet`;
+    switchTab('tab-nav');
+    setTimeout(() => setTarget(t), 120);
+  } catch(e) { msg.textContent = '❌ Fehler: ' + e.message; }
+});
+
+/* Enter-Taste → Apple Maps */
+document.getElementById('live-nav-addr')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('live-nav-apple')?.click();
+});
+
+document.getElementById('live-reload')?.addEventListener('click', () => {
+  const msg = document.getElementById('live-msg');
+  msg.style.color = 'var(--text3)';
+  msg.textContent = 'Lade neu …';
+  const ifr = document.getElementById('live-iframe');
+  if (ifr) ifr.src = 'about:blank';
+  setTimeout(() => { loadLiveIframe(); msg.textContent = ''; }, 80);
+});
+
+document.getElementById('live-extern')?.addEventListener('click', () => {
+  window.open(liveUrl, '_blank', 'noopener');
+});
+
+document.getElementById('live-url-save')?.addEventListener('click', async () => {
+  const url = (document.getElementById('live-url').value || '').trim();
+  const msg = document.getElementById('live-url-msg');
+  if (!url.startsWith('http')) { msg.textContent = 'Bitte vollständige URL eingeben.'; return; }
+  try {
+    await db.collection('config').doc('live').set({ url, updatedAt: Date.now() });
+    liveUrl = url;
+    loadLiveIframe();
+    msg.style.color = 'var(--green)';
+    msg.textContent = 'Gespeichert. Live-Ansicht aktualisiert.';
+    setTimeout(() => { msg.textContent = ''; msg.style.color = ''; }, 2500);
+  } catch(e) { msg.textContent = 'Fehler: ' + e.message; }
+});
+
+// iframe-Block-Erkennung
+window.addEventListener('load', () => {
+  const ifr = document.getElementById('live-iframe');
+  if (!ifr) return;
+  ifr.addEventListener('error', () => {
+    const msg = document.getElementById('live-msg');
+    if (msg) {
+      msg.style.color = 'var(--warn)';
+      msg.textContent = 'Live-Ansicht kann nicht eingebettet werden – „In Safari öffnen" verwenden.';
+    }
+  });
+});
+
+/* ===========================================================
+   KI-ASSISTENT (Claude API)
+   =========================================================== */
+const AI_SYSTEM_PROMPT = `Du bist ein erfahrener Einsatzleiter der österreichischen Feuerwehr und unterstützt die Freiwillige Feuerwehr Sirnitz im Bezirk Feldkirchen, Kärnten.
+
+Richte dich strikt nach den Standards des:
+- Österreichischen Bundesfeuerwehrverbands (ÖBFV) und seinen Dienstvorschriften
+- Landesfeuerwehrverbands Kärnten (LFV Kärnten)
+- Kärntner Feuerwehrgesetz (K-FWG)
+
+Antwort-Stil:
+- Knapp, einsatztaktisch, Bullet Points wenn sinnvoll
+- Konkrete Vorgehensweise statt allgemeiner Theorie
+- Verwende österreichische FF-Terminologie (Atemschutzgeräteträger, Gruppenkommandant, Einsatzleiter, FRT, BSG)
+- Bei Wassermangel/Förderstrecke: österreichische Pumpenklassen (FPN 10-2000 etc.)
+- Bei Funkverkehr: Tetra-BOS-Funk Österreich, Funkrufnamen Kärnten
+- Bei medizinischen Lagen: Rettungskette, Übergabe an Notarzt
+- Bei Gefahrgut: GAMS-Regel, ERIcards, Hommel-Datenbank, GESTIS
+
+Bei akuten Lagen erinnere an Notrufe: 122 (Feuerwehr), 144 (Rettung), 133 (Polizei), 112 (Euronotruf).
+
+Antworte auf Deutsch (österreichisch). Wenn lebensgefährlich: zuerst Notruf empfehlen. Bei Unsicherheit: ehrlich „Bin mir unsicher – BFK/LFV kontaktieren".`;
+
+const AI_MODEL = 'claude-haiku-4-5';
+const AI_HIST_KEY = 'ai-history';
+let aiApiKey = null;
+let aiHistory = [];
+let aiBusy = false;
+
+async function initAI() {
+  try {
+    const snap = await db.collection('config').doc('ai').get();
+    if (snap.exists) aiApiKey = snap.data().apiKey || null;
+  } catch(e) { console.warn('AI config load', e); }
+
+  $('#ai-disabled').classList.toggle('hidden', !!aiApiKey);
+  $('#ai-chat-wrap').classList.toggle('hidden', !aiApiKey);
+  aiHistory = ls.get(AI_HIST_KEY + '-' + currentUser.id, []) || [];
+  renderAIChat();
+  if (currentUser.isAdmin && aiApiKey) $('#ai-apikey').value = '••••••••••';
+}
+
+function renderAIChat() {
+  const c = $('#ai-chat'); if (!c) return;
+  if (!aiHistory.length) {
+    c.innerHTML = `<div class="ai-empty">
+      🤖 KI-Einsatzberater · ÖBFV / LFV Kärnten<br>
+      <small>Beispiel-Fragen:</small><br>
+      <span class="ex">Vorgehen Lithium-Akku-Brand</span>
+      <span class="ex">PKW-Bergung mit eingeklemmter Person</span>
+      <span class="ex">Brandbekämpfung in Tiefgarage</span>
+      <span class="ex">Sturmschaden – Baum auf Hochspannungsleitung</span>
+      <span class="ex">Ölspur auf Fahrbahn</span>
+      <span class="ex">Personensuche im Wald</span>
+    </div>`;
+    $$('#ai-chat .ex').forEach(el => el.addEventListener('click', () => {
+      $('#ai-input').value = el.textContent;
+      $('#ai-input').focus();
+    }));
+    return;
+  }
+  c.innerHTML = aiHistory.map(m =>
+    `<div class="ai-msg ${m.role}">${escapeHtml(m.content)}</div>`
+  ).join('');
+  c.scrollTop = c.scrollHeight;
+}
+
+async function sendAIMessage() {
+  if (aiBusy) return;
+  const input = $('#ai-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!aiApiKey) { $('#ai-err').textContent = 'Kein API-Key eingerichtet.'; return; }
+
+  aiBusy = true;
+  $('#ai-err').textContent = '';
+  aiHistory.push({ role:'user', content:text });
+  input.value = '';
+  renderAIChat();
+
+  const c = $('#ai-chat');
+  const ti = document.createElement('div');
+  ti.className = 'ai-typing';
+  ti.textContent = 'Einsatzberater tippt …';
+  c.appendChild(ti);
+  c.scrollTop = c.scrollHeight;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': aiApiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        max_tokens: 1024,
+        system: AI_SYSTEM_PROMPT,
+        messages: aiHistory.map(m => ({ role:m.role, content:m.content }))
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data?.error?.message || ('HTTP ' + resp.status));
+    const reply = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim() || '(keine Antwort)';
+    aiHistory.push({ role:'assistant', content:reply });
+    ls.set(AI_HIST_KEY + '-' + currentUser.id, aiHistory);
+  } catch(e) {
+    $('#ai-err').textContent = 'KI-Fehler: ' + e.message;
+    aiHistory.pop();
+  } finally {
+    ti.remove();
+    aiBusy = false;
+    renderAIChat();
+  }
+}
+
+$('#ai-send').addEventListener('click', sendAIMessage);
+$('#ai-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAIMessage(); }
+});
+$('#ai-clear').addEventListener('click', () => {
+  if (!confirm('Verlauf wirklich löschen?')) return;
+  aiHistory = [];
+  if (currentUser) ls.set(AI_HIST_KEY + '-' + currentUser.id, aiHistory);
+  renderAIChat();
+});
+$('#ai-key-save').addEventListener('click', async () => {
+  const v = $('#ai-apikey').value.trim();
+  const msg = $('#ai-key-msg');
+  if (!v || v === '••••••••••') { msg.textContent='Kein API-Key eingegeben.'; return; }
+  if (!v.startsWith('sk-ant-')) { msg.textContent='Format ungewöhnlich – Anthropic-Keys beginnen mit „sk-ant-".'; return; }
+  try {
+    await db.collection('config').doc('ai').set({ apiKey: v, model: AI_MODEL, updatedAt: Date.now() });
+    aiApiKey = v;
+    msg.style.color='var(--green)';
+    msg.textContent='API-Key gespeichert.';
+    $('#ai-disabled').classList.add('hidden');
+    $('#ai-chat-wrap').classList.remove('hidden');
+    $('#ai-apikey').value = '••••••••••';
+    setTimeout(()=>{ msg.textContent=''; msg.style.color=''; }, 2500);
+  } catch(e) { msg.textContent='Fehler: ' + e.message; }
+});
+
+/* ===========================================================
+   ALARM
+   =========================================================== */
+$('#alarm-btn').addEventListener('click', () => {
+  if (!currentUser?.isAdmin) return;
+  $('#modal-body').innerHTML = `
+    <h2>🚨 Alarm auslösen</h2>
+    <div class="field"><label>Einsatztyp</label>
+      <select class="input" id="al-typ-in">
+        <option>Brand – klein</option><option>Brand – mittel</option><option>Brand – groß</option>
+        <option>Verkehrsunfall</option><option>Technischer Einsatz</option>
+        <option>Sturm/Unwetter</option><option>Gefahrgut</option>
+        <option>Personenrettung</option><option>Übung</option>
+      </select>
+    </div>
+    <div class="field"><label>Einsatzadresse</label><input class="input" id="al-addr-in" placeholder="z. B. Sirnitz 12, 9571 Sirnitz"></div>
+    <div class="btn-row">
+      <button class="btn danger" id="al-fire">ALARM AUSLÖSEN</button>
+      <button class="btn muted" id="al-cancel">Abbrechen</button>
+    </div>`;
+  $('#modal-wrap').classList.add('open');
+  $('#al-cancel').onclick = () => $('#modal-wrap').classList.remove('open');
+  $('#al-fire').onclick = async () => {
+    const typ = $('#al-typ-in').value;
+    const addr = $('#al-addr-in').value.trim();
+    if (!addr) { alert('Adresse fehlt.'); return; }
+    if (!confirm(`Alarm „${typ}" für „${addr}" wirklich an alle Geräte senden?`)) return;
+    try {
+      await db.collection('alarms').add({ type:typ, address:addr, createdAt: Date.now(), triggeredBy: currentUser.name });
+      $('#modal-wrap').classList.remove('open');
+    } catch(e) { alert('Fehler: ' + e.message); }
+  };
+});
+
+function subscribeAlarm() {
+  if (unsubAlarm) unsubAlarm();
+  unsubAlarm = db.collection('alarms').orderBy('createdAt','desc').onSnapshot(snap => {
+    const docs = snap.docs;
+    if (!docs.length) return;
+    const d0 = docs[0]; const a = { id:d0.id, ...d0.data() };
+    if (lastAlarmId === a.id) return;
+    if (Date.now() - a.createdAt > 30*60*1000) { lastAlarmId = a.id; return; }
+    lastAlarmId = a.id;
+    if (currentUser) showAlarm(a);
+  });
+}
+function showAlarm(a) {
+  $('#al-typ').textContent = a.type || 'EINSATZ';
+  $('#al-addr').textContent = a.address || '';
+  $('#al-time').textContent = new Date(a.createdAt).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'});
+  $('#alarm-overlay').classList.remove('hidden');
+  window._alarmTarget = null;
+  window._alarmAddress = a.address || '';
+
+  if ('vibrate' in navigator) navigator.vibrate([400,200,400,200,400,200,400]);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination); g.gain.value = .15;
+    osc.frequency.value = 880; osc.start();
+    let i = 0;
+    const iv = setInterval(()=>{ i++; osc.frequency.value = i%2 ? 440 : 880; }, 350);
+    setTimeout(()=>{ clearInterval(iv); osc.stop(); ctx.close(); }, 4000);
+  } catch(e) {}
+
+  // Sofort Geocoding starten + In-App-Karte vorbereiten
+  if (a.address) {
+    fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=at&limit=1&q=' + encodeURIComponent(a.address))
+      .then(r=>r.json()).then(d=>{
+        if (d.length) {
+          window._alarmTarget = { lat:+d[0].lat, lng:+d[0].lon, label:d[0].display_name };
+          // Karte im Hintergrund schon vorbereiten
+          if (navMap) setTarget(window._alarmTarget);
+        }
+      }).catch(()=>{});
+  }
+}
+
+// "Einsatz bestätigen" → Overlay weg + In-App-Karte zeigen
+$('#al-confirm').addEventListener('click', () => {
+  $('#alarm-overlay').classList.add('hidden');
+  switchTab('tab-nav');
+  setTimeout(()=>{
+    if (window._alarmTarget) setTarget(window._alarmTarget);
+    else if (window._alarmAddress) $('#nav-addr').value = window._alarmAddress;
+  }, 100);
+});
+
+// "Navigation starten" → Apple Maps direkt öffnen (echte GPS-Navigation)
+$('#al-nav').addEventListener('click', () => {
+  $('#alarm-overlay').classList.add('hidden');
+  const addr = window._alarmAddress || '';
+  if (window._alarmTarget) {
+    // Koordinaten bekannt → direkt routen
+    window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${window._alarmTarget.lat},${window._alarmTarget.lng}&dirflg=d`;
+  } else if (addr) {
+    // Noch keine Koordinaten → Adresssuche in Apple Maps
+    window.location = `http://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${encodeURIComponent(addr)}&dirflg=d`;
+  }
+});
+
+/* ===========================================================
+   SERVICE WORKER
+   =========================================================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
