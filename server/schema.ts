@@ -6,6 +6,8 @@ export const DEFAULT_LIVE_URL =
 
 // Die Datenbank legt sich beim ersten Aufruf selbst an – keine manuellen Schritte in Cloudflare nötig.
 // Änderungen am Schema: neuen Eintrag an MIGRATIONS anhängen, bestehende Einträge nie ändern.
+// WICHTIG: Jede Migration muss gefahrlos zweimal laufen können (IF NOT EXISTS, neue Tabellen statt
+// ALTER TABLE), weil beim ersten Aufruf nach einem Update mehrere Server-Instanzen gleichzeitig starten.
 const MIGRATIONS: string[][] = [
   [
     `CREATE TABLE IF NOT EXISTS members (
@@ -71,6 +73,23 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS idx_events_start ON events(starts_at)`,
   ],
+  // 4: Anmeldung per registriertem Gerät (QR-Code) statt PIN; Begrenzung von Fehlversuchen
+  [
+    `CREATE TABLE IF NOT EXISTS devices (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL UNIQUE REFERENCES members(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS throttle (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      window_start INTEGER NOT NULL
+    )`,
+    `DROP TABLE IF EXISTS sessions`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;
@@ -85,31 +104,44 @@ export function ensureSchema(db: D1Database): Promise<void> {
 
 async function migrate(db: D1Database): Promise<void> {
   await db.prepare(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)`).run();
-  const row = await db.prepare(`SELECT version FROM schema_version LIMIT 1`).first<{ version: number }>();
-  if (!row) await db.prepare(`INSERT INTO schema_version (version) VALUES (0)`).run();
+  const row = await db.prepare(`SELECT MAX(version) AS version, COUNT(*) AS n FROM schema_version`).first<{ version: number | null; n: number }>();
+  if (!row?.n) await db.prepare(`INSERT INTO schema_version (version) VALUES (0)`).run();
   let version = row?.version ?? 0;
 
   while (version < MIGRATIONS.length) {
     await db.batch([
       ...MIGRATIONS[version].map(sql => db.prepare(sql)),
-      db.prepare(`UPDATE schema_version SET version = ?`).bind(version + 1),
+      // nie zurücksetzen, auch wenn eine andere Instanz schon weiter ist
+      db.prepare(`UPDATE schema_version SET version = MAX(version, ?)`).bind(version + 1),
     ]);
     version++;
   }
   await seed(db);
 }
 
-/** Füllt leere Tabellen mit den Startdaten aus data/*.json */
-async function seed(db: D1Database): Promise<void> {
-  const counts = await db
-    .prepare(
-      `SELECT (SELECT COUNT(*) FROM quiz_questions) AS q,
-              (SELECT COUNT(*) FROM settings WHERE key = 'liveUrl') AS s`,
-    )
-    .first<{ q: number; s: number }>();
+/** Fingerabdruck von data/quiz.json – ändert sich die Datei, werden die Fragen neu eingespielt */
+async function quizFingerprint(): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(quizSeed)));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
 
-  const stmts: D1PreparedStatement[] = [];
-  if (!counts?.q) {
+/** Startdaten: Live-URL einmalig, Quizfragen immer im Stand von data/quiz.json */
+async function seed(db: D1Database): Promise<void> {
+  const fingerprint = await quizFingerprint();
+  const state = await db
+    .prepare(
+      `SELECT (SELECT value FROM settings WHERE key = 'quizFingerprint') AS quiz,
+              (SELECT COUNT(*) FROM settings WHERE key = 'liveUrl') AS live`,
+    )
+    .first<{ quiz: string | null; live: number }>();
+
+  if (!state?.live) {
+    await db.prepare(`INSERT OR IGNORE INTO settings VALUES ('liveUrl', ?)`).bind(DEFAULT_LIVE_URL).run();
+  }
+  if (state?.quiz !== fingerprint) {
+    // Fragen komplett ersetzen – in einem Batch (= eine Transaktion), damit nie ein halber Stand sichtbar ist.
+    // Ergebnisse hängen nur am Kategorienamen und bleiben erhalten.
+    const stmts: D1PreparedStatement[] = [db.prepare(`DELETE FROM quiz_questions`)];
     for (const cat of quizSeed) {
       cat.questions.forEach((q, i) =>
         stmts.push(
@@ -122,10 +154,7 @@ async function seed(db: D1Database): Promise<void> {
         ),
       );
     }
+    stmts.push(db.prepare(`INSERT OR REPLACE INTO settings VALUES ('quizFingerprint', ?)`).bind(fingerprint));
+    await db.batch(stmts);
   }
-  if (!counts?.s) {
-    stmts.push(db.prepare(`INSERT OR IGNORE INTO settings VALUES ('liveUrl', ?)`).bind(DEFAULT_LIVE_URL));
-  }
-  // in Häppchen schreiben, damit einzelne Batches klein bleiben
-  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
 }

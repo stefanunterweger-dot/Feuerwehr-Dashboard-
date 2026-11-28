@@ -32,22 +32,29 @@ export async function geocode(query: string): Promise<Place | null> {
 
 export const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
 
-/** Navigations-Link vom Gerätehaus zum Ziel – Ziel als Koordinaten oder als Adresstext */
-export function appleMapsUrl(target: Place | string): string {
+/**
+ * Navigations-Link zum Ziel (Koordinaten oder Adresstext).
+ * fromHq=true: Route ab Gerätehaus (Einsatz); false: ab dem aktuellen Standort (z. B. zu einem Termin).
+ */
+export function appleMapsUrl(target: Place | string, fromHq = true): string {
   const daddr = typeof target === 'string' ? encodeURIComponent(target) : `${target.lat},${target.lng}`;
-  return `https://maps.apple.com/?saddr=${HQ.lat},${HQ.lng}&daddr=${daddr}&dirflg=d`;
+  return `https://maps.apple.com/?${fromHq ? `saddr=${HQ.lat},${HQ.lng}&` : ''}daddr=${daddr}&dirflg=d`;
 }
 
-export function googleMapsUrl(target: Place | string): string {
+export function googleMapsUrl(target: Place | string, fromHq = true): string {
   const dest = typeof target === 'string' ? encodeURIComponent(target) : `${target.lat},${target.lng}`;
-  return `https://www.google.com/maps/dir/?api=1&origin=${HQ.lat},${HQ.lng}&destination=${dest}&travelmode=driving`;
+  return `https://www.google.com/maps/dir/?api=1${fromHq ? `&origin=${HQ.lat},${HQ.lng}` : ''}&destination=${dest}&travelmode=driving`;
 }
+
+/** "Gerätehaus", "Feuerwehrhaus" … meinen das eigene Haus – dafür die genauen Koordinaten verwenden */
+export const placeFromText = (text: string): Place | string =>
+  /gerätehaus|feuerwehrhaus|rüsthaus|zeughaus/i.test(text) && !/\d{4}/.test(text) ? HQ : text;
 
 /**
  * Öffnet die passende Karten-App des Geräts (Apple Karten auf iPhone/iPad, sonst Google Maps).
  * Bewusst über location.href statt window.open: funktioniert auch nach einer Adresssuche
  * (kein Popup-Blocker) und öffnet am Handy direkt die Karten-App.
  */
-export function openNavigation(target: Place | string) {
-  window.location.href = isApple() ? appleMapsUrl(target) : googleMapsUrl(target);
+export function openNavigation(target: Place | string, fromHq = true) {
+  window.location.href = isApple() ? appleMapsUrl(target, fromHq) : googleMapsUrl(target, fromHq);
 }

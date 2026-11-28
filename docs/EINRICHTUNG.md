@@ -16,9 +16,8 @@ Passwörter jeweils mit dem **KeePass-Passwortgenerator** erzeugen – nichts da
 | Eintrag | Benutzername | Passwort / Wert | Hinweis |
 |---|---|---|---|
 | Cloudflare-Konto | E-Mail-Adresse, mit der ihr euch registriert | Generator: 24 Zeichen | Login auf dash.cloudflare.com |
-| APP_SECRET | – | Generator: 48 Zeichen, nur Buchstaben + Ziffern | **Nie mehr ändern!** Sonst sind alle PINs ungültig |
-| SETUP_CODE | – | Generator: 10 Zeichen, nur Buchstaben + Ziffern | Nur für die Ersteinrichtung |
-| Admin-PIN App | dein Name in der App | deine 6-stellige PIN | Login in der App |
+| APP_SECRET | – | Generator: 48 Zeichen, nur Buchstaben + Ziffern | **Nie mehr ändern!** Sonst müssen sich alle Geräte neu registrieren |
+| SETUP_CODE | – | Generator: 12 Zeichen, nur Großbuchstaben + Ziffern (mind. 8) | Ersteinrichtung **und Notfall-Zugang** – gut aufheben! |
 
 Optional: Bei Cloudflare die Zwei-Faktor-Anmeldung einschalten (Profil → Authentication) und die
 Wiederherstellungscodes ebenfalls in KeePass ablegen.
@@ -72,31 +71,47 @@ Danach unter **Deployments** beim obersten Eintrag **⋯ → Retry deployment**,
 
 ## Schritt 5: Ersteinrichtung in der App
 
-1. https://ff-sirnitz.pages.dev öffnen (bzw. die Adresse aus Schritt 3)
+1. Die App am eigenen Handy installieren (siehe Schritt 7) und vom Home-Bildschirm öffnen
+   (Adresse: https://ff-sirnitz.pages.dev bzw. die aus Schritt 3)
 2. Es erscheint **„Einrichtung“**:
    - Einrichtungscode: `SETUP_CODE` aus KeePass
-   - Name, Funktion und eine **6-stellige PIN** → **Einrichtung abschließen**
-3. Du bist jetzt Administrator. Über das **Schild-Symbol oben rechts** kommst du in den Admin-Bereich –
-   dort legst du unter **Neu** die Kameraden an. Termine pflegst du direkt im Tab **Termine**.
+   - Name und Funktion → **Einrichtung abschließen**
+3. Du bist jetzt Administrator und dein Handy ist registriert – eine PIN gibt es nicht.
+   Über das **Schild-Symbol oben rechts** kommst du in den Admin-Bereich.
 
 Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 
-## Schritt 6: App am Handy installieren
+## Schritt 6: Kameraden anlegen und QR-Code aufhängen
 
-- **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm**
+1. Admin-Bereich → **Mitglieder → Neu**: alle Kameraden mit Namen und Funktion anlegen.
+   Weitere Admins: Mitglied antippen → Rolle **Administrator** (mindestens zwei Admins sind sinnvoll).
+2. Admin-Bereich → **QR-Code Feuerwehrhaus → Drucken** und den Ausdruck im Feuerwehrhaus aufhängen.
+3. Jeder Kamerad: App installieren (Schritt 7), in der App **QR-Code scannen** (oder den Code darunter abtippen),
+   **Namen wählen** – fertig. Pro Kamerad ist ein Gerät möglich.
+
+Termine pflegst du direkt im Tab **Termine**.
+
+## Schritt 7: App am Handy installieren
+
+- **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm** → danach die App
+  vom Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
 - **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren**
-
-Den Link an die Kameraden schickst du am einfachsten über **Admin → Einladung teilen**.
-Die PIN sagst du jedem persönlich – sie steht nie im Link.
 
 ---
 
 ## Gut zu wissen
 
 - **Updates:** Jede Änderung im GitHub-Repo (Branch `main`) wird automatisch veröffentlicht.
-  Andere Branches bekommen eine eigene Vorschau-Adresse zum Testen.
-- **PIN vergessen:** Admin → Mitglied antippen → „PIN zurücksetzen“. Das hebt auch eine Sperre auf.
-- **Sperre:** Nach 5 falschen PINs ist der Login 15 Minuten gesperrt, bei weiteren Fehlversuchen länger (bis 24 h).
-- **Datensicherung:** Cloudflare D1 hat eine eingebaute Zeitreise-Funktion (im Gratis-Tarif Wiederherstellung der letzten 7 Tage).
+  Andere Branches bekommen zwar eine eigene Vorschau-Adresse, dort fehlen aber Datenbank und Geheimnisse
+  (diese sind in Schritt 4 nur für „Production“ hinterlegt) – die Vorschau zeigt daher nur eine Fehlermeldung.
+- **Neues oder verlorenes Handy:** Admin-Bereich → Mitglied antippen → **Gerät entfernen**. Danach registriert
+  sich der Kamerad mit dem neuen Handy per QR-Code. Das alte Gerät ist sofort abgemeldet.
+- **QR-Code-Foto im Umlauf:** Admin-Bereich → **Neuen QR-Code erzeugen** und neu aushängen. Der alte Code ist
+  sofort ungültig, bereits registrierte Geräte bleiben angemeldet.
+- **Notfall-Zugang:** Haben alle Admins ihr Handy verloren, in der App auf **„Notfall-Zugang für Admins“** tippen
+  und den `SETUP_CODE` aus KeePass eingeben – damit wird dieses Gerät als Admin registriert.
+- **Schutz gegen Durchprobieren:** Codes sind pro Internet-Anschluss begrenzt (Notfall-Zugang: 10 Versuche pro Stunde).
+- **Datensicherung:** Cloudflare D1 speichert automatisch frühere Stände (im Gratis-Tarif 7 Tage). Zurückholen lässt
+  sich ein Stand nur über die Kommandozeile von Cloudflare – im Notfall mich fragen, nicht selbst im Dashboard löschen.
 - **Kosten:** Der Gratis-Tarif wird bei einer Feuerwehr nicht annähernd ausgeschöpft. Sollte doch eine Grenze
   erreicht werden, kommt keine Rechnung – die App antwortet dann nur bis zum nächsten Tag nicht.

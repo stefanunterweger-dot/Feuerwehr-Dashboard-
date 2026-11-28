@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } 
 import { BookOpen, CalendarDays, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
 import { useAuth } from './auth';
 import type { Place } from './lib/geo';
-import { LoginScreen } from './screens/LoginScreen';
+import { RegisterScreen } from './screens/RegisterScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
 
@@ -30,6 +31,8 @@ export interface PageProps {
   /** Ziel an die Navi übergeben und dorthin wechseln */
   navigateTo: (target: Place) => void;
   navTarget: Place | null;
+  /** Übergebenes Navi-Ziel verwerfen (Zurücksetzen) */
+  clearNavTarget: () => void;
 }
 
 interface Tab {
@@ -59,7 +62,7 @@ export function App() {
   const { phase } = useAuth();
   if (phase === 'loading') return <div className="login"><div className="logo">FF</div></div>;
   if (phase === 'setup') return <SetupScreen />;
-  if (phase === 'login') return <LoginScreen />;
+  if (phase === 'register') return <RegisterScreen />;
   return <MainApp />;
 }
 
@@ -75,6 +78,8 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
+    // Bereits registriert, aber den QR-Link nochmal geöffnet → Code aus der Adresse entfernen
+    if (/#\/r\//.test(location.hash)) history.replaceState(null, '', location.pathname);
     const onHash = () => setTabId(tabFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -89,6 +94,8 @@ function MainApp() {
     location.hash = 'navi';
     setTabId('navi');
   }, []);
+
+  const clearNavTarget = useCallback(() => setNavTarget(null), []);
 
   const Page = tab.page;
   return (
@@ -110,9 +117,11 @@ function MainApp() {
       </header>
       {offline && <div className="offline-bar">Offline – angezeigt wird der zuletzt geladene Stand</div>}
       <main key={tab.id}>
-        <Suspense fallback={<div className="empty">Lädt …</div>}>
-          <Page navigateTo={navigateTo} navTarget={navTarget} />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<div className="empty">Lädt …</div>}>
+            <Page navigateTo={navigateTo} navTarget={navTarget} clearNavTarget={clearNavTarget} />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Bereiche">
         {tabs.filter(t => t.inTabbar !== false).map(t => (

@@ -1367,12 +1367,12 @@
         "question": "Was versteht man unter dem 'GAMS-Prinzip'?",
         "answers": [
           "Sanitätsausrüstung",
-          "Taktisches Vorgehen: Gefahr erkennen – Absichern – Menschenrettung – Sachgutrettung; besonders bei Gefahrgut und ABC-Einsätzen",
+          "Taktisches Vorgehen: Gefahr erkennen – Absperren – Menschenrettung – Spezialkräfte alarmieren; besonders bei Gefahrgut- und ABC-Einsätzen",
           "Fahrzeugmarke",
           "Löschtechnik"
         ],
         "correct": 1,
-        "explanation": "GAMS: G=Gefahr erkennen (was ist passiert, welche Stoffe?), A=Absichern (Eigensicherung, Sicherheitskräfte postieren), M=Menschenrettung (hat immer Vorrang!), S=Sachgutrettung/Schadenbegrenzung. Standardvorgehen bei unklarer Lage."
+        "explanation": "GAMS: G = Gefahr erkennen (was ist passiert, welche Stoffe? Warntafel, Gefahrzettel), A = Absperren (Gefahrenbereich festlegen, Eigenschutz, mit dem Wind anfahren), M = Menschenrettung (hat Vorrang – mit geeigneter Schutzausrüstung), S = Spezialkräfte alarmieren (Schadstoffzug, Fachberater). Standardvorgehen bei unklarer Lage."
       },
       {
         "question": "Welche drei Führungsebenen gibt es bei einem Großeinsatz?",
@@ -1603,12 +1603,12 @@
         "question": "Was bedeutet 'GAMS' bei ABC-Einsätzen?",
         "answers": [
           "Geräte, Ausrüstung, Messung, Schutz",
-          "Gefahr erkennen, Absichern, Menschenrettung, Sachgutrettung",
+          "Gefahr erkennen, Absperren, Menschenrettung, Spezialkräfte alarmieren",
           "Gasalarm, Absperrung, Meldung, Sicherung",
           "Grundsatz, Analyse, Maßnahmen, Sicherheit"
         ],
         "correct": 1,
-        "explanation": "GAMS ist das taktische Grundprinzip besonders bei ABC-Einsätzen: G=Gefahr erkennen (welcher Stoff? welche Gefahr?), A=Absichern (Wind, Gelände, Sicherheitskräfte), M=Menschenrettung (Vorrang!), S=Sachgutrettung/Schadensbegrenzung."
+        "explanation": "GAMS ist das taktische Grundprinzip bei Gefahrgut- und ABC-Einsätzen: G = Gefahr erkennen (welcher Stoff? welche Gefahr?), A = Absperren (Gefahrenbereich, Wind, Gelände), M = Menschenrettung (Vorrang, mit Eigenschutz), S = Spezialkräfte alarmieren (Schadstoffzug, Fachberater)."
       },
       {
         "question": "Was ist ein 'Sicherheitsdatenblatt' (SDB)?",
@@ -1725,11 +1725,11 @@
         "answers": [
           "5 Meter",
           "50 Meter",
-          "Mindestens 300-500 m in alle Richtungen bei unbekanntem Stoff, je nach Menge und Windrichtung auch mehr",
-          "100 Meter"
+          "10 Meter",
+          "1 Kilometer"
         ],
         "correct": 1,
-        "explanation": "Bei völlig unbekanntem Stoff: mind. 300-500 m Sicherheitsabstand. ERG/Notfallhandbuch gibt spezifische Abstände (Isolationsabstand, Schutzbereich). Bei Explosion/Brand: deutlich mehr. Wind im Rücken. Im Zweifel: mehr Abstand."
+        "explanation": "Bei unbekanntem Gefahrstoff wird als Erstmaßnahme ein Gefahrenbereich von mindestens 50 m um die Schadensstelle festgelegt, der Absperrbereich liegt bei etwa 100 m. Bei Explosionsgefahr, Brand oder Gasaustritt deutlich größer. Mit dem Wind im Rücken anfahren – im Zweifel mehr Abstand."
       },
       {
         "question": "Was bedeutet 'CBRN' im Feuerwehrbereich?",

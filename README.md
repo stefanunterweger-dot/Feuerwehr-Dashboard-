@@ -19,7 +19,7 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 | `server/schema.ts` | Datenbank-Tabellen; legt sich selbst an und füllt Startdaten ein |
 | `functions/api/` | Cloudflare-Anbindung der Schnittstelle |
 | `shared/` | Typen, die Oberfläche und Server gemeinsam nutzen |
-| `data/quiz.json` | Startdaten Ausbildung (240 Fragen) |
+| `data/quiz.json` | Fragen der Ausbildung (240) – Änderungen werden beim nächsten Start automatisch übernommen |
 | `public/data/` | Gefahrgut: `gefahrgut.json` (ADR-Verzeichnis der BAM), `ericards.json` (ERICards auf Deutsch) |
 | `scripts/import-gefahrgut.mjs` | Aktualisiert die Gefahrgut-Daten: `npm run data:gefahrgut` |
 | `public/` | Icons, Manifest, Service Worker (Offline) |
@@ -30,9 +30,12 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 
 - **Oberfläche:** React 19, TypeScript, Vite, Leaflet (Karte), Lucide (Icons), Schriften lokal eingebunden (kein Google-Fonts-Abruf)
 - **Server:** Cloudflare Pages Functions + Hono, Datenbank Cloudflare D1 (SQLite)
-- **Login:** Name + PIN (4–6 Ziffern). PIN wird am Server geprüft (PBKDF2 + Salt + geheimer Schlüssel),
-  Sperre nach Fehlversuchen, Sitzung als HttpOnly-Cookie
-- **Offline:** App startet ohne Netz; Gefahrstoffe, Quiz und Einstellungen kommen aus dem zuletzt geladenen Stand
+- **Anmeldung:** Gerät einmal per QR-Code im Feuerwehrhaus registrieren (geheimer, jederzeit erneuerbarer Code),
+  Namen wählen – danach dauerhaft angemeldet (HttpOnly-Cookie, in der DB nur ein HMAC). Ein Gerät pro Mitglied,
+  Admins verwalten Geräte. Notfall-Zugang mit dem `SETUP_CODE`. Fehlversuche werden pro IP begrenzt.
+- **Offline:** Der Service Worker speichert beim ersten Öffnen die ganze App inkl. Gefahrgut-Daten; Termine, Quiz
+  und Einstellungen kommen ohne Netz aus dem zuletzt geladenen Stand
+- **Sicherheit:** Content-Security-Policy und weitere Header in `public/_headers`
 
 ## Gefahrgut-Daten und Quellen
 
@@ -51,7 +54,15 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 npm install
 cp .dev.vars.example .dev.vars     # lokale Geheimnisse
 npm run preview                    # baut die App und startet http://localhost:8788
-npm run test:api                   # API-Tests (bei leerer lokaler Datenbank)
 ```
 
 Ersteinrichtung lokal mit dem `SETUP_CODE` aus `.dev.vars`.
+
+**API-Tests** brauchen eine leere Datenbank und zwei Terminals:
+
+```bash
+# Terminal 1 – Server mit eigener, leerer Test-Datenbank
+rm -rf .wrangler/test-db && npm run preview -- --persist-to .wrangler/test-db
+# Terminal 2
+npm run test:api
+```

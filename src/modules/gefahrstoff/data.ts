@@ -17,6 +17,11 @@ export interface AdrItem {
   eric?: string;
   /** Schlüssel für den Direktlink auf ericards.net */
   subkey?: string;
+  /** Stoffbezeichnung und Gefahrnummer im ERICards-Verzeichnis */
+  ericName?: string;
+  ericHin?: string;
+  /** false = Karte gehört zu einer anderen (oft älteren) Einstufung als die Warntafel */
+  ericExact?: boolean;
 }
 
 export interface Source {
@@ -64,28 +69,44 @@ export function loadGefahrgut(): Promise<GefahrgutData> {
 export const ericardUrl = (item: AdrItem) =>
   item.subkey ? `https://ericards.net/psp/ericards.psp_ericard?lang=3&subkey=${item.subkey}` : 'https://ericards.net';
 
-export const gestisUrl = (item: AdrItem) =>
-  `https://gestis.dguv.de/search?q=${encodeURIComponent(item.name.split(/[,(]/)[0].trim())}`;
+/** GESTIS kennt keine Suche per Link – Startseite öffnen, Name steht in der App zum Abtippen */
+export const GESTIS_URL = 'https://gestis.dguv.de/';
 
-/** Suche nach UN-Nummer, Gefahrnummer oder Name. Ziffern = UN-Nummer (Anfang) oder Gefahrnummer (genau). */
-export function search(items: AdrItem[], query: string, hin = ''): AdrItem[] {
-  const q = query.trim().toLowerCase();
-  const h = hin.trim().toUpperCase();
+/** Für die Suche: Kleinschreibung, Umlaute und Akzente vereinheitlichen (ä = ae = a) */
+export const fold = (t: string) =>
+  t.toLowerCase()
+    .replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+
+export interface Query {
+  /** untere Zahl der Warntafel (Anfang genügt) */
+  un: string;
+  /** obere Zahl der Warntafel (genau) */
+  hin: string;
+  /** Stoffname – Ziffern darin werden auch als UN- oder Gefahrnummer verstanden */
+  name: string;
+}
+
+export function search(items: AdrItem[], q: Query): AdrItem[] {
+  const un = q.un.trim();
+  const hin = q.hin.trim().toUpperCase();
+  const name = q.name.trim();
+  if (!un && !hin && !name) return [];
   let list = items;
-  if (h) list = list.filter(i => i.hin.toUpperCase() === h);
-  if (!q) return h ? list : [];
-  if (/^\d+$/.test(q)) {
-    // Ziffern: zuerst als (Anfang der) UN-Nummer, sonst als Gefahrnummer
-    const byUn = list.filter(i => i.un.startsWith(q));
-    return byUn.length || h ? byUn : list.filter(i => i.hin === q);
-  }
-  const words = q.split(/\s+/);
-  return list
-    .filter(i => {
-      const hay = `${i.name} ${i.spec} ${i.nameEn}`.toLowerCase();
-      return words.every(w => hay.includes(w));
-    })
-    .sort((a, b) => Number(!a.name.toLowerCase().startsWith(words[0])) - Number(!b.name.toLowerCase().startsWith(words[0])));
+  if (hin) list = list.filter(i => i.hin.toUpperCase() === hin);
+  if (un) list = list.filter(i => i.un.startsWith(un));
+  if (!name) return list;
+
+  const words = fold(name).split(/\s+/).filter(Boolean);
+  const numeric = /^X?\d+$/i.test(name) ? name.toUpperCase() : '';
+  const hits = list.filter(i => {
+    if (numeric && (i.un.startsWith(numeric) || i.hin.toUpperCase() === numeric)) return true;
+    const hay = fold(`${i.name} ${i.spec} ${i.nameEn}`);
+    return words.every(w => hay.includes(w));
+  });
+  const first = words[0] ?? '';
+  return hits.sort((a, b) => Number(!fold(a.name).startsWith(first)) - Number(!fold(b.name).startsWith(first)));
 }
 
 /** Häufige Stoffe im Straßenverkehr und Alltag – als Schnellauswahl */

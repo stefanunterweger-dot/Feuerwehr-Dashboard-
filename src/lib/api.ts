@@ -7,12 +7,14 @@ export class ApiError extends Error {
   }
 }
 
-/** Netzwerkfehler (offline) – im Gegensatz zu einer Antwort des Servers */
+/** Keine (brauchbare) Verbindung: Netzwerkfehler, Zeitüberschreitung oder fremde Antwort (z. B. WLAN-Anmeldeseite) */
 export class OfflineError extends Error {
-  constructor() {
-    super('Keine Verbindung zum Server');
+  constructor(message = 'Keine Verbindung zum Server') {
+    super(message);
   }
 }
+
+const TIMEOUT_MS = 8000;
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
@@ -22,9 +24,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       credentials: 'same-origin',
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      // schwaches Netz: nicht ewig warten (ältere Browser ohne AbortSignal.timeout warten wie bisher)
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined,
     });
   } catch {
     throw new OfflineError();
+  }
+  if (!(res.headers.get('content-type') ?? '').includes('application/json')) {
+    throw res.ok ? new OfflineError('Unerwartete Antwort – evtl. WLAN-Anmeldung nötig') : new ApiError(res.status, `Serverfehler ${res.status}`);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Fehler ${res.status}`);
@@ -38,6 +45,10 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   del: <T>(path: string) => request<T>('DELETE', path),
 };
+
+/** Server nicht erreichbar oder gestört – dann mit gespeicherten Daten weiterarbeiten */
+export const isServerTrouble = (err: unknown) =>
+  err instanceof OfflineError || (err instanceof ApiError && (err.status >= 500 || err.status === 429));
 
 // ---------- Offline-Puffer: zuletzt geladene Daten im Gerät merken
 
@@ -70,15 +81,18 @@ export function clearCache() {
   }
 }
 
-/** Lädt Daten vom Server; ohne Verbindung kommt der letzte gespeicherte Stand. */
-export async function getCached<T>(path: string): Promise<{ data: T; offline: boolean }> {
+/**
+ * Lädt Daten vom Server; ist er nicht erreichbar oder gestört, kommt der letzte gespeicherte Stand.
+ * cacheKey: fester Speicherschlüssel, wenn sich die Adresse ändert (z. B. Datum im Parameter).
+ */
+export async function getCached<T>(path: string, cacheKey = path): Promise<{ data: T; offline: boolean }> {
   try {
     const data = await api.get<T>(path);
-    writeCache(path, data);
+    writeCache(cacheKey, data);
     return { data, offline: false };
   } catch (err) {
-    const cached = readCache<T>(path);
-    if (err instanceof OfflineError && cached !== null) return { data: cached, offline: true };
+    const cached = readCache<T>(cacheKey);
+    if (isServerTrouble(err) && cached !== null) return { data: cached, offline: true };
     throw err;
   }
 }

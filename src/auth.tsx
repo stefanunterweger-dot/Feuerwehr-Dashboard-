@@ -1,18 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Me } from '../shared/types';
-import { api, ApiError, clearCache, OfflineError, readCache, writeCache } from './lib/api';
+import { api, ApiError, clearCache, isServerTrouble, readCache, writeCache } from './lib/api';
 
-type Phase = 'loading' | 'setup' | 'login' | 'ready';
+// Anmeldung: Jedes Handy wird einmal per QR-Code registriert und bleibt danach angemeldet.
+// phase: loading → setup (Ersteinrichtung) | register (Gerät nicht registriert) | ready
+
+type Phase = 'loading' | 'setup' | 'register' | 'ready';
 
 interface AuthState {
   phase: Phase;
   me: Me | null;
-  /** App läuft ohne Serververbindung mit gespeicherten Daten */
+  /** App läuft mit gespeicherten Daten, weil der Server gerade nicht erreichbar ist */
   offline: boolean;
   startError: string | null;
-  login: (memberId: string, pin: string, remember: boolean) => Promise<void>;
+  /** Registrierung (QR-Code), Notfall-Zugang oder Ersteinrichtung abgeschlossen */
+  signedIn: (me: Me) => void;
+  /** Dieses Gerät abmelden (danach neue Registrierung nötig) */
   logout: () => Promise<void>;
-  /** Aufrufen, wenn der Server 401 meldet (Sitzung abgelaufen) */
+  /** Aufrufen, wenn der Server 401 meldet (Gerät wurde entfernt) */
   expire: () => void;
   refresh: () => Promise<void>;
 }
@@ -20,8 +25,9 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [phase, setPhase] = useState<Phase>('loading');
-  const [me, setMe] = useState<Me | null>(null);
+  // Mit gespeicherter Anmeldung sofort starten – geprüft wird im Hintergrund (schnell, auch bei schlechtem Netz)
+  const [me, setMe] = useState<Me | null>(() => readCache<Me>('me'));
+  const [phase, setPhase] = useState<Phase>(() => (readCache<Me>('me') ? 'ready' : 'loading'));
   const [offline, setOffline] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -29,7 +35,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStartError(null);
     try {
       const status = await api.get<{ setupRequired: boolean }>('/status');
-      if (status.setupRequired) return setPhase('setup');
+      if (status.setupRequired) {
+        clearCache();
+        setMe(null);
+        return setPhase('setup');
+      }
       const user = await api.get<Me>('/me');
       writeCache('me', user);
       setMe(user);
@@ -37,17 +47,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPhase('ready');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        clearCache();
         setMe(null);
-        return setPhase('login');
+        return setPhase('register');
       }
-      const cached = readCache<Me>('me');
-      if (err instanceof OfflineError && cached) {
-        setMe(cached);
+      if (isServerTrouble(err) && readCache<Me>('me')) {
         setOffline(true);
         return setPhase('ready');
       }
       setStartError(err instanceof Error ? err.message : String(err));
-      setPhase('login');
+      setPhase(p => (p === 'loading' ? 'register' : p));
     }
   }, []);
 
@@ -62,33 +71,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', onOnline);
   }, [offline, refresh]);
 
-  const login = useCallback(async (memberId: string, pin: string, remember: boolean) => {
-    const user = await api.post<Me>('/login', { memberId, pin, remember });
+  const signedIn = useCallback((user: Me) => {
     writeCache('me', user);
     setMe(user);
     setOffline(false);
+    setStartError(null);
     setPhase('ready');
+    if (/#\/r\//.test(location.hash)) history.replaceState(null, '', location.pathname); // Code aus der Adresse entfernen
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await api.post('/logout');
-    } catch {
-      /* auch offline lokal abmelden */
-    }
+    await api.post('/logout'); // Fehler (z. B. offline) an den Aufrufer weitergeben – sonst bliebe das Gerät registriert
     clearCache();
     setMe(null);
-    setPhase('login');
+    setPhase('register');
   }, []);
 
   const expire = useCallback(() => {
     clearCache();
     setMe(null);
-    setPhase('login');
+    setPhase('register');
   }, []);
 
   return (
-    <AuthContext.Provider value={{ phase, me, offline, startError, login, logout, expire, refresh }}>
+    <AuthContext.Provider value={{ phase, me, offline, startError, signedIn, logout, expire, refresh }}>
       {children}
     </AuthContext.Provider>
   );
@@ -100,17 +106,18 @@ export function useAuth(): AuthState {
   return ctx;
 }
 
-/** Gemeinsame Fehlerbehandlung: bei abgelaufener Sitzung zurück zum Login */
+/** Gemeinsame Fehlerbehandlung: wurde das Gerät entfernt, zurück zur Registrierung */
 export function useApiError() {
   const { expire } = useAuth();
   return useCallback(
     (err: unknown): string => {
       if (err instanceof ApiError && err.status === 401) {
         expire();
-        return 'Sitzung abgelaufen – bitte neu anmelden.';
+        return 'Dieses Gerät ist nicht mehr registriert.';
       }
       return err instanceof Error ? err.message : String(err);
     },
     [expire],
   );
 }
+

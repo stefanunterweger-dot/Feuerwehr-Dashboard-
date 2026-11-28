@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, Clock, MapPin, Navigation, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EVENT_CATEGORIES, type EventItem } from '../../../shared/types';
 import { api, getCached } from '../../lib/api';
-import { openNavigation } from '../../lib/geo';
+import { openNavigation, placeFromText } from '../../lib/geo';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import { downloadIcs } from './ics';
@@ -36,23 +36,29 @@ export function TerminePage() {
   const [editing, setEditing] = useState<EventItem | 'new' | null>(null);
 
   const load = useCallback(() => {
-    getCached<EventItem[]>(`/events?from=${startOfToday()}${past ? '&past=1' : ''}`)
+    // fester Speicherschlüssel, damit der Offline-Stand auch am nächsten Tag noch da ist
+    getCached<EventItem[]>(`/events?from=${startOfToday()}${past ? '&past=1' : ''}`, past ? 'events-past' : 'events')
       .then(r => { setEvents(r.data); setError(''); })
       .catch(err => setError(toError(err)));
   }, [past, toError]);
 
   useEffect(load, [load]);
 
-  const groups = useMemo(() => {
-    const list = [...(events ?? [])];
-    if (past) list.reverse(); // Rückblick: neueste zuerst
-    const map = new Map<string, EventItem[]>();
-    for (const e of list) {
-      const key = fmtMonth.format(e.startsAt);
-      map.set(key, [...(map.get(key) ?? []), e]);
-    }
-    return [...map];
-  }, [events, past]);
+  // Kommende Termine aufsteigend; vergangene darunter, neueste zuerst
+  const { upcoming, earlier } = useMemo(() => {
+    const today = startOfToday();
+    const all = events ?? [];
+    const group = (list: EventItem[]) => {
+      const map = new Map<string, EventItem[]>();
+      for (const e of list) map.set(fmtMonth.format(e.startsAt), [...(map.get(fmtMonth.format(e.startsAt)) ?? []), e]);
+      return [...map];
+    };
+    return {
+      upcoming: group(all.filter(e => (e.endsAt ?? e.startsAt) >= today)),
+      earlier: group(all.filter(e => (e.endsAt ?? e.startsAt) < today).reverse()),
+    };
+  }, [events]);
+  const groups = past ? [...upcoming, ...earlier.map(([m, l]) => [`Vergangen · ${m}`, l] as [string, EventItem[]])] : upcoming;
 
   return (
     <div className="stack">
@@ -66,7 +72,7 @@ export function TerminePage() {
       </div>
 
       {error && <div className="banner red">{error}</div>}
-      {events && !events.length && (
+      {events && !groups.length && (
         <div className="empty">Keine Termine eingetragen.{isAdmin ? ' Mit „Neu“ legst du den ersten an.' : ''}</div>
       )}
 
@@ -136,12 +142,12 @@ function EventSheet({ event: e, isAdmin, onClose, onEdit, onDeleted }: {
         {e.description && <div className="explain prose">{e.description}</div>}
         <div className="btn-row">
           <button className="btn secondary" onClick={() => downloadIcs(e)}><CalendarPlus /> In Kalender</button>
-          {e.location && <button className="btn secondary" onClick={() => openNavigation(e.location)}><Navigation /> Hinfahren</button>}
+          {e.location && <button className="btn secondary" onClick={() => openNavigation(placeFromText(e.location), false)}><Navigation /> Hinfahren</button>}
         </div>
         {isAdmin && (
           <div className="btn-row">
             <button className="btn ghost" onClick={onEdit}><Pencil /> Bearbeiten</button>
-            <button className="btn ghost" style={{ color: 'var(--red)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>
+            <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>
           </div>
         )}
         <div className="msg error">{error}</div>
@@ -179,6 +185,7 @@ function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClo
     let endsAt: number | null = null;
     if (allDay) endsAt = endDate && endDate !== date ? combine(endDate, '00:00') : null;
     else if (end) endsAt = combine(endDate || date, end);
+    else if (endDate) return setError('Bitte auch die Ende-Uhrzeit angeben (oder das Ende-Datum leeren).');
     if (endsAt !== null && endsAt < startsAt) return setError('Das Ende liegt vor dem Beginn.');
     setBusy(true);
     try {

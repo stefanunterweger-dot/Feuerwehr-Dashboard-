@@ -60,6 +60,12 @@ function shuffle<T>(list: T[]): T[] {
   return a;
 }
 
+/** Antworten mischen, damit die richtige nicht immer an derselben Stelle steht */
+function shuffleAnswers(q: QuizQuestion): QuizQuestion {
+  const order = shuffle(q.answers.map((_, i) => i));
+  return { ...q, answers: order.map(i => q.answers[i]), correct: order.indexOf(q.correct) };
+}
+
 function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
   const toError = useApiError();
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
@@ -71,7 +77,7 @@ function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
 
   useEffect(() => {
     getCached<QuizQuestion[]>(`/quiz/questions?category=${encodeURIComponent(category)}`)
-      .then(r => setQuestions(shuffle(r.data)))
+      .then(r => setQuestions(shuffle(r.data).map(shuffleAnswers)))
       .catch(err => setError(toError(err)));
   }, [category, toError]);
 
@@ -113,7 +119,7 @@ function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
     return (
       <div className="stack">
         <div className="card center stack" style={{ padding: 24 }}>
-          <div className="display" style={{ fontSize: 56, color: 'var(--red)', lineHeight: 1 }}>{pct} %</div>
+          <div className="display" style={{ fontSize: 56, color: 'var(--red-ink)', lineHeight: 1 }}>{pct} %</div>
           <div>{score} von {questions.length} richtig · {category}</div>
           <div className="muted small">{pct >= 80 ? 'Sehr gut!' : pct >= 50 ? 'Gut – dranbleiben.' : 'Da geht noch was – gleich nochmal?'}</div>
         </div>

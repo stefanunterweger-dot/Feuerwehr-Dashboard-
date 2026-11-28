@@ -8,7 +8,14 @@ import type { PageProps } from '../../App';
 const pin = (cls: string, text: string) =>
   L.divIcon({ className: '', html: `<div class="map-pin ${cls}">${text}</div>`, iconSize: [32, 32], iconAnchor: [16, 16] });
 
-export function NaviPage({ navTarget }: PageProps) {
+/** Popup-Inhalt immer als Text, nie als HTML (Adressen kommen von OpenStreetMap und können beliebigen Text enthalten) */
+const textNode = (text: string) => {
+  const el = document.createElement('div');
+  el.textContent = text;
+  return el;
+};
+
+export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -21,7 +28,7 @@ export function NaviPage({ navTarget }: PageProps) {
     if (!mapEl.current) return;
     const m = L.map(mapEl.current).setView([HQ.lat, HQ.lng], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
-    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup('Gerätehaus FF Sirnitz');
+    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup(textNode('Gerätehaus FF Sirnitz'));
     layer.current = L.layerGroup().addTo(m);
     m.on('click', e => setTarget({ lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` }));
     map.current = m;
@@ -35,7 +42,7 @@ export function NaviPage({ navTarget }: PageProps) {
     if (!m || !g) return;
     g.clearLayers();
     if (!target) { m.setView([HQ.lat, HQ.lng], 13); return; }
-    L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(target.label);
+    L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(textNode(target.label));
     const line = L.polyline([[HQ.lat, HQ.lng], [target.lat, target.lng]], { color: '#991B1B', weight: 4, dashArray: '8 8' }).addTo(g);
     m.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 16 });
   }, [target]);
@@ -65,7 +72,7 @@ export function NaviPage({ navTarget }: PageProps) {
         </div>
         <div className="btn-row">
           <button className="btn" type="submit"><Search /> Suchen</button>
-          <button className="btn ghost" type="button" onClick={() => { setTarget(null); setQuery(''); setMsg(''); }}><RotateCcw /> Zurücksetzen</button>
+          <button className="btn ghost" type="button" onClick={() => { setTarget(null); setQuery(''); setMsg(''); clearNavTarget(); }}><RotateCcw /> Zurücksetzen</button>
         </div>
         <div className="small muted">{msg || 'Tipp: Ziel auch direkt auf der Karte antippen.'}</div>
       </form>

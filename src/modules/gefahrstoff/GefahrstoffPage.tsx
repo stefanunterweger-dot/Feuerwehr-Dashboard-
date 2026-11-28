@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, ExternalLink, Info, Search, X } from 'lucide-react';
+import { ChevronRight, Droplets, ExternalLink, Info, Search, TriangleAlert, X } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
-import { COMMON_UN, ericardUrl, gestisUrl, loadGefahrgut, search, type AdrItem, type GefahrgutData } from './data';
+import { COMMON_UN, ericardUrl, GESTIS_URL, loadGefahrgut, search, type AdrItem, type GefahrgutData } from './data';
 import { explainHin } from './hin';
 
 const GAMS = [
@@ -17,7 +17,8 @@ export function GefahrstoffPage() {
   const [data, setData] = useState<GefahrgutData | null>(null);
   const [error, setError] = useState('');
   const [hin, setHin] = useState('');
-  const [query, setQuery] = useState('');
+  const [un, setUn] = useState('');
+  const [name, setName] = useState('');
   const [selected, setSelected] = useState<AdrItem | null>(null);
   const [showTerms, setShowTerms] = useState(false);
 
@@ -25,12 +26,12 @@ export function GefahrstoffPage() {
     loadGefahrgut().then(setData).catch(err => setError(err instanceof Error ? err.message : String(err)));
   }, []);
 
-  const results = useMemo(() => (data ? search(data.adr.items, query, hin) : []), [data, query, hin]);
+  const results = useMemo(() => (data ? search(data.adr.items, { un, hin, name }) : []), [data, un, hin, name]);
   const common = useMemo(
-    () => (data ? COMMON_UN.map(un => data.adr.items.find(i => i.un === un)).filter((i): i is AdrItem => !!i) : []),
+    () => (data ? COMMON_UN.map(n => data.adr.items.find(i => i.un === n)).filter((i): i is AdrItem => !!i) : []),
     [data],
   );
-  const searching = !!(query.trim() || hin.trim());
+  const searching = !!(un.trim() || hin.trim() || name.trim());
   const list = searching ? results : common;
 
   return (
@@ -48,25 +49,25 @@ export function GefahrstoffPage() {
         <div className="small muted" style={{ fontWeight: 600 }}>Warntafel eingeben – oder Stoffname suchen</div>
         <div className="row" style={{ alignItems: 'stretch', gap: 12 }}>
           <div className="plate" aria-label="Warntafel">
-            <input aria-label="Gefahrnummer (oben)" placeholder="33" inputMode="text" maxLength={4}
+            <input aria-label="Gefahrnummer (oben)" placeholder="33" inputMode="text" maxLength={4} autoCapitalize="characters"
               value={hin} onChange={e => setHin(e.target.value.toUpperCase().replace(/[^0-9X]/g, ''))} />
             <input aria-label="UN-Nummer (unten)" placeholder="1203" inputMode="numeric" maxLength={4}
-              value={/^\d*$/.test(query) ? query : ''} onChange={e => setQuery(e.target.value.replace(/\D/g, ''))} />
+              value={un} onChange={e => setUn(e.target.value.replace(/\D/g, ''))} />
           </div>
           <div className="stack grow" style={{ gap: 8, justifyContent: 'center' }}>
             <div className="row">
               <Search size={18} className="muted" />
-              <input className="input grow" type="search" placeholder="Name, z. B. Chlor" value={/^\d*$/.test(query) ? '' : query}
-                onChange={e => setQuery(e.target.value)} />
+              <input className="input grow" type="search" placeholder="Name, z. B. Chlor" value={name}
+                onChange={e => setName(e.target.value)} aria-label="Stoffname" />
             </div>
             {searching && (
-              <button className="btn ghost small" onClick={() => { setQuery(''); setHin(''); }}><X /> Eingabe löschen</button>
+              <button className="btn ghost small" onClick={() => { setUn(''); setHin(''); setName(''); }}><X /> Eingabe löschen</button>
             )}
           </div>
         </div>
       </div>
 
-      {error && <div className="banner red">{error}</div>}
+      {error && <div className="banner red">{error} – bitte einmal mit Internet öffnen, danach geht es auch offline.</div>}
       {!data && !error && <div className="empty">Lade Gefahrgut-Daten …</div>}
 
       {data && (
@@ -84,6 +85,7 @@ export function GefahrstoffPage() {
                   <div className="title">{h.name}</div>
                   <div className="sub">
                     {h.spec && `${h.spec} · `}Klasse {h.hazardClass}{h.eric ? ` · ERICard ${h.eric}` : ''}
+                    {h.eric && h.ericExact === false ? ' ⚠' : ''}
                   </div>
                 </span>
                 <ChevronRight className="chev" />
@@ -133,10 +135,21 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
           {item.packingGroup && <span className="badge grey">Verpackungsgruppe {item.packingGroup}</span>}
         </div>
 
-        {hinInfo.length > 0 && (
+        {hinInfo && (
           <div className="explain">
-            <b>Gefahrnummer {item.hin}</b>
-            <ul className="tight">{hinInfo.map(t => <li key={t}>{t}</li>)}</ul>
+            <b>Gefahrnummer {item.hin}:</b> {hinInfo.meaning}
+            {hinInfo.derived && <div className="small muted">(aus den Ziffern abgeleitet)</div>}
+          </div>
+        )}
+        {hinInfo?.waterWarning && (
+          <div className="banner red"><Droplets size={16} style={{ verticalAlign: '-3px' }} /> {hinInfo.waterWarning}</div>
+        )}
+
+        {card && item.ericExact === false && (
+          <div className="banner orange">
+            <TriangleAlert size={16} style={{ verticalAlign: '-3px' }} /> Achtung: Diese ERICard gilt für die Einstufung mit
+            Gefahrnummer <b>{item.ericHin || '–'}</b> ({item.ericName}). Die Warntafel nennt <b>{item.hin || '–'}</b> –
+            es können zusätzliche Gefahren bestehen. Fachberater bzw. Schadstoffzug hinzuziehen.
           </div>
         )}
 
@@ -146,6 +159,11 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
               <span className="display">ERICard {item.eric}</span>
               <span>Unfall-Hilfeleistung</span>
             </div>
+            {item.ericName && (
+              <div className="small muted">
+                ERICards-Eintrag: {item.ericName} · UN {item.un}{item.ericHin ? ` · Gefahrnummer ${item.ericHin}` : ''}
+              </div>
+            )}
             <div className="ericard-title">{card.subtitle}</div>
             {card.sections.map((s, i) => (
               <section key={i} className={/^4[ .]|^4\.\d/.test(s.heading) ? 'action' : ''}>
@@ -154,7 +172,8 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
               </section>
             ))}
             <div className="small muted">
-              ERICard {item.eric} © European Chemical Industry Council (Cefic) – vollständig und unverändert wiedergegeben.{' '}
+              ERICard {item.eric} © European Chemical Industry Council (Cefic). Karteninhalt (Unfall-Hilfeleistung)
+              vollständig und unverändert wiedergegeben; die Stoffangaben oben stammen aus der BAM-Datenbank.{' '}
               <button className="link" onClick={onTerms}>Leitlinien und Haftungsausschluss</button>
             </div>
           </div>
@@ -166,10 +185,10 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
 
         <div className="btn-row">
           <a className="btn secondary" href={ericardUrl(item)} target="_blank" rel="noopener"><ExternalLink /> ERICards online</a>
-          <a className="btn secondary" href={gestisUrl(item)} target="_blank" rel="noopener"><ExternalLink /> GESTIS</a>
+          <a className="btn secondary" href={GESTIS_URL} target="_blank" rel="noopener"><ExternalLink /> GESTIS</a>
         </div>
         <div className="small muted">
-          Stoffdaten: {data.adr.source.name}, {data.adr.source.edition} ({data.adr.source.license}).
+          In GESTIS nach „{item.name.split(/[,(]/)[0].trim()}“ suchen. Stoffdaten: {data.adr.source.name}, {data.adr.source.edition} ({data.adr.source.license}).
         </div>
         <button className="btn ghost" onClick={onClose}>Schließen</button>
       </div>
@@ -184,6 +203,7 @@ function SourceNote({ data, onTerms }: { data: GefahrgutData; onTerms: () => voi
       <Info size={14} style={{ verticalAlign: '-2px' }} /> Stoffdaten: Quelle{' '}
       <a href={s.url} target="_blank" rel="noopener">{s.name}</a>, {s.edition}, Lizenz{' '}
       <a href={s.licenseUrl} target="_blank" rel="noopener">{s.license}</a>. {s.changes}. Stand {s.retrieved}.
+      Bedeutung der Gefahrnummern nach ADR 5.3.2.3.
       <br />
       Einsatzhinweise: ERICards, © Cefic (<a href={data.eric.source.url} target="_blank" rel="noopener">ericards.net</a>).{' '}
       <button className="link" onClick={onTerms}>Leitlinien und Haftungsausschluss</button>

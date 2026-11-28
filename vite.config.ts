@@ -1,8 +1,46 @@
-import { defineConfig } from 'vite';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
+/**
+ * Trägt nach dem Build alle Dateien in den Service Worker ein (Offline-Vorrat) und gibt ihm eine
+ * Versionsnummer aus dem Inhalt – so wird nach jedem Update automatisch neu geladen und aufgeräumt.
+ */
+function precacheServiceWorker(): Plugin {
+  return {
+    name: 'ff-precache-sw',
+    apply: 'build',
+    closeBundle() {
+      const dist = 'dist';
+      const files: string[] = [];
+      const walk = (dir: string) => {
+        for (const f of readdirSync(dir)) {
+          const p = join(dir, f);
+          if (statSync(p).isDirectory()) walk(p);
+          else files.push('/' + relative(dist, p).split('\\').join('/'));
+        }
+      };
+      walk(dist);
+      const precache = files
+        .filter(f => !/\.(map)$/.test(f) && !['/sw.js', '/index.html', '/404.html', '/_headers', '/_redirects'].includes(f))
+        .filter(f => f.startsWith('/assets/') || f.startsWith('/data/') || /\.(png|ico|webmanifest)$/.test(f))
+        .sort();
+      const hash = createHash('sha256');
+      for (const f of [...precache, '/index.html']) hash.update(f).update(readFileSync(join(dist, f)));
+      const build = hash.digest('hex').slice(0, 12);
+      const swPath = join(dist, 'sw.js');
+      const sw = readFileSync(swPath, 'utf8')
+        .replace("'__BUILD__'", JSON.stringify(build))
+        .replace('/*__PRECACHE__*/ []', JSON.stringify(precache));
+      writeFileSync(swPath, sw);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), precacheServiceWorker()],
   build: { outDir: 'dist', sourcemap: true },
   server: {
     // "npm run dev": API-Anfragen an den lokalen Cloudflare-Server (npm run preview) weiterleiten

@@ -55,7 +55,9 @@ async function loadBam() {
   const seen = new Set();
   for (const line of lines.slice(1)) {
     const c = line.split('\t').map(s => s.trim());
-    const name = [c[C.pre], c[C.name]].filter(Boolean).join(' ');
+    // Vorsilben wie "n-" oder "1,1-" ohne Leerzeichen anhängen ("n-PROPANOL"), sonst mit Leerzeichen
+    const pre = c[C.pre];
+    const name = pre ? (/[-‑]$/.test(pre) ? pre + c[C.name] : `${pre} ${c[C.name]}`) : c[C.name];
     if (!c[C.un] || !name) continue; // reine Fremdsprachen-Zeilen ohne deutsche Benennung
     const item = {
       un: c[C.un],
@@ -79,9 +81,15 @@ async function loadBam() {
 
 // ---------------------------------------------------------------- 2. ERICards
 
+const ENTITIES = {
+  nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", copy: '©', reg: '®', deg: '°', ndash: '–', mdash: '—',
+  auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', eacute: 'é', egrave: 'è', agrave: 'à',
+  bull: '•', hellip: '…', laquo: '«', raquo: '»', sup2: '²', sup3: '³', micro: 'µ', plusmn: '±', times: '×',
+};
 const decode = s =>
-  s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+  s.replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&([a-z0-9]+);/gi, (m, n) => ENTITIES[n] ?? m);
 const text = s => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 async function ericFetch(path, body) {
@@ -177,8 +185,10 @@ async function loadEricards(bamItems) {
 function matchEric(item, substances) {
   const sameUn = substances.filter(s => s.un === item.un);
   if (!sameUn.length) return null;
-  const pick = sameUn.find(s => s.hin === item.hin) ?? sameUn.find(s => s.preferred) ?? sameUn[0];
-  return { eric: pick.eric, subkey: pick.subkey };
+  const exact = sameUn.find(s => s.hin === item.hin);
+  const pick = exact ?? sameUn.find(s => s.preferred) ?? sameUn[0];
+  // ericExact=false: Karte gehört zu einer anderen (oft älteren) Einstufung – die App weist darauf hin
+  return { eric: pick.eric, subkey: pick.subkey, ericName: pick.name, ericHin: pick.hin, ericExact: !!exact };
 }
 
 // ---------------------------------------------------------------- Ausgabe
@@ -192,6 +202,7 @@ console.log(`ERICards: ${eric.substances.length} Stoffe, ${Object.keys(eric.card
 const items = bam.items.map(i => ({ ...i, ...(matchEric(i, eric.substances) ?? {}) }));
 const withCard = items.filter(i => i.eric).length;
 console.log(`Zuordnung: ${withCard} von ${items.length} ADR-Einträgen haben eine ERICard`);
+console.log(`davon mit abweichender Gefahrnummer: ${items.filter(i => i.eric && !i.ericExact).length}`);
 
 writeFileSync('public/data/gefahrgut.json', JSON.stringify({
   source: {
@@ -200,7 +211,7 @@ writeFileSync('public/data/gefahrgut.json', JSON.stringify({
     license: 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
     licenseUrl: 'https://www.govdata.de/dl-de/by-2-0',
     edition: `ADR ${bam.edition ? '20' + bam.edition : ''}`.trim(),
-    changes: 'Auszug: nur für die Feuerwehr relevante Spalten; ergänzt um die Zuordnung zur ERICard',
+    changes: 'Geändert: Auszug der für die Feuerwehr relevanten Spalten, ergänzt um die Zuordnung zur ERICard',
     retrieved: today,
   },
   items,

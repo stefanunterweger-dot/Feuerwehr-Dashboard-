@@ -1,32 +1,41 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { csrf } from 'hono/csrf';
+import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from './env';
 import { ensureSchema } from './schema';
-import { hashPin, randomHex, sha256Hex, verifyPin } from './crypto';
+import { hmacHex, randomCode, randomHex, safeEqual } from './crypto';
 import {
   EVENT_CATEGORIES,
-  PIN_RULE,
   RANKS,
+  normalizeCode,
   type EventItem,
-  type LoginMember,
   type Me,
   type Member,
   type QuizCategory,
   type QuizQuestion,
   type QuizStatsMember,
+  type RegisterMember,
   type Role,
 } from '../shared/types';
 
-const SESSION_COOKIE = 'ffs_session';
+// ---------------------------------------------------------------- Anmeldung per Gerät
+//
+// Ein Kamerad registriert sein Handy einmal: QR-Code im Feuerwehrhaus scannen (enthält einen geheimen
+// Registrierungscode), Namen wählen – fertig. Das Gerät bekommt einen zufälligen Schlüssel als
+// HttpOnly-Cookie; in der Datenbank liegt nur dessen HMAC. Pro Mitglied ist höchstens ein Gerät erlaubt.
+// Admins sehen alle Geräte und können sie entfernen. Notfall-Zugang: mit dem SETUP_CODE kann man sich
+// jederzeit als Admin registrieren (falls alle Admins ihr Handy verloren haben).
+
+const DEVICE_COOKIE = 'ffs_device';
+const DEVICE_MAX_AGE = 400 * 86_400; // Sekunden – Höchstwert, den Browser für Cookies akzeptieren
 const DAY = 86_400_000;
-const MAX_FAILS = 5;
-const LOCK_BASE_MS = 15 * 60_000; // 15 min, verdoppelt sich bei jeder weiteren Sperre
-const LOCK_MAX_MS = DAY;
+const HOUR = 3_600_000;
+const LIVE_HOST = 'feuerwehr.einsatz.or.at';
 
 type C = Context<AppEnv>;
 
-const fail = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 500, message: string) =>
+const fail = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503, message: string) =>
   c.json({ error: message }, status);
 
 interface MemberRow {
@@ -34,51 +43,15 @@ interface MemberRow {
   name: string;
   rank: string;
   role: Role;
-  pin_hash: string;
   ai_access: number;
   quiz_access: string | null;
   active: number;
   created_at: number;
-  last_login: number | null;
-  login_count: number;
-  failed_logins: number;
-  lock_count: number;
-  locked_until: number;
 }
 
-const toMe = (r: MemberRow): Me => ({
-  id: r.id,
-  name: r.name,
-  rank: r.rank,
-  role: r.role,
-  aiAccess: !!r.ai_access,
-});
+const toMe = (r: MemberRow): Me => ({ id: r.id, name: r.name, rank: r.rank, role: r.role, aiAccess: !!r.ai_access });
 
 const parseAccess = (v: string | null): string[] | null => (v ? (JSON.parse(v) as string[]) : null);
-
-// ---------------------------------------------------------------- Middleware
-
-const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const token = getCookie(c, SESSION_COOKIE);
-  if (!token) return fail(c, 401, 'Nicht angemeldet');
-  const row = await c.env.DB.prepare(
-    `SELECT m.* FROM sessions s JOIN members m ON m.id = s.member_id
-     WHERE s.token_hash = ? AND s.expires_at > ? AND m.active = 1`,
-  )
-    .bind(await sha256Hex(token), Date.now())
-    .first<MemberRow>();
-  if (!row) {
-    deleteCookie(c, SESSION_COOKIE, { path: '/' });
-    return fail(c, 401, 'Sitzung abgelaufen');
-  }
-  c.set('user', toMe(row));
-  await next();
-};
-
-const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (c.get('user').role !== 'admin') return fail(c, 403, 'Nur für Admins');
-  await next();
-};
 
 async function body<T>(c: C): Promise<Partial<T>> {
   try {
@@ -90,108 +63,197 @@ async function body<T>(c: C): Promise<Partial<T>> {
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+const tokenHash = (c: C, token: string) => hmacHex(c.env.APP_SECRET, `device:${token}`);
+
+function deviceLabel(c: C, given: unknown): string {
+  const label = str(given, 60);
+  if (label) return label;
+  const ua = c.req.header('user-agent') ?? '';
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Android/.test(ua)) return 'Android-Gerät';
+  if (/Windows/.test(ua)) return 'Windows-PC';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  return 'Gerät';
+}
+
+function setDeviceCookie(c: C, token: string) {
+  setCookie(c, DEVICE_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: DEVICE_MAX_AGE });
+}
+
+/** Registriert ein neues Gerät für ein Mitglied (ersetzt ein vorhandenes, wenn replace=true) */
+async function registerDevice(c: C, memberId: string, label: string, replace: boolean): Promise<boolean> {
+  const token = randomHex(32);
+  const now = Date.now();
+  const insert = c.env.DB.prepare(
+    `INSERT ${replace ? 'OR REPLACE' : 'OR IGNORE'} INTO devices (id, member_id, token_hash, label, created_at, last_seen)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).bind(randomHex(8), memberId, await tokenHash(c, token), label, now, now);
+  const res = await insert.run();
+  if (!res.meta.changes) return false; // Mitglied hat schon ein Gerät (UNIQUE member_id)
+  setDeviceCookie(c, token);
+  return true;
+}
+
+/**
+ * Zählt einen Versuch atomar (pro IP und Zweck) und meldet, ob das Limit überschritten ist.
+ * Gezählt wird VOR der Prüfung, damit auch viele gleichzeitige Anfragen nicht durchrutschen.
+ */
+async function throttled(c: C, purpose: string, limit: number, windowMs: number): Promise<boolean> {
+  const ip = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? 'local';
+  const now = Date.now();
+  const row = await c.env.DB.prepare(
+    `INSERT INTO throttle (key, count, window_start) VALUES (?, 1, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN window_start <= ? THEN 1 ELSE count + 1 END,
+       window_start = CASE WHEN window_start <= ? THEN excluded.window_start ELSE window_start END
+     RETURNING count`,
+  ).bind(`${purpose}:${ip}`, now, now - windowMs, now - windowMs).first<{ count: number }>();
+  return (row?.count ?? 0) > limit;
+}
+
+async function registrationCode(c: C): Promise<string> {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'registrationCode'`).first<{ value: string }>();
+  if (row) return row.value;
+  await c.env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES ('registrationCode', ?)`).bind(randomCode()).run();
+  const again = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'registrationCode'`).first<{ value: string }>();
+  return again!.value;
+}
+
+function setupCodeOk(c: C, given: unknown): boolean {
+  const expected = c.env.SETUP_CODE ?? '';
+  return expected.length >= 8 && safeEqual(normalizeCode(str(given, 100)), normalizeCode(expected));
+}
+
+// ---------------------------------------------------------------- Middleware
+
+const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const token = getCookie(c, DEVICE_COOKIE);
+  if (!token) return fail(c, 401, 'Dieses Gerät ist nicht registriert');
+  const row = await c.env.DB.prepare(
+    `SELECT m.*, d.id AS device_id, d.last_seen FROM devices d JOIN members m ON m.id = d.member_id
+     WHERE d.token_hash = ? AND m.active = 1`,
+  )
+    .bind(await tokenHash(c, token))
+    .first<MemberRow & { device_id: string; last_seen: number }>();
+  if (!row) {
+    deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+    return fail(c, 401, 'Dieses Gerät ist nicht (mehr) registriert');
+  }
+  c.set('user', toMe(row));
+  // "zuletzt aktiv" höchstens stündlich schreiben und dabei das Cookie verlängern
+  if (Date.now() - row.last_seen > HOUR) {
+    await c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(Date.now(), row.device_id).run();
+    setDeviceCookie(c, token);
+  }
+  await next();
+};
+
+const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
+  if (c.get('user').role !== 'admin') return fail(c, 403, 'Nur für Admins');
+  await next();
+};
+
 // ---------------------------------------------------------------- App
 
 export const app = new Hono<AppEnv>().basePath('/api');
 
 app.use('*', csrf());
 app.use('*', async (c, next) => {
-  if (!c.env.APP_SECRET) return fail(c, 500, 'APP_SECRET ist in Cloudflare nicht gesetzt');
+  if (!c.env.DB) return fail(c, 503, 'Die Datenbank (DB) ist in Cloudflare nicht verknüpft – siehe Anleitung Schritt 4');
+  if (!c.env.APP_SECRET) return fail(c, 503, 'APP_SECRET ist in Cloudflare nicht gesetzt – siehe Anleitung Schritt 4');
   await ensureSchema(c.env.DB);
   await next();
   c.header('Cache-Control', 'no-store');
 });
 
 app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse(); // z. B. CSRF-Ablehnung (403)
   console.error(err);
   return fail(c, 500, 'Serverfehler');
 });
 
-// ---------- Öffentlich
+// ---------- Öffentlich: Einrichtung, Registrierung, Notfall-Zugang
 
 app.get('/status', async c => {
   const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members`).first<{ n: number }>();
   return c.json({ setupRequired: !n?.n });
 });
 
-/** Ersteinrichtung: legt den ersten Admin an – nur möglich, solange es noch keine Mitglieder gibt */
+/** Ersteinrichtung: legt den ersten Admin an und registriert dieses Gerät – nur ohne Mitglieder möglich */
 app.post('/setup', async c => {
-  const b = await body<{ code: string; name: string; rank: string; pin: string }>(c);
+  const b = await body<{ code: string; name: string; rank: string; deviceLabel: string }>(c);
+  if (await throttled(c, 'setup', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
   if (!c.env.SETUP_CODE) return fail(c, 403, 'SETUP_CODE ist in Cloudflare nicht gesetzt');
-  if (str(b.code) !== c.env.SETUP_CODE) return fail(c, 403, 'Einrichtungscode falsch');
+  if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch (mindestens 8 Zeichen)');
   const name = str(b.name, 80);
-  const pin = str(b.pin, 6);
   if (!name) return fail(c, 400, 'Name fehlt');
-  if (!PIN_RULE.test(pin)) return fail(c, 400, 'PIN muss 4–6 Ziffern haben');
 
-  const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members`).first<{ n: number }>();
-  if (n?.n) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
-
-  await c.env.DB.prepare(
-    `INSERT INTO members (id, name, rank, role, pin_hash, ai_access, created_at) VALUES (?, ?, ?, 'admin', ?, 1, ?)`,
-  )
-    .bind(randomHex(8), name, str(b.rank, 60) || RANKS[0], await hashPin(pin, c.env.APP_SECRET), Date.now())
-    .run();
-  return c.json({ ok: true });
+  const id = randomHex(8);
+  // nur einfügen, wenn es noch kein Mitglied gibt (atomar, auch bei gleichzeitigen Anfragen)
+  const res = await c.env.DB.prepare(
+    `INSERT INTO members (id, name, rank, role, pin_hash, ai_access, created_at)
+     SELECT ?, ?, ?, 'admin', '', 1, ? WHERE NOT EXISTS (SELECT 1 FROM members)`,
+  ).bind(id, name, str(b.rank, 60) || RANKS[0], Date.now()).run();
+  if (!res.meta.changes) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
+  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
+  const row = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
+  return c.json(toMe(row!));
 });
 
-app.get('/login-members', async c => {
-  const { results } = await c.env.DB.prepare(`SELECT id, name FROM members WHERE active = 1 ORDER BY name`).all<LoginMember>();
-  return c.json(results);
+/** Prüft den Registrierungscode aus dem QR-Code und liefert die Namen zur Auswahl */
+app.post('/register/check', async c => {
+  const b = await body<{ code: string }>(c);
+  if (await throttled(c, 'register', 200, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (!safeEqual(normalizeCode(str(b.code, 40)), await registrationCode(c))) {
+    return fail(c, 403, 'Code ungültig – bitte den aktuellen QR-Code im Feuerwehrhaus scannen');
+  }
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.id, m.name, EXISTS (SELECT 1 FROM devices d WHERE d.member_id = m.id) AS registered
+     FROM members m WHERE m.active = 1 ORDER BY m.name`,
+  ).all<{ id: string; name: string; registered: number }>();
+  return c.json(results.map((r): RegisterMember => ({ id: r.id, name: r.name, registered: !!r.registered })));
 });
 
-app.post('/login', async c => {
-  const b = await body<{ memberId: string; pin: string; remember: boolean }>(c);
-  const now = Date.now();
-  const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ? AND active = 1`)
-    .bind(str(b.memberId, 40))
-    .first<MemberRow>();
-  if (!m) return fail(c, 401, 'Benutzer oder PIN falsch');
-
-  if (m.locked_until > now) {
-    const min = Math.ceil((m.locked_until - now) / 60_000);
-    return fail(c, 429, `Zu viele Fehlversuche. Gesperrt für ${min} Min.`);
+/** Registriert dieses Gerät für ein Mitglied (nur wenn für den Namen noch kein Gerät existiert) */
+app.post('/register', async c => {
+  const b = await body<{ code: string; memberId: string; deviceLabel: string }>(c);
+  if (await throttled(c, 'register', 200, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (!safeEqual(normalizeCode(str(b.code, 40)), await registrationCode(c))) {
+    return fail(c, 403, 'Code ungültig – bitte den aktuellen QR-Code im Feuerwehrhaus scannen');
   }
-
-  if (!(await verifyPin(str(b.pin, 6), m.pin_hash, c.env.APP_SECRET))) {
-    const fails = m.failed_logins + 1;
-    if (fails >= MAX_FAILS) {
-      const lockMs = Math.min(LOCK_BASE_MS * 2 ** m.lock_count, LOCK_MAX_MS);
-      await c.env.DB.prepare(
-        `UPDATE members SET failed_logins = 0, lock_count = lock_count + 1, locked_until = ? WHERE id = ?`,
-      )
-        .bind(now + lockMs, m.id)
-        .run();
-      return fail(c, 429, `Zu viele Fehlversuche. Gesperrt für ${Math.round(lockMs / 60_000)} Min.`);
-    }
-    await c.env.DB.prepare(`UPDATE members SET failed_logins = ? WHERE id = ?`).bind(fails, m.id).run();
-    return fail(c, 401, `Benutzer oder PIN falsch (noch ${MAX_FAILS - fails} Versuche)`);
+  const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ? AND active = 1`).bind(str(b.memberId, 40)).first<MemberRow>();
+  if (!m) return fail(c, 404, 'Name nicht gefunden');
+  if (!(await registerDevice(c, m.id, deviceLabel(c, b.deviceLabel), false))) {
+    return fail(c, 409, 'Für diesen Namen ist bereits ein Gerät registriert. Ein Admin kann das alte Gerät entfernen.');
   }
-
-  const token = randomHex(32);
-  const ttl = b.remember ? 30 * DAY : DAY / 2;
-  await c.env.DB.batch([
-    c.env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(now),
-    c.env.DB.prepare(`INSERT INTO sessions VALUES (?, ?, ?, ?)`).bind(await sha256Hex(token), m.id, now, now + ttl),
-    c.env.DB.prepare(
-      `UPDATE members SET failed_logins = 0, lock_count = 0, locked_until = 0,
-              last_login = ?, login_count = login_count + 1 WHERE id = ?`,
-    ).bind(now, m.id),
-  ]);
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Strict',
-    path: '/',
-    maxAge: ttl / 1000,
-  });
   return c.json(toMe(m));
+});
+
+/** Notfall-Zugang: mit dem SETUP_CODE dieses Gerät als Admin registrieren (ersetzt ein altes Gerät) */
+app.post('/emergency/check', async c => {
+  const b = await body<{ code: string }>(c);
+  if (await throttled(c, 'emergency', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
+  const { results } = await c.env.DB.prepare(`SELECT id, name FROM members WHERE active = 1 ORDER BY name`).all<{ id: string; name: string }>();
+  return c.json(results.map((r): RegisterMember => ({ ...r, registered: false })));
+});
+
+app.post('/emergency', async c => {
+  const b = await body<{ code: string; memberId: string; deviceLabel: string }>(c);
+  if (await throttled(c, 'emergency', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
+  const id = str(b.memberId, 40);
+  const res = await c.env.DB.prepare(`UPDATE members SET role = 'admin' WHERE id = ? AND active = 1`).bind(id).run();
+  if (!res.meta.changes) return fail(c, 404, 'Name nicht gefunden');
+  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
+  const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
+  return c.json(toMe(m!));
 });
 
 // ---------- Angemeldet
 
 app.use('/me', requireUser);
-app.use('/me/*', requireUser);
 app.use('/logout', requireUser);
 app.use('/settings', requireUser);
 app.use('/quiz/*', requireUser);
@@ -199,24 +261,14 @@ app.use('/events', requireUser);
 app.use('/events/*', requireUser);
 app.use('/members', requireUser, requireAdmin);
 app.use('/members/*', requireUser, requireAdmin);
+app.use('/admin/*', requireUser, requireAdmin);
 
 app.get('/me', c => c.json(c.get('user')));
 
+/** Dieses Gerät abmelden – danach ist eine neue Registrierung per QR-Code nötig */
 app.post('/logout', async c => {
-  const token = getCookie(c, SESSION_COOKIE);
-  if (token) await c.env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`).bind(await sha256Hex(token)).run();
-  deleteCookie(c, SESSION_COOKIE, { path: '/' });
-  return c.json({ ok: true });
-});
-
-app.post('/me/pin', async c => {
-  const b = await body<{ oldPin: string; newPin: string }>(c);
-  const me = c.get('user');
-  const row = await c.env.DB.prepare(`SELECT pin_hash FROM members WHERE id = ?`).bind(me.id).first<{ pin_hash: string }>();
-  if (!row || !(await verifyPin(str(b.oldPin, 6), row.pin_hash, c.env.APP_SECRET))) return fail(c, 403, 'Aktuelle PIN falsch');
-  const newPin = str(b.newPin, 6);
-  if (!PIN_RULE.test(newPin)) return fail(c, 400, 'Neue PIN muss 4–6 Ziffern haben');
-  await c.env.DB.prepare(`UPDATE members SET pin_hash = ? WHERE id = ?`).bind(await hashPin(newPin, c.env.APP_SECRET), me.id).run();
+  await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(c.get('user').id).run();
+  deleteCookie(c, DEVICE_COOKIE, { path: '/' });
   return c.json({ ok: true });
 });
 
@@ -228,7 +280,14 @@ app.get('/settings', async c => {
 app.put('/settings', requireAdmin, async c => {
   const b = await body<{ liveUrl: string }>(c);
   const url = str(b.liveUrl, 2000);
-  if (!/^https:\/\//.test(url)) return fail(c, 400, 'Bitte eine vollständige https://-Adresse eingeben');
+  let host = '';
+  try {
+    const u = new URL(url);
+    host = u.protocol === 'https:' ? u.hostname : '';
+  } catch {
+    /* ungültig */
+  }
+  if (host !== LIVE_HOST) return fail(c, 400, `Bitte einen Link von https://${LIVE_HOST} eingeben`);
   await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(url).run();
   return c.json({ liveUrl: url });
 });
@@ -293,50 +352,56 @@ app.get('/quiz/stats', requireAdmin, async c => {
   return c.json([...byMember.values()].map(m => ({ ...m, average: Math.round(m.average) })));
 });
 
-// ---------- Mitglieder (Admin)
+// ---------- Administration: Mitglieder, Geräte, QR-Code
 
 app.get('/members', async c => {
   const { results } = await c.env.DB.prepare(
-    `SELECT m.*, (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
-     FROM members m ORDER BY m.active DESC, m.name`,
-  ).all<MemberRow & { quiz_count: number }>();
+    `SELECT m.*, d.label AS device_label, d.created_at AS device_created, d.last_seen AS device_seen,
+            (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
+     FROM members m LEFT JOIN devices d ON d.member_id = m.id
+     ORDER BY m.active DESC, m.name`,
+  ).all<MemberRow & { device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number }>();
   const members: Member[] = results.map(r => ({
     ...toMe(r),
     active: !!r.active,
     quizAccess: parseAccess(r.quiz_access),
     createdAt: r.created_at,
-    lastLogin: r.last_login,
-    loginCount: r.login_count,
+    device: r.device_created ? { label: r.device_label ?? '', createdAt: r.device_created, lastSeen: r.device_seen ?? r.device_created } : null,
     quizCount: r.quiz_count,
   }));
   return c.json(members);
 });
 
+async function nameTaken(c: C, name: string, exceptId = ''): Promise<boolean> {
+  return !!(await c.env.DB.prepare(`SELECT 1 FROM members WHERE lower(name) = lower(?) AND id <> ?`).bind(name, exceptId).first());
+}
+
 app.post('/members', async c => {
-  const b = await body<{ name: string; rank: string; pin: string; role: Role }>(c);
+  const b = await body<{ name: string; rank: string; role: Role }>(c);
   const name = str(b.name, 80);
-  const pin = str(b.pin, 6);
   if (!name) return fail(c, 400, 'Name fehlt');
-  if (!PIN_RULE.test(pin)) return fail(c, 400, 'PIN muss 4–6 Ziffern haben');
-  const exists = await c.env.DB.prepare(`SELECT 1 FROM members WHERE lower(name) = lower(?)`).bind(name).first();
-  if (exists) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
+  if (await nameTaken(c, name)) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
   const id = randomHex(8);
-  await c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
-    .bind(id, name, str(b.rank, 60) || RANKS[RANKS.length - 2], b.role === 'admin' ? 'admin' : 'member',
-      await hashPin(pin, c.env.APP_SECRET), Date.now())
+  await c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, ?, '', ?)`)
+    .bind(id, name, str(b.rank, 60) || 'Feuerwehrmann/-frau', b.role === 'admin' ? 'admin' : 'member', Date.now())
     .run();
   return c.json({ id });
 });
 
 app.patch('/members/:id', async c => {
   const id = c.req.param('id');
-  const b = await body<{ name: string; rank: string; role: Role; aiAccess: boolean; quizAccess: string[] | null; active: boolean; pin: string }>(c);
+  const b = await body<{ name: string; rank: string; role: Role; aiAccess: boolean; quizAccess: string[] | null; active: boolean }>(c);
   const me = c.get('user');
   const sets: string[] = [];
   const vals: unknown[] = [];
   const set = (col: string, v: unknown) => { sets.push(`${col} = ?`); vals.push(v); };
 
-  if (b.name !== undefined) { const n = str(b.name, 80); if (!n) return fail(c, 400, 'Name fehlt'); set('name', n); }
+  if (b.name !== undefined) {
+    const n = str(b.name, 80);
+    if (!n) return fail(c, 400, 'Name fehlt');
+    if (await nameTaken(c, n, id)) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
+    set('name', n);
+  }
   if (b.rank !== undefined) set('rank', str(b.rank, 60));
   if (b.role !== undefined) {
     if (id === me.id && b.role !== 'admin') return fail(c, 400, 'Du kannst dir die Admin-Rolle nicht selbst entziehen');
@@ -350,20 +415,19 @@ app.patch('/members/:id', async c => {
     if (id === me.id && !b.active) return fail(c, 400, 'Du kannst dich nicht selbst deaktivieren');
     set('active', b.active ? 1 : 0);
   }
-  if (b.pin !== undefined) {
-    const pin = str(b.pin, 6);
-    if (!PIN_RULE.test(pin)) return fail(c, 400, 'PIN muss 4–6 Ziffern haben');
-    set('pin_hash', await hashPin(pin, c.env.APP_SECRET));
-    set('failed_logins', 0); set('lock_count', 0); set('locked_until', 0);
-  }
   if (!sets.length) return fail(c, 400, 'Keine Änderung');
 
   const res = await c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id).run();
   if (!res.meta.changes) return fail(c, 404, 'Mitglied nicht gefunden');
-  // Wer deaktiviert wird oder eine neue PIN bekommt, wird überall abgemeldet
-  if (b.active === false || b.pin !== undefined) {
-    await c.env.DB.prepare(`DELETE FROM sessions WHERE member_id = ?`).bind(id).run();
-  }
+  if (b.active === false) await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id).run();
+  return c.json({ ok: true });
+});
+
+/** Registriertes Gerät eines Mitglieds entfernen (Handy verloren, neues Handy, falsche Registrierung) */
+app.delete('/members/:id/device', async c => {
+  const id = c.req.param('id');
+  if (id === c.get('user').id) return fail(c, 400, 'Dein eigenes Gerät meldest du unter „Mein Konto“ ab');
+  await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id).run();
   return c.json({ ok: true });
 });
 
@@ -371,11 +435,20 @@ app.delete('/members/:id', async c => {
   const id = c.req.param('id');
   if (id === c.get('user').id) return fail(c, 400, 'Du kannst dich nicht selbst löschen');
   await c.env.DB.batch([
-    c.env.DB.prepare(`DELETE FROM sessions WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM members WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
+});
+
+app.get('/admin/registration', async c => c.json({ code: await registrationCode(c) }));
+
+/** Neuen QR-Code erzeugen – der alte wird sofort ungültig (bereits registrierte Geräte bleiben angemeldet) */
+app.post('/admin/registration/rotate', async c => {
+  const code = randomCode();
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('registrationCode', ?)`).bind(code).run();
+  return c.json({ code });
 });
 
 // ---------- Termine (alle lesen, Admins pflegen)

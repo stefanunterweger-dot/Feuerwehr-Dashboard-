@@ -1,4 +1,4 @@
 # Lokale Geheimnisse für "npm run preview" – Datei nach .dev.vars kopieren.
-# In Cloudflare werden diese Werte unter Settings → Variables and Secrets gesetzt.
+# In Cloudflare werden diese Werte unter Settings → Variables and Secrets gesetzt (dort echte Zufallswerte!).
 APP_SECRET=lokal-nur-zum-testen-bitte-aendern
-SETUP_CODE=123456
+SETUP_CODE=TESTCODE2468

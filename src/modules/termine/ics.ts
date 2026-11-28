@@ -17,8 +17,10 @@ export function toIcs(e: EventItem): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FF Sirnitz//Einsatz-App//DE', 'BEGIN:VEVENT',
     `UID:${e.id}@ff-sirnitz-app`, `DTSTAMP:${utc(Date.now())}`];
   if (e.allDay) {
-    const end = (e.endsAt ?? e.startsAt) + 86400000; // Ende ist bei ganztägig exklusiv
-    lines.push(`DTSTART;VALUE=DATE:${localDate(e.startsAt)}`, `DTEND;VALUE=DATE:${localDate(end)}`);
+    // Ende ist bei ganztägig exklusiv: Folgetag über das Kalenderdatum (nicht +24 h – Zeitumstellung!)
+    const end = new Date(e.endsAt ?? e.startsAt);
+    end.setDate(end.getDate() + 1);
+    lines.push(`DTSTART;VALUE=DATE:${localDate(e.startsAt)}`, `DTEND;VALUE=DATE:${localDate(end.getTime())}`);
   } else {
     lines.push(`DTSTART:${utc(e.startsAt)}`, `DTEND:${utc(e.endsAt ?? e.startsAt + 2 * 3600000)}`);
   }

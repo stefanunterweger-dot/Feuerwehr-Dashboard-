@@ -21,9 +21,18 @@ export interface Me {
   aiAccess: boolean;
 }
 
-export interface LoginMember {
+/** Name zur Auswahl bei der Geräte-Registrierung */
+export interface RegisterMember {
   id: string;
   name: string;
+  /** true = für diesen Namen ist schon ein Gerät registriert */
+  registered: boolean;
+}
+
+export interface DeviceInfo {
+  label: string;
+  createdAt: number;
+  lastSeen: number;
 }
 
 export interface Member extends Me {
@@ -31,8 +40,8 @@ export interface Member extends Me {
   /** null = alle Kategorien freigegeben */
   quizAccess: string[] | null;
   createdAt: number;
-  lastLogin: number | null;
-  loginCount: number;
+  /** Registriertes Gerät (max. eines pro Mitglied) */
+  device: DeviceInfo | null;
   quizCount: number;
 }
 
@@ -77,5 +86,6 @@ export interface EventItem {
   updatedAt: number;
 }
 
-/** PIN: 4 bis 6 Ziffern */
-export const PIN_RULE = /^\d{4,6}$/;
+/** Registrierungscode aus dem QR-Code: Großbuchstaben/Ziffern ohne verwechselbare Zeichen */
+export const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const formatCode = (s: string) => s.replace(/(.{5})(?=.)/g, '$1-');

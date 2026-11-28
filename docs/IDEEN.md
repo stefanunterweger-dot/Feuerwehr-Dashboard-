@@ -3,11 +3,13 @@
 ## Bereits umgesetzt (Version 2.0)
 
 ### Technik
-- **Sicherer Login:** PIN wird am Server geprüft statt im Handy, Sperre nach 5 Fehlversuchen (steigend bis 24 h),
-  Abmelden beendet die Sitzung wirklich, neue PIN meldet alle Geräte ab.
-- **Keine Geheimnisse mehr im Einladungslink** – der Link ist nur noch die Adresse der App.
-- **Rollen:** beliebig viele Admins statt eines fest eingetragenen Namens. Jeder kann seine PIN selbst ändern.
-- **Offline-fähig:** Die App startet ohne Netz; Gefahrstoffe, Quiz und Einstellungen sind im Gerät gespeichert.
+- **Anmeldung per QR-Code statt PIN:** Handy einmal registrieren (QR-Code im Feuerwehrhaus, Namen wählen), danach
+  dauerhaft angemeldet. Ein Gerät pro Kamerad, Admins sehen und entfernen Geräte, QR-Code jederzeit erneuerbar,
+  Notfall-Zugang mit dem Einrichtungscode.
+- **Keine Geheimnisse mehr im Einladungslink** der alten App (dort stand die Datenbank-Konfiguration drin).
+- **Rollen:** beliebig viele Admins statt eines fest eingetragenen Namens, eigener Abschnitt „Administratoren“.
+- **Offline-fähig:** Nach dem ersten Öffnen ist die ganze App samt Gefahrgut im Gerät gespeichert; Termine und Quiz
+  zeigen ohne Netz den letzten Stand. Bei schwachem Netz startet die App sofort mit den gespeicherten Daten.
 - **Schneller Start:** Bereiche werden erst bei Bedarf geladen, danach im Hintergrund für offline nachgeladen.
 - **Datenschutz:** Schriften liegen in der App (kein Google-Fonts-Abruf), keine Firebase/Google-Abhängigkeit mehr.
 - **Wartbar:** ein Ordner pro Bereich, gemeinsame Typen für App und Server, Daten als JSON, automatische Tests der Schnittstelle.
@@ -22,7 +24,9 @@
   (Eigenschaften, Gefahren, Schutzausrüstung, Einsatzmaßnahmen, Erste Hilfe). Eingabe wie auf der orangen Warntafel,
   Bedeutung der Gefahrnummer, offline verfügbar.
 - **Fahrzeit** berücksichtigt den Straßenumweg (vorher reine Luftlinie).
-- **Ausbildung:** neue Mitglieder sehen standardmäßig alle Kategorien; Admin kann einschränken.
+- **Ausbildung:** Antworten werden gemischt (vorher war die richtige fast immer die zweite), falsche GAMS-Erklärung
+  korrigiert; neue Mitglieder sehen standardmäßig alle Kategorien. Die Fragen stammen aus der alten App –
+  ein Ausbildner sollte sie einmal fachlich durchsehen.
 - **Admin:** Mitglieder deaktivieren statt löschen (Ergebnisse bleiben erhalten), letzter Login direkt in der Liste.
 
 ### Neu: Termine

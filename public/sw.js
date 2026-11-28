@@ -1,22 +1,37 @@
 // Service Worker der FF-Sirnitz-App
-// - Seite (HTML): erst Netz, sonst Cache → Updates kommen sofort, offline startet die App trotzdem
-// - Dateien unter /assets/ (mit Hash im Namen): aus dem Cache
-// - /data/ (Gefahrgut): aus dem Cache, im Hintergrund aktualisiert
-// - /api/* und fremde Dienste (Wetter, Karten): nie cachen – Daten-Offline-Puffer macht die App selbst
-const CACHE = 'ff-sirnitz-v3';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+//
+// Beim Installieren wird die ganze App vorab gespeichert (alle Programmteile, Schriften, Icons und die
+// Gefahrgut-Daten) – damit funktioniert sie nach dem ersten Öffnen auch ohne Netz, inklusive Gefahrgut.
+// Die Liste PRECACHE und die Version BUILD setzt der Build automatisch ein (vite.config.ts).
+//
+// - Seite (HTML): erst Netz (max. 3 s), sonst gespeicherte Version
+// - /assets/ (Dateinamen mit Hash), Icons: aus dem Speicher
+// - /data/ (Gefahrgut): sofort aus dem Speicher, im Hintergrund aktualisiert
+// - /api/ und fremde Dienste (Wetter, Karten): nie speichern – den Offline-Puffer dafür macht die App selbst
+const BUILD = '__BUILD__';
+const PRECACHE = /*__PRECACHE__*/ [];
+const CACHE = `ff-sirnitz-${BUILD}`;
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', ...PRECACHE])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))) // alte Versionen aufräumen
       .then(() => self.clients.claim()),
   );
 });
+
+const isHtml = res => (res.headers.get('content-type') || '').includes('text/html');
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+  });
+}
 
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -24,43 +39,43 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('/', copy));
-          return res;
-        })
-        .catch(() => caches.match('/')),
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const network = fetch(req).then(res => {
+        // nur eine echte App-Seite speichern – keine Fehlerseiten
+        if (res.ok && !res.redirected && isHtml(res)) cache.put('/', res.clone());
+        return res;
+      });
+      try {
+        return await withTimeout(network, 3000);
+      } catch {
+        return (await cache.match('/')) || network;
+      }
+    })());
     return;
   }
 
-  // Gefahrgut-Daten: sofort aus dem Cache, im Hintergrund aktualisieren (offline im Einsatz verfügbar)
   if (url.pathname.startsWith('/data/')) {
-    event.respondWith(
-      caches.open(CACHE).then(async cache => {
-        const cached = await cache.match(req);
-        const update = fetch(req)
-          .then(res => { if (res.ok) cache.put(req, res.clone()); return res; })
-          .catch(() => cached);
-        return cached ?? update;
-      }),
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(req, { ignoreSearch: true });
+      const update = fetch(req)
+        .then(res => { if (res.ok && !isHtml(res)) cache.put(req, res.clone()); return res; })
+        .catch(() => cached);
+      return cached || update;
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then(
-      cached =>
-        cached ??
-        fetch(req).then(res => {
-          if (res.ok && (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname))) {
-            const copy = res.clone();
-            caches.open(CACHE).then(c => c.put(req, copy));
-          }
-          return res;
-        }),
-    ),
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(req);
+    if (cached) return cached;
+    const res = await fetch(req);
+    // Programmteile nur speichern, wenn es wirklich welche sind (nie eine HTML-Ersatzseite)
+    if (res.ok && !isHtml(res) && (url.pathname.startsWith('/assets/') || /\.(png|ico|webmanifest)$/.test(url.pathname))) {
+      cache.put(req, res.clone());
+    }
+    return res;
+  })());
 });

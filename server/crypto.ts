@@ -1,40 +1,46 @@
-// PINs werden mit PBKDF2 + individuellem Salt + geheimem Server-Schlüssel (APP_SECRET) gehasht.
-// Ohne APP_SECRET lassen sich die Hashes auch bei einem Datenbank-Leck nicht durchprobieren.
+// Hilfsfunktionen für Geräte-Schlüssel und Codes.
+// Ein Gerät meldet sich mit einem zufälligen 256-Bit-Schlüssel (Cookie) an. In der Datenbank liegt nur
+// ein HMAC davon (Schlüssel: APP_SECRET) – ein Datenbank-Auszug allein reicht nicht zum Anmelden.
 
 const enc = new TextEncoder();
-const ITERATIONS = 10_000; // bewusst moderat: der Cloudflare-Gratis-Tarif hat ein knappes CPU-Limit
 
 const toHex = (buf: ArrayBuffer | Uint8Array) =>
   Array.from(buf instanceof Uint8Array ? buf : new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
-
-const fromHex = (hex: string) => new Uint8Array((hex.match(/../g) ?? []).map(h => parseInt(h, 16)));
 
 export function randomHex(bytes = 32): string {
   return toHex(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-export async function sha256Hex(text: string): Promise<string> {
-  return toHex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+/** Gut abtippbarer Code ohne verwechselbare Zeichen (kein 0/O, 1/I/L) – 10 Stellen ≈ 49 Bit */
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function randomCode(length = 10): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length * 2));
+  let out = '';
+  for (let i = 0; out.length < length && i < bytes.length; i++) {
+    const v = bytes[i];
+    if (v < 248) out += CODE_CHARS[v % CODE_CHARS.length]; // 248 = 8 × 31 → keine Verzerrung
+  }
+  return out.length === length ? out : randomCode(length);
 }
 
-async function pbkdf2(pin: string, salt: Uint8Array, secret: string, iterations: number): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(`${secret}:${pin}`), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
-  return toHex(bits);
+const keys = new Map<string, Promise<CryptoKey>>();
+function hmacKey(secret: string): Promise<CryptoKey> {
+  let k = keys.get(secret);
+  if (!k) {
+    k = crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    keys.set(secret, k);
+  }
+  return k;
 }
 
-/** Ergebnis-Format: pbkdf2$<iterationen>$<salt>$<hash> */
-export async function hashPin(pin: string, secret: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  return `pbkdf2$${ITERATIONS}$${toHex(salt)}$${await pbkdf2(pin, salt, secret, ITERATIONS)}`;
+export async function hmacHex(secret: string, value: string): Promise<string> {
+  return toHex(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(value)));
 }
 
-export async function verifyPin(pin: string, stored: string, secret: string): Promise<boolean> {
-  const [algo, iter, saltHex, hash] = stored.split('$');
-  if (algo !== 'pbkdf2' || !iter || !saltHex || !hash) return false;
-  const candidate = await pbkdf2(pin, fromHex(saltHex), secret, Number(iter));
-  if (candidate.length !== hash.length) return false;
-  let diff = 0; // Vergleich in konstanter Zeit
-  for (let i = 0; i < hash.length; i++) diff |= candidate.charCodeAt(i) ^ hash.charCodeAt(i);
+/** Vergleich in konstanter Zeit */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }

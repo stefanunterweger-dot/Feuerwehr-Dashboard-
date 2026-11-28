@@ -1,30 +1,25 @@
 import { useState } from 'react';
-import { LogOut } from 'lucide-react';
-import { PIN_RULE } from '../../shared/types';
-import { api } from '../lib/api';
-import { useApiError, useAuth } from '../auth';
+import { LogOut, Smartphone } from 'lucide-react';
+import { errorText } from '../lib/api';
+import { deviceLabel } from '../lib/device';
+import { useAuth } from '../auth';
 import { Sheet } from '../components/Sheet';
 
 export function AccountSheet({ onClose }: { onClose: () => void }) {
   const { me, logout } = useAuth();
-  const toError = useApiError();
-  const [oldPin, setOldPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const changePin = async () => {
-    if (!PIN_RULE.test(newPin)) return setMsg({ ok: false, text: 'Neue PIN: 4–6 Ziffern.' });
+  const signOut = async () => {
+    if (!confirm('Dieses Gerät wirklich abmelden? Danach musst du den QR-Code im Feuerwehrhaus neu scannen.')) return;
+    setBusy(true);
     try {
-      await api.post('/me/pin', { oldPin, newPin });
-      setOldPin('');
-      setNewPin('');
-      setMsg({ ok: true, text: 'PIN geändert.' });
+      await logout();
     } catch (err) {
-      setMsg({ ok: false, text: toError(err) });
+      setError('Abmelden nicht möglich: ' + errorText(err));
+      setBusy(false);
     }
   };
-
-  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
 
   return (
     <Sheet onClose={onClose}>
@@ -33,16 +28,13 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
           <h2>{me?.name}</h2>
           <div className="muted small">{me?.rank}{me?.role === 'admin' ? ' · Administrator' : ''}</div>
         </div>
-        <div className="card" style={{ background: 'var(--bg)' }}>
-          <h3>PIN ändern</h3>
-          <div className="stack">
-            <input className="input" type="password" inputMode="numeric" placeholder="Aktuelle PIN" value={oldPin} onChange={e => setOldPin(digits(e.target.value))} autoComplete="current-password" />
-            <input className="input" type="password" inputMode="numeric" placeholder="Neue PIN (4–6 Ziffern)" value={newPin} onChange={e => setNewPin(digits(e.target.value))} autoComplete="new-password" />
-            <button className="btn secondary" onClick={() => void changePin()}>PIN speichern</button>
-            {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
-          </div>
+        <div className="explain">
+          <Smartphone size={16} style={{ verticalAlign: '-3px' }} /> Dieses Gerät ({deviceLabel()}) ist für dich registriert und bleibt angemeldet.
+          Neues Handy? Einfach dort den QR-Code im Feuerwehrhaus scannen – vorher hier abmelden oder einen Admin bitten,
+          das alte Gerät zu entfernen.
         </div>
-        <button className="btn ghost" onClick={() => void logout()}><LogOut /> Abmelden</button>
+        <button className="btn ghost" onClick={() => void signOut()} disabled={busy}><LogOut /> Dieses Gerät abmelden</button>
+        <div className="msg error">{error}</div>
       </div>
     </Sheet>
   );
