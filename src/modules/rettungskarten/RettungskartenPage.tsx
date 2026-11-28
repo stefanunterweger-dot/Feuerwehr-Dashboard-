@@ -1,0 +1,476 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BatteryCharging, CarFront, ChevronRight, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, Search, Star, Trash2, X, Zap,
+} from 'lucide-react';
+import { DRIVES, HAZARD_DRIVES, type Drive, type PlateLinkInfo, type RescuePack, type RescueSheet } from '../../../shared/types';
+import { api, errorText, getCached } from '../../lib/api';
+import { useAuth } from '../../auth';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
+import { Sheet } from '../../components/Sheet';
+import { loadRescueData, searchSheets, sheetTitle, yearsLabel, type RescueData } from './data';
+import {
+  clearAll, downloadPack, formatBytes, getPdf, offlineEntries, packStats, PdfError, removePack, setPinned, type PackProgress,
+} from './offline';
+import type { PageProps } from '../../App';
+
+const PdfViewer = lazy(() => import('./PdfViewer').then(m => ({ default: m.PdfViewer })));
+const QrScanner = lazy(() => import('../../components/QrScanner').then(m => ({ default: m.QrScanner })));
+
+const EURO_RESCUE = 'https://rescue.euroncap.com';
+const OEAMTC = 'https://www.oeamtc.at/mitgliedschaft/leistungen/rettungskarte-zum-ausdrucken-was-ist-das-16185316';
+const PAGE_SIZE = 60;
+
+const openExternal = (url: string) => window.open(url, '_blank', 'noopener');
+
+export function DriveBadges({ drives }: { drives: Drive[] }) {
+  return (
+    <span className="drive-badges">
+      {drives.filter(d => d !== 'V').map(d => (
+        <span key={d} className={`drive drive-${d}`} title={DRIVES[d]}>
+          {d === 'E' || d === 'P' || d === 'H' ? <Zap size={12} /> : <Fuel size={12} />} {DRIVES[d]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface Open {
+  sheet: RescueSheet;
+  title: string;
+  data: ArrayBuffer;
+  fromDevice: boolean;
+}
+
+export function RettungskartenPage(_props: PageProps) {
+  const { me } = useAuth();
+  const admin = me?.role === 'admin';
+  const [data, setData] = useState<RescueData | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [query, setQuery] = useState('');
+  const [year, setYear] = useState('');
+  const [drives, setDrives] = useState<Drive[]>([]);
+  const [make, setMake] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [pack, setPack] = useState<RescuePack | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ sheet: RescueSheet; message: string } | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState<string | null>(null);
+  const [offlineTick, setOfflineTick] = useState(0);
+
+  useEffect(() => {
+    loadRescueData().then(setData).catch(err => setLoadError(errorText(err)));
+    getCached<RescuePack>('/rk/pack').then(r => setPack(r.data)).catch(() => {});
+    const onChange = () => setOfflineTick(t => t + 1);
+    window.addEventListener('ffs-rk-offline', onChange);
+    return () => window.removeEventListener('ffs-rk-offline', onChange);
+  }, []);
+
+  // Offline-Speicherung vom Admin abgeschaltet → gespeicherte Karten am Gerät entfernen
+  useEffect(() => {
+    if (pack && !pack.offline && Object.keys(offlineEntries()).length) void clearAll();
+  }, [pack]);
+
+  const offlineAllowed = !!pack?.offline;
+  const yearNum = /^\d{4}$/.test(year) ? Number(year) : null;
+  const filtering = !!(query.trim() || yearNum || drives.length || make);
+  const results = useMemo(
+    () => (data && filtering ? searchSheets(data, { query, year: yearNum, drives, make }) : []),
+    [data, filtering, query, yearNum, drives, make],
+  );
+  useEffect(() => setLimit(PAGE_SIZE), [query, yearNum, drives, make]);
+
+  const stored = useMemo(() => offlineEntries(), [offlineTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openSheet = useCallback(async (sheet: RescueSheet) => {
+    if (!data) return;
+    const title = sheetTitle(data, sheet);
+    setOpening(sheet.id);
+    setFailed(null);
+    try {
+      const r = await getPdf(sheet.url, title, offlineAllowed);
+      setOpen({ sheet, title, ...r });
+    } catch (err) {
+      setFailed({ sheet, message: err instanceof PdfError ? err.message : 'Die Rettungskarte konnte nicht geladen werden.' });
+    } finally {
+      setOpening(null);
+    }
+  }, [data, offlineAllowed]);
+
+  const togglePin = async () => {
+    if (!open) return;
+    const pinned = !!offlineEntries()[open.sheet.url]?.pinned;
+    await setPinned(open.sheet.url, open.title, !pinned).catch(() => {});
+  };
+
+  const onScan = useCallback((text: string) => {
+    setScanning(false);
+    setScanned(text.trim());
+  }, []);
+
+  const toggleDrive = (d: Drive) => setDrives(list => (list.includes(d) ? list.filter(x => x !== d) : [...list, d]));
+  const makeInfo = make && data ? data.makeById.get(make) : null;
+
+  return (
+    <div className="stack">
+      <h2 className="page-title">Rettungskarten</h2>
+
+      <PlateCard admin={admin} />
+
+      <div className="btn-row">
+        <button className="btn secondary" onClick={() => { setScanned(null); setScanning(true); }}><QrCode /> QR am Fahrzeug scannen</button>
+      </div>
+
+      <div className="card stack">
+        <div className="row">
+          <Search size={18} className="muted" />
+          <input className="input grow" type="search" value={query} onChange={e => setQuery(e.target.value)}
+            placeholder="Marke oder Modell, z. B. Golf, Model 3" aria-label="Marke oder Modell" enterKeyHint="search" />
+        </div>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <input className="input small" style={{ width: 110 }} inputMode="numeric" maxLength={4} value={year}
+            onChange={e => setYear(e.target.value.replace(/\D/g, ''))} placeholder="Baujahr" aria-label="Baujahr" />
+          {make && makeInfo && (
+            <button className="chip" aria-pressed onClick={() => setMake(null)}>{makeInfo.name} <X size={12} /></button>
+          )}
+        </div>
+        <div className="chips">
+          {HAZARD_DRIVES.map(d => (
+            <button key={d} className="chip" aria-pressed={drives.includes(d)} onClick={() => toggleDrive(d)}>{DRIVES[d]}</button>
+          ))}
+        </div>
+      </div>
+
+      {loadError && <div className="banner red">{loadError}</div>}
+      {failed && (
+        <div className="banner orange stack" style={{ gap: 8 }}>
+          <div>{failed.message}</div>
+          <button className="btn small secondary" onClick={() => openExternal(failed.sheet.url)}><ExternalLink /> Original beim Hersteller öffnen</button>
+        </div>
+      )}
+
+      {!data && !loadError && <div className="empty">Fahrzeugliste wird geladen …</div>}
+
+      {data && filtering && (
+        <>
+          <div className="small muted">{results.length ? `${results.length} Rettungskarte${results.length === 1 ? '' : 'n'}` : 'Keine Rettungskarte gefunden'}</div>
+          {results.length > 0 && (
+            <div className="list">
+              {results.slice(0, limit).map(s => (
+                <SheetRow key={s.id} data={data} sheet={s} busy={opening === s.id} saved={!!stored[s.url]} onOpen={() => void openSheet(s)} />
+              ))}
+            </div>
+          )}
+          {results.length > limit && <button className="btn ghost" onClick={() => setLimit(l => l + PAGE_SIZE)}>Weitere anzeigen</button>}
+          <NotFoundHelp portal={makeInfo?.portal} makeName={makeInfo?.name} admin={admin} />
+        </>
+      )}
+
+      {data && !filtering && (
+        <>
+          <OfflineList data={data} stored={stored} onOpen={openSheet} />
+          <h3 style={{ margin: '4px 0 0' }}>Hersteller</h3>
+          <div className="make-grid">
+            {data.makes.map(m => (
+              <button key={m.id} className="make-tile" onClick={() => setMake(m.id)}>{m.name}</button>
+            ))}
+          </div>
+          <NotFoundHelp admin={admin} />
+        </>
+      )}
+
+      {data && <OfflineCard data={data} pack={pack} />}
+
+      <p className="small muted" style={{ margin: 0 }}>
+        Rettungskarten kommen direkt von den offiziellen Seiten der Hersteller und werden in der App angezeigt.
+        Nachrüstungen (z. B. Gasanlage) stehen nicht auf der Rettungskarte – die Kennzeichenabfrage zeigt die zugelassene Antriebsart.
+      </p>
+
+      {scanning && (
+        <Sheet onClose={() => setScanning(false)}>
+          <h2>QR-Code am Fahrzeug</h2>
+          <p className="small muted" style={{ margin: 0 }}>Meist im Tankdeckel, an der B-Säule oder an der Scheibe.</p>
+          <ErrorBoundary>
+            <Suspense fallback={<div className="empty">Kamera wird gestartet …</div>}>
+              <QrScanner onResult={onScan} onCancel={() => setScanning(false)} />
+            </Suspense>
+          </ErrorBoundary>
+        </Sheet>
+      )}
+      {scanned !== null && (
+        <ScannedSheet text={scanned} onClose={() => setScanned(null)} onOpenPdf={url => {
+          setScanned(null);
+          void openSheet({ id: 'qr', make: 'qr', model: 'Rettungskarte (QR-Code)', drives: [], url });
+        }} />
+      )}
+
+      {open && (
+        <ErrorBoundary>
+          <Suspense fallback={<div className="pdf-viewer"><div className="empty" style={{ color: '#fff' }}>Wird geöffnet …</div></div>}>
+            <PdfViewer
+              title={open.sheet.make === 'qr' ? 'Rettungskarte (QR-Code)' : open.title}
+              data={open.data}
+              fromDevice={open.fromDevice}
+              pinned={!!stored[open.sheet.url]?.pinned}
+              canPin={offlineAllowed}
+              onTogglePin={() => void togglePin()}
+              onClose={() => setOpen(null)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+    </div>
+  );
+}
+
+function SheetRow({ data, sheet, busy, saved, onOpen }: { data: RescueData; sheet: RescueSheet; busy: boolean; saved: boolean; onOpen: () => void }) {
+  const make = data.makeById.get(sheet.make)?.name ?? sheet.make;
+  const years = yearsLabel(sheet);
+  return (
+    <button className="list-item" onClick={onOpen} disabled={busy}>
+      <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+        <div className="title">{make} {sheet.model} {sheet.variant && <span className="muted" style={{ fontWeight: 500 }}>{sheet.variant}</span>}</div>
+        <div className="sub">
+          {[years, sheet.custom ? 'von Admin ergänzt' : ''].filter(Boolean).join(' · ')}
+          {sheet.drives.some(d => d !== 'V') && <> <DriveBadges drives={sheet.drives} /></>}
+        </div>
+      </span>
+      {saved && <Star size={16} className="muted" aria-label="offline gespeichert" />}
+      {busy ? <span className="small muted">lädt …</span> : <ChevronRight className="chev" />}
+    </button>
+  );
+}
+
+function OfflineList({ data, stored, onOpen }: { data: RescueData; stored: ReturnType<typeof offlineEntries>; onOpen: (s: RescueSheet) => void }) {
+  const pinned = Object.entries(stored).filter(([, e]) => e.pinned);
+  if (!pinned.length) return null;
+  const byUrl = new Map(data.sheets.map(s => [s.url, s]));
+  return (
+    <>
+      <h3 style={{ margin: '4px 0 0' }}><Star size={16} style={{ verticalAlign: '-2px' }} /> Offline gemerkt</h3>
+      <div className="list">
+        {pinned.map(([url, e]) => {
+          const sheet = byUrl.get(url) ?? { id: url, make: 'qr', model: e.title, drives: [], url };
+          return (
+            <button key={url} className="list-item" onClick={() => onOpen(sheet)}>
+              <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+                <div className="title">{e.title}</div>
+                <div className="sub">{formatBytes(e.size)}</div>
+              </span>
+              <ChevronRight className="chev" />
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function NotFoundHelp({ portal, makeName, admin }: { portal?: string; makeName?: string; admin: boolean }) {
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <div style={{ fontWeight: 700 }}>Nicht dabei?</div>
+      <div className="btn-row" style={{ flexWrap: 'wrap' }}>
+        {portal && <button className="btn secondary small" onClick={() => openExternal(portal)}><ExternalLink /> Portal {makeName}</button>}
+        <button className="btn secondary small" onClick={() => openExternal(EURO_RESCUE)}><ExternalLink /> Euro Rescue</button>
+        <button className="btn secondary small" onClick={() => openExternal(OEAMTC)}><ExternalLink /> ÖAMTC-Herstellerliste</button>
+      </div>
+      <div className="small muted">
+        Ohne Netz oder ohne Karte: Polizei vor Ort um Marke, Type und Baujahr bitten (EKIS) und nach ÖBFV-Info E-20 vorgehen.
+        {admin && ' Als Admin kannst du fehlende Fahrzeuge im Admin-Bereich unter „Rettungskarten“ ergänzen.'}
+      </div>
+    </div>
+  );
+}
+
+/** Kennzeichenabfrage über den Teilungs-Link von feuerwehrapp.at */
+function PlateCard({ admin }: { admin: boolean }) {
+  const [info, setInfo] = useState<PlateLinkInfo | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    getCached<PlateLinkInfo>('/rk/plate').then(r => setInfo(r.data)).catch(() => {});
+  }, []);
+
+  if (!info) return null;
+  if (!info.configured) {
+    return admin ? (
+      <div className="banner orange small">
+        <KeyRound size={14} style={{ verticalAlign: '-2px' }} /> Kennzeichenabfrage: Im Admin-Bereich den Teilungs-Link von feuerwehrapp.at hinterlegen,
+        dann können alle Kameraden hier abfragen.
+      </div>
+    ) : null;
+  }
+
+  const start = async () => {
+    setAsking(true);
+    setUrl('');
+    setError('');
+    try {
+      setUrl((await api.post<{ url: string }>('/rk/plate/open')).url);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
+  return (
+    <>
+      <button className="btn" onClick={() => void start()}><CarFront /> Kennzeichen abfragen</button>
+      {asking && (
+        <Sheet onClose={() => setAsking(false)}>
+          <div className="stack">
+            <h2>Kennzeichenabfrage</h2>
+            <div className="banner orange">
+              Nur im Einsatz! Jede Abfrage wird bei feuerwehrapp.at protokolliert (§ 47 Abs. 4d KFG)
+              {info.owner ? <> – im Namen von <b>{info.owner}</b></> : null}. Die App vermerkt zusätzlich, wer den Link geöffnet hat.
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>
+              Ergebnis: Marke, Type, Baujahr und Antriebsart. Danach hier in der App die passende Rettungskarte suchen.
+              Nur österreichische Kennzeichen – ausländische Fahrzeuge über die Polizei.
+            </p>
+            {error && <div className="msg error">{error}</div>}
+            {url ? (
+              <a className="btn" href={url} target="_blank" rel="noopener noreferrer" onClick={() => setAsking(false)}>
+                <ExternalLink /> feuerwehrapp.at öffnen
+              </a>
+            ) : !error && <div className="empty">Link wird geladen …</div>}
+            <button className="btn ghost" onClick={() => setAsking(false)}>Abbrechen</button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+function ScannedSheet({ text, onClose, onOpenPdf }: { text: string; onClose: () => void; onOpenPdf: (url: string) => void }) {
+  let url: URL | null = null;
+  try {
+    url = /^https?:\/\//i.test(text) ? new URL(text) : null;
+  } catch {
+    url = null;
+  }
+  return (
+    <Sheet onClose={onClose}>
+      <div className="stack">
+        <h2>QR-Code gelesen</h2>
+        {url ? (
+          <>
+            <div className="explain" style={{ wordBreak: 'break-all' }}>{url.hostname}</div>
+            <button className="btn" onClick={() => onOpenPdf(url!.href)}>In der App anzeigen</button>
+            <button className="btn secondary" onClick={() => openExternal(url!.href)}><ExternalLink /> Im Browser öffnen</button>
+            <p className="small muted" style={{ margin: 0 }}>
+              Führt der Code zu einer Webseite statt direkt zur PDF-Datei, bitte „Im Browser öffnen“ verwenden.
+            </p>
+          </>
+        ) : (
+          <div className="explain" style={{ wordBreak: 'break-all' }}>{text}</div>
+        )}
+        <button className="btn ghost" onClick={onClose}>Schließen</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Offline-Pakete: Feuerwehr-Paket, alternative Antriebe, einzelne Hersteller, alles */
+function OfflineCard({ data, pack }: { data: RescueData; pack: RescuePack | null }) {
+  const [busy, setBusy] = useState<{ name: string; p: PackProgress; ctrl: AbortController } | null>(null);
+  const [msg, setMsg] = useState('');
+  const [estimate, setEstimate] = useState<{ usage: number; quota: number } | null>(null);
+  const [makeChoice, setMakeChoice] = useState('');
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const onChange = () => setTick(t => t + 1);
+    window.addEventListener('ffs-rk-offline', onChange);
+    navigator.storage?.estimate?.().then(e => setEstimate({ usage: e.usage ?? 0, quota: e.quota ?? 0 })).catch(() => {});
+    return () => window.removeEventListener('ffs-rk-offline', onChange);
+  }, [busy]);
+
+  if (!pack) return null;
+  if (!pack.offline) {
+    return (
+      <div className="card small muted">
+        <CloudDownload size={16} style={{ verticalAlign: '-3px' }} /> Offline-Speicherung von Rettungskarten ist derzeit nicht freigegeben
+        (ein Admin kann sie im Admin-Bereich einschalten). Ohne Netz bitte Euro Rescue mit Offline-Daten verwenden.
+      </div>
+    );
+  }
+
+  const title = (s: RescueSheet) => sheetTitle(data, s);
+  const packs: { name: string; label: string; items: RescueSheet[] }[] = [
+    {
+      name: 'feuerwehr', label: 'Feuerwehr-Paket',
+      items: data.sheets.filter(s =>
+        (!pack.drives.length || s.drives.some(d => pack.drives.includes(d)))
+        && (!pack.makes.length || pack.makes.includes(s.make))
+        && (!pack.from || !s.to || s.to >= pack.from)),
+    },
+    { name: 'alternativ', label: 'Elektro, Hybrid, Gas, Wasserstoff', items: data.sheets.filter(s => s.drives.some(d => HAZARD_DRIVES.includes(d))) },
+    { name: 'alle', label: 'Alle Rettungskarten', items: data.sheets },
+  ];
+  const makePacks = Object.values(offlineEntries()).flatMap(e => e.packs ?? []).filter(n => n.startsWith('make:'));
+  for (const n of [...new Set(makePacks)]) {
+    const id = n.slice(5);
+    packs.push({ name: n, label: data.makeById.get(id)?.name ?? id, items: data.sheets.filter(s => s.make === id) });
+  }
+
+  const start = async (name: string, items: RescueSheet[]) => {
+    const ctrl = new AbortController();
+    setMsg('');
+    setBusy({ name, p: { done: 0, total: items.length, failed: 0, bytes: 0 }, ctrl });
+    const res = await downloadPack(name, items.map(s => ({ url: s.url, title: title(s) })), p => setBusy(b => (b ? { ...b, p } : b)), ctrl.signal);
+    setBusy(null);
+    setMsg(ctrl.signal.aborted ? 'Abgebrochen – bereits geladene Karten bleiben gespeichert.'
+      : `Fertig: ${res.done - res.failed} gespeichert (${formatBytes(res.bytes)})${res.failed ? `, ${res.failed} nicht erreichbar` : ''}.`);
+  };
+
+  const total = packStats();
+  return (
+    <div className="card stack">
+      <h3><CloudDownload /> Offline verfügbar</h3>
+      <div className="small muted">
+        {total.count} Rettungskarten am Gerät ({formatBytes(total.bytes)})
+        {estimate?.quota ? ` · frei ca. ${formatBytes(Math.max(0, estimate.quota - estimate.usage))}` : ''}.
+        Am besten im WLAN laden. Gemerkte Karten (Stern) bleiben immer gespeichert.
+      </div>
+      {busy && (
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="small">{packs.find(p => p.name === busy.name)?.label ?? busy.name}: {busy.p.done} / {busy.p.total} ({formatBytes(busy.p.bytes)})</div>
+          <div className="progress"><div style={{ width: `${(busy.p.done / Math.max(1, busy.p.total)) * 100}%` }} /></div>
+          <button className="btn ghost small" onClick={() => busy.ctrl.abort()}>Abbrechen</button>
+        </div>
+      )}
+      {packs.map(p => {
+        const s = packStats(p.name);
+        return (
+          <div key={p.name} className="row" style={{ alignItems: 'center' }}>
+            <span className="grow">
+              <div style={{ fontWeight: 600 }}>{p.label}</div>
+              <div className="small muted">{p.items.length} Karten{s.count ? ` · ${s.count} gespeichert (${formatBytes(s.bytes)})` : ''}</div>
+            </span>
+            <button className="btn small secondary" disabled={!!busy || !p.items.length} onClick={() => void start(p.name, p.items)}>
+              {s.count ? 'Aktualisieren' : 'Laden'}
+            </button>
+            {s.count > 0 && (
+              <button className="icon-btn" disabled={!!busy} aria-label={`${p.label} entfernen`} onClick={() => void removePack(p.name)}><Trash2 size={18} /></button>
+            )}
+          </div>
+        );
+      })}
+      <div className="row">
+        <select className="input small grow" value={makeChoice} onChange={e => setMakeChoice(e.target.value)} aria-label="Hersteller für offline wählen">
+          <option value="">Hersteller wählen …</option>
+          {data.makes.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <button className="btn small secondary" disabled={!makeChoice || !!busy}
+          onClick={() => void start(`make:${makeChoice}`, data.sheets.filter(s => s.make === makeChoice))}>
+          <BatteryCharging size={16} /> Laden
+        </button>
+      </div>
+      {msg && <div className="msg ok">{msg}</div>}
+    </div>
+  );
+}

@@ -1,8 +1,31 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+/**
+ * Hilfsdateien des PDF-Viewers (Standardschriften, Zeichentabellen, Ersatz-Decoder) nach dist/pdfjs/ kopieren.
+ * Sie werden erst bei Bedarf geladen und dann vom Service Worker dauerhaft gespeichert.
+ */
+function copyPdfjsAssets(): Plugin {
+  let dist = 'dist';
+  let root = '.';
+  return {
+    name: 'ff-copy-pdfjs',
+    apply: 'build',
+    configResolved(config) {
+      root = config.root;
+      dist = resolve(config.root, config.build.outDir);
+    },
+    writeBundle() {
+      const src = resolve(root, 'node_modules/pdfjs-dist');
+      for (const dir of ['standard_fonts', 'cmaps', 'wasm']) {
+        cpSync(join(src, dir), join(dist, 'pdfjs', dir), { recursive: true, filter: f => !/LICENSE/.test(f) });
+      }
+    },
+  };
+}
 
 /**
  * Trägt nach dem Build alle Dateien in den Service Worker ein (Offline-Vorrat) und gibt ihm eine
@@ -43,7 +66,7 @@ function precacheServiceWorker(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), precacheServiceWorker()],
+  plugins: [react(), copyPdfjsAssets(), precacheServiceWorker()],
   build: { outDir: 'dist', sourcemap: true },
   server: {
     // "npm run dev": API-Anfragen an den lokalen Cloudflare-Server (npm run preview) weiterleiten

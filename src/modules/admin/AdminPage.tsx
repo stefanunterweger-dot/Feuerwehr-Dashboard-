@@ -8,8 +8,10 @@ import {
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { appUrl } from '../../lib/device';
+import posterLogos from '../../assets/logos-poster.svg';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
+import { PlateLinkCard, RescueAdminCard } from '../rettungskarten/RescueAdmin';
 
 export function AdminPage() {
   const toError = useApiError();
@@ -80,6 +82,8 @@ export function AdminPage() {
 
       <QrCard />
       <LiveCodeCard />
+      <PlateLinkCard />
+      <RescueAdminCard />
 
       {adding && <AddMemberSheet onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}
       {importing && <ImportSheet onClose={() => setImporting(false)} onSaved={load} />}
@@ -116,16 +120,20 @@ function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Me
   );
 }
 
-/** Aushang für das Feuerwehrhaus: QR-Code mit dem Link zur App (kein Geheimnis – angemeldet wird mit Passnummer) */
+/** Aushang für das Feuerwehrhaus: QR-Codes für die Web-App und die Android-App (kein Geheimnis – angemeldet wird mit Passnummer) */
 function QrCard() {
-  const [image, setImage] = useState('');
+  const [codes, setCodes] = useState<{ web: string; android: string } | null>(null);
   const [msg, setMsg] = useState('');
   const [printing, setPrinting] = useState(false);
-  const url = appUrl();
+  const web = appUrl();
+  const android = `${location.origin}/app/android`;
 
   useEffect(() => {
-    QRCode.toDataURL(url, { margin: 1, width: 640, errorCorrectionLevel: 'M' }).then(setImage).catch(() => setImage(''));
-  }, [url]);
+    const opts = { margin: 1, width: 640, errorCorrectionLevel: 'M' as const };
+    Promise.all([QRCode.toDataURL(web, opts), QRCode.toDataURL(android, opts)])
+      .then(([w, a]) => setCodes({ web: w, android: a }))
+      .catch(() => setCodes(null));
+  }, [web, android]);
 
   useEffect(() => {
     if (!printing) return;
@@ -136,7 +144,7 @@ function QrCard() {
   }, [printing]);
 
   const share = async () => {
-    const text = `FF Sirnitz Einsatz-App: ${url} – öffnen, installieren und mit Vorname, Nachname und Feuerwehrpassnummer registrieren.`;
+    const text = `FF Sirnitz Einsatz-App\nWeb-App (iPhone und alle Geräte): ${web}\nAndroid-App: ${android}\nÖffnen, installieren und mit Vorname, Nachname und Feuerwehrpassnummer registrieren.`;
     try {
       if (navigator.share) await navigator.share({ title: 'FF Sirnitz App', text });
       else { await navigator.clipboard.writeText(text); setMsg('Text kopiert.'); }
@@ -149,34 +157,48 @@ function QrCard() {
     <div className="card stack">
       <h3><QrCode /> Aushang Feuerwehrhaus</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Der QR-Code öffnet die App. Registrieren kann sich nur, wer mit Vorname, Nachname und Feuerwehrpassnummer
-        hier in der Mitgliederliste steht.
+        Die QR-Codes öffnen die Web-App bzw. laden die Android-App. Registrieren kann sich nur, wer mit Vorname,
+        Nachname und Feuerwehrpassnummer hier in der Mitgliederliste steht.
       </p>
-      {image && <img src={image} alt="QR-Code mit dem Link zur App" style={{ width: 180, height: 180, alignSelf: 'center', borderRadius: 8, background: '#fff' }} />}
+      {codes && (
+        <div className="qr-pair">
+          <figure><img src={codes.web} alt="QR-Code Web-App" /><figcaption>Web-App<br /><span>iPhone & alle Geräte</span></figcaption></figure>
+          <figure><img src={codes.android} alt="QR-Code Android-App" /><figcaption>Android-App<br /><span>Download</span></figcaption></figure>
+        </div>
+      )}
       <div className="btn-row">
-        <button className="btn secondary" disabled={!image} onClick={() => setPrinting(true)}><Printer /> Aushang drucken</button>
-        <button className="btn secondary" onClick={() => void share()}><Share2 /> Link teilen</button>
+        <button className="btn secondary" disabled={!codes} onClick={() => setPrinting(true)}><Printer /> Aushang drucken</button>
+        <button className="btn secondary" onClick={() => void share()}><Share2 /> Links teilen</button>
       </div>
       {msg && <div className="msg ok">{msg}</div>}
-      {printing && image && createPortal(<Poster image={image} url={url} />, document.body)}
+      {printing && codes && createPortal(<Poster codes={codes} web={web} />, document.body)}
     </div>
   );
 }
 
-/** Druckansicht A4: QR-Code mit kurzer Anleitung */
-function Poster({ image, url }: { image: string; url: string }) {
+/** Druckansicht A4: QR-Codes mit kurzer Anleitung */
+function Poster({ codes, web }: { codes: { web: string; android: string }; web: string }) {
   return (
     <div className="print-poster">
+      <img className="poster-logos" src={posterLogos} alt="" />
       <h1>FF Sirnitz – Einsatz-App</h1>
       <p className="lead">QR-Code mit der Handy-Kamera scannen</p>
-      <img src={image} alt="" />
+      <div className="poster-qr">
+        <figure>
+          <img src={codes.web} alt="" />
+          <figcaption><b>Web-App</b><br />iPhone & alle Geräte</figcaption>
+        </figure>
+        <figure>
+          <img src={codes.android} alt="" />
+          <figcaption><b>Android-App</b><br />herunterladen & installieren</figcaption>
+        </figure>
+      </div>
       <ol>
-        <li>QR-Code scannen und den Link öffnen</li>
-        <li>App installieren – iPhone: <b>Teilen → Zum Home-Bildschirm</b>, Android: <b>Menü → App installieren</b></li>
-        <li>Die App öffnen und <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig.
-          Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
+        <li><b>iPhone:</b> Web-App öffnen → <b>Teilen → Zum Home-Bildschirm</b> → App am Home-Bildschirm öffnen</li>
+        <li><b>Android:</b> Android-App laden und installieren (einmalig „Installieren aus dieser Quelle“ erlauben) – oder die Web-App über Chrome-Menü → „App installieren“</li>
+        <li>In der App <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig. Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
       </ol>
-      <p className="code">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+      <p className="code">{web.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
       <p className="note">Probleme bei der Anmeldung? Bitte an einen Admin der App wenden.</p>
     </div>
   );

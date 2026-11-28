@@ -8,9 +8,14 @@
 // - /assets/ (Dateinamen mit Hash), Icons: aus dem Speicher
 // - /data/ (Gefahrgut): sofort aus dem Speicher, im Hintergrund aktualisiert
 // - /api/ und fremde Dienste (Wetter, Karten): nie speichern – den Offline-Puffer dafür macht die App selbst
+// - /pdfjs/ (Schriften und Hilfsdateien des PDF-Viewers): beim ersten Gebrauch dauerhaft speichern
+// - Offline gespeicherte Rettungskarten liegen in eigenen Speichern (ffs-rk-…), die ein Update nie löscht
 const BUILD = '__BUILD__';
 const PRECACHE = /*__PRECACHE__*/ [];
 const CACHE = `ff-sirnitz-${BUILD}`;
+const PDFJS_CACHE = 'ffs-pdfjs-v1';
+// Diese Speicher gehören der App selbst (Rettungskarten, PDF-Viewer) und bleiben bei Updates erhalten
+const KEEP = key => key === CACHE || key.startsWith('ffs-rk-') || key === PDFJS_CACHE;
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', ...PRECACHE])).then(() => self.skipWaiting()));
@@ -19,7 +24,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))) // alte Versionen aufräumen
+      .then(keys => Promise.all(keys.filter(k => !KEEP(k)).map(k => caches.delete(k)))) // alte Versionen aufräumen
       .then(() => self.clients.claim()),
   );
 });
@@ -51,6 +56,18 @@ self.addEventListener('fetch', event => {
       } catch {
         return (await cache.match('/')) || network;
       }
+    })());
+    return;
+  }
+
+  if (url.pathname.startsWith('/pdfjs/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(PDFJS_CACHE);
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      const res = await fetch(req);
+      if (res.ok && !isHtml(res)) cache.put(req, res.clone());
+      return res;
     })());
     return;
   }

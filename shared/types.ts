@@ -122,6 +122,8 @@ export interface RescueSheet {
 }
 
 export interface RescuePack {
+  /** Offline-Speicherung am Gerät erlaubt (schaltet ein Admin frei) */
+  offline: boolean;
   drives: Drive[];
   makes: string[];
   /** nur Fahrzeuge ab diesem Baujahr (null = alle) */

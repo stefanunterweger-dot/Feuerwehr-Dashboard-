@@ -1,5 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
-import { BookOpen, CalendarDays, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
+import {
+  BookOpen, CalendarDays, CarFront, ChevronRight, CloudSun, Ellipsis, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound,
+} from 'lucide-react';
+import { Sheet } from './components/Sheet';
 import { useAuth } from './auth';
 import type { Place } from './lib/geo';
 import { RegisterScreen } from './screens/RegisterScreen';
@@ -17,6 +20,7 @@ const loaders = {
   navi: () => import('./modules/navi/NaviPage').then(m => ({ default: m.NaviPage })),
   ausbildung: () => import('./modules/ausbildung/AusbildungPage').then(m => ({ default: m.AusbildungPage })),
   termine: () => import('./modules/termine/TerminePage').then(m => ({ default: m.TerminePage })),
+  rettungskarten: () => import('./modules/rettungskarten/RettungskartenPage').then(m => ({ default: m.RettungskartenPage })),
   admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
 };
 const LivePage = lazy(loaders.live);
@@ -25,6 +29,7 @@ const GefahrstoffPage = lazy(loaders.gefahrstoff);
 const NaviPage = lazy(loaders.navi);
 const AusbildungPage = lazy(loaders.ausbildung);
 const TerminePage = lazy(loaders.termine);
+const RettungskartenPage = lazy(loaders.rettungskarten);
 const AdminPage = lazy(loaders.admin);
 
 /** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
@@ -42,19 +47,23 @@ interface Tab {
   icon: ComponentType<{ size?: number }>;
   page: ComponentType<PageProps>;
   adminOnly?: boolean;
-  /** false = nicht in der Tab-Leiste, sondern über die Kopfzeile erreichbar */
-  inTabbar?: boolean;
+  /** Platz in der Leiste unten; sonst unter „Mehr“ */
+  primary?: boolean;
+  /** Beschreibung im „Mehr“-Menü */
+  hint?: string;
 }
 
 // Neuer Bereich = neuer Eintrag hier + Ordner unter src/modules/
+// Leiste unten: die vier wichtigsten Bereiche + „Mehr“ (passt auch auf kleine Handys)
 const TABS: Tab[] = [
-  { id: 'live', label: 'Live', icon: Radio, page: LivePage },
-  { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage },
-  { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage },
-  { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage },
-  { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage },
-  { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage },
-  { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true, inTabbar: false },
+  { id: 'live', label: 'Live', icon: Radio, page: LivePage, primary: true },
+  { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage, primary: true },
+  { id: 'rettungskarten', label: 'Rettungskarten', icon: CarFront, page: RettungskartenPage, primary: true },
+  { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage, primary: true },
+  { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage, hint: 'Karte, Route zum Einsatzort' },
+  { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage, hint: 'Wetter am Gerätehaus, Wind, Warnungen' },
+  { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage, hint: 'Wissenstest und Quiz' },
+  { id: 'admin', label: 'Administration', icon: ShieldCheck, page: AdminPage, adminOnly: true, hint: 'Mitglieder, Geräte, Einstellungen' },
 ];
 
 // Adresse: #tab oder #tab?parameter (z. B. #gefahrstoff?un=1203)
@@ -73,6 +82,7 @@ function MainApp() {
   const [tabId, setTabId] = useState(tabFromHash);
   const [navTarget, setNavTarget] = useState<Place | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => Object.values(loaders).forEach(load => void load().catch(() => {})), 3000);
@@ -89,7 +99,8 @@ function MainApp() {
 
   const tabs = TABS.filter(t => !t.adminOnly || me?.role === 'admin');
   const tab = tabs.find(t => t.id === tabId) ?? tabs[0];
-  const go = (id: string) => { location.hash = id; setTabId(id); };
+  const go = (id: string) => { location.hash = id; setTabId(id); setMoreOpen(false); };
+  const inMore = !tab.primary;
 
   const navigateTo = useCallback((target: Place) => {
     setNavTarget(target);
@@ -126,13 +137,34 @@ function MainApp() {
         </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Bereiche">
-        {tabs.filter(t => t.inTabbar !== false).map(t => (
+        {tabs.filter(t => t.primary).map(t => (
           <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.icon />
             {t.label}
           </button>
         ))}
+        <button aria-current={inMore ? 'page' : undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
+          <Ellipsis />
+          {inMore ? tab.label : 'Mehr'}
+        </button>
       </nav>
+      {moreOpen && (
+        <Sheet onClose={() => setMoreOpen(false)}>
+          <h2>Mehr</h2>
+          <div className="list" style={{ boxShadow: 'none' }}>
+            {tabs.filter(t => !t.primary).map(t => (
+              <button key={t.id} className="list-item" aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
+                <t.icon size={22} />
+                <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="title">{t.label}</div>
+                  {t.hint && <div className="sub">{t.hint}</div>}
+                </span>
+                <ChevronRight className="chev" />
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
       {accountOpen && <AccountSheet onClose={() => setAccountOpen(false)} />}
     </div>
   );

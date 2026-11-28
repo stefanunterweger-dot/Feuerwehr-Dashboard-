@@ -749,6 +749,11 @@ app.get('/rk/pdf', async c => {
   const url = parseSourceUrl(c.req.query('u') ?? '');
   if (!url) return fail(c, 400, 'Ungültige Adresse');
   if (await throttled(c, `rk:${c.get('user').id}`, 3000, HOUR, true)) return fail(c, 429, 'Zu viele Abrufe. Bitte später nochmal.');
+  // Gratis-Tarif: höchstens 100.000 Anfragen pro Tag für die ganze App – Rettungskarten bekommen davon maximal 50.000,
+  // damit Offline-Pakete nie den Rest der App lahmlegen
+  if (await throttled(c, 'rk-day', 50000, DAY, true)) {
+    return fail(c, 429, 'Tageslimit für Rettungskarten erreicht (Gratis-Tarif). Morgen geht es wieder – bereits gespeicherte Karten funktionieren.');
+  }
   if (!hostAllowed(url.hostname, await customHosts(c))) {
     return fail(c, 403, 'Diese Quelle ist nicht freigegeben. Ein Admin kann das Fahrzeug mit dieser Adresse ergänzen.');
   }
@@ -780,7 +785,7 @@ app.post('/rk/check', requireAdmin, async c => {
 /** Feuerwehr-Paket für offline: welche Fahrzeuge alle Geräte speichern sollen (legt ein Admin fest) */
 app.get('/rk/pack', async c => {
   const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'rkPack'`).first<{ value: string }>();
-  const fallback: RescuePack = { drives: ['E', 'P', 'H', 'W', 'G'], makes: [], from: null };
+  const fallback: RescuePack = { offline: false, drives: ['E', 'P', 'H', 'W', 'G'], makes: [], from: null };
   try {
     return c.json(row ? { ...fallback, ...JSON.parse(row.value) } : fallback);
   } catch {
@@ -791,6 +796,7 @@ app.get('/rk/pack', async c => {
 app.put('/admin/rk-pack', async c => {
   const b = await body<RescuePack>(c);
   const pack: RescuePack = {
+    offline: b.offline === true,
     drives: parseDrives(b.drives),
     makes: (Array.isArray(b.makes) ? b.makes : []).map(m => str(m, 40)).filter(Boolean).slice(0, 100),
     from: parseYear(b.from),

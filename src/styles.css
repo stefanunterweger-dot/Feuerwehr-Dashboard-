@@ -208,7 +208,11 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; col
   .print-poster { display: block; color: #000; text-align: center; font-family: var(--font); padding: 10mm; }
   .print-poster h1 { font-family: var(--font-display); font-weight: 400; font-size: 34pt; letter-spacing: 0.04em; color: #991b1b; margin: 0; }
   .print-poster .lead { font-size: 16pt; margin: 4mm 0 8mm; }
-  .print-poster img { width: 110mm; height: 110mm; }
+  .print-poster .poster-logos { width: 70mm; height: auto; margin: 0 auto 4mm; display: block; }
+  .print-poster .poster-qr { display: flex; justify-content: center; gap: 14mm; }
+  .print-poster .poster-qr figure { margin: 0; }
+  .print-poster .poster-qr img { width: 75mm; height: 75mm; display: block; }
+  .print-poster .poster-qr figcaption { font-size: 13pt; margin-top: 2mm; }
   .print-poster ol { text-align: left; font-size: 13pt; line-height: 1.6; max-width: 150mm; margin: 8mm auto; }
   .print-poster .code { font-size: 15pt; }
   .print-poster .code b { font-family: var(--font-display); font-size: 22pt; letter-spacing: 0.12em; }
@@ -311,3 +315,31 @@ button.link { color: var(--red-ink); text-decoration: underline; font-size: inhe
 @media (min-width: 560px) {
   .stats { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---------- Aushang (Vorschau im Admin-Bereich) ---------- */
+.qr-pair { display: flex; justify-content: center; gap: 16px; }
+.qr-pair figure { margin: 0; text-align: center; }
+.qr-pair img { width: 140px; height: 140px; border-radius: 8px; background: #fff; display: block; }
+.qr-pair figcaption { font-size: 13px; font-weight: 700; margin-top: 6px; }
+.qr-pair figcaption span { font-weight: 500; color: var(--text-3); }
+
+/* ---------- Rettungskarten ---------- */
+.icon-btn { width: 44px; height: 44px; border-radius: 12px; display: inline-grid; place-items: center; background: transparent; border: 0; color: inherit; flex: none; }
+.icon-btn:disabled { opacity: 0.4; }
+.icon-btn.active { color: #facc15; }
+.make-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.make-tile { min-height: 48px; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px; text-align: center; color: var(--text); }
+.drive-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.drive { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--orange-soft); color: var(--orange); }
+.drive-E, .drive-P, .drive-H { background: #dbeafe; color: #1d4ed8; }
+@media (prefers-color-scheme: dark) { .drive-E, .drive-P, .drive-H { background: #172554; color: #93c5fd; } }
+.pdf-viewer { position: fixed; inset: 0; z-index: 3000; background: #1f2023; color: #fff; display: flex; flex-direction: column; }
+.pdf-bar { display: flex; align-items: center; gap: 6px; padding: calc(var(--safe-top) + 6px) 8px 6px; background: #111214; }
+.pdf-title { flex: 1; min-width: 0; }
+.pdf-title .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdf-title .s { font-size: 12px; opacity: 0.7; }
+.pdf-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 8px; }
+.pdf-pages { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; transform-origin: 0 0; width: max-content; min-width: 100%; }
+.pdf-page { display: block; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); margin: 0 auto; }
+.pdf-tools { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 8px calc(var(--safe-bottom) + 6px); background: #111214; }
+.pdf-tools .btn.ghost { color: #fff; border-color: #3f3f46; min-width: 76px; }
