@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Droplets, ExternalLink, Info, Search, TriangleAlert, X } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
-import { COMMON_UN, ericardUrl, GESTIS_URL, loadGefahrgut, search, type AdrItem, type GefahrgutData } from './data';
+import { cardFor, COMMON_UN, ericardUrl, GESTIS_URL, loadGefahrgut, search, type AdrItem, type GefahrgutData } from './data';
 import { explainHin } from './hin';
 
 const GAMS = [
@@ -116,7 +116,8 @@ function MiniPlate({ hin, un }: { hin: string; un: string }) {
 }
 
 function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: GefahrgutData; onClose: () => void; onTerms: () => void }) {
-  const card = item.eric ? data.eric.cards[item.eric] : undefined;
+  const found = cardFor(data, item);
+  const card = found?.card;
   const hinInfo = explainHin(item.hin);
   return (
     <Sheet onClose={onClose}>
@@ -159,7 +160,13 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
               <span className="display">ERICard {item.eric}</span>
               <span>Unfall-Hilfeleistung</span>
             </div>
-            {item.ericName && (
+            {found?.header ? (
+              <div className="ericard-header">
+                {found.header.map(([label, value]) => (
+                  <div key={label} className="kv"><span className="k">{label}</span><span className="v">{value || '–'}</span></div>
+                ))}
+              </div>
+            ) : item.ericName && (
               <div className="small muted">
                 ERICards-Eintrag: {item.ericName} · UN {item.un}{item.ericHin ? ` · Gefahrnummer ${item.ericHin}` : ''}
               </div>
@@ -172,8 +179,8 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
               </section>
             ))}
             <div className="small muted">
-              ERICard {item.eric} © European Chemical Industry Council (Cefic). Karteninhalt (Unfall-Hilfeleistung)
-              vollständig und unverändert wiedergegeben; die Stoffangaben oben stammen aus der BAM-Datenbank.{' '}
+              ERICard {item.eric} © European Chemical Industry Council (Cefic) – {found?.header ? 'vollständig (Kopf und Inhalt)' : 'Inhalt'} und
+              unverändert wiedergegeben. Die Angaben ganz oben (Warntafel, Klasse, Gefahrzettel) stammen aus der BAM-Datenbank (ADR 2025).{' '}
               <button className="link" onClick={onTerms}>Leitlinien und Haftungsausschluss</button>
             </div>
           </div>

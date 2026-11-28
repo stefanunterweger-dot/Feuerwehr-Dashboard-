@@ -42,7 +42,17 @@ export interface EriCard {
 
 export interface GefahrgutData {
   adr: { source: Source; items: AdrItem[] };
-  eric: { source: Source; guidance: string; disclaimer: string; cards: Record<string, EriCard> };
+  eric: {
+    source: Source;
+    guidance: string;
+    disclaimer: string;
+    /** Karteninhalt je ERIC-Code */
+    cards: Record<string, EriCard>;
+    /** Abweichender Karteninhalt für einzelne Stoffe (Schlüssel: subkey) */
+    overrides?: Record<string, EriCard>;
+    /** Kopftabelle jeder Karte (Schlüssel: subkey): [Bezeichnung, Wert] */
+    headers?: Record<string, [string, string][]>;
+  };
 }
 
 let loading: Promise<GefahrgutData> | null = null;
@@ -68,6 +78,14 @@ export function loadGefahrgut(): Promise<GefahrgutData> {
 
 export const ericardUrl = (item: AdrItem) =>
   item.subkey ? `https://ericards.net/psp/ericards.psp_ericard?lang=3&subkey=${item.subkey}` : 'https://ericards.net';
+
+/** ERICard für einen Eintrag: stoffspezifischer Inhalt vor dem allgemeinen Inhalt des ERIC-Codes */
+export function cardFor(data: GefahrgutData, item: AdrItem): { card: EriCard; header: [string, string][] | null } | null {
+  if (!item.eric) return null;
+  const card = (item.subkey && data.eric.overrides?.[item.subkey]) || data.eric.cards[item.eric];
+  if (!card) return null;
+  return { card, header: (item.subkey && data.eric.headers?.[item.subkey]) || null };
+}
 
 /** GESTIS kennt keine Suche per Link – Startseite öffnen, Name steht in der App zum Abtippen */
 export const GESTIS_URL = 'https://gestis.dguv.de/';
