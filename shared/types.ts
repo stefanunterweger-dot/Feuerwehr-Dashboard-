@@ -21,14 +21,24 @@ export interface Me {
   aiAccess: boolean;
 }
 
-/** Name zur Auswahl bei der Geräte-Registrierung */
+/** Name zur Auswahl beim Notfall-Zugang */
 export interface RegisterMember {
   id: string;
   name: string;
-  /** true = für diesen Namen ist schon ein Gerät registriert */
-  registered: boolean;
-  /** Admins können sich nicht per QR-Code registrieren */
-  admin?: boolean;
+}
+
+/** Eine Zeile beim Anlegen mehrerer Mitglieder auf einmal */
+export interface ImportRow {
+  firstName: string;
+  lastName: string;
+  passNumber: string;
+  rank?: string;
+}
+
+export interface ImportResult {
+  created: number;
+  /** Zeilen, die nicht angelegt wurden (Zeilennummer ab 1 und Grund) */
+  skipped: { line: number; name: string; reason: string }[];
 }
 
 export interface DeviceInfo {
@@ -38,6 +48,10 @@ export interface DeviceInfo {
 }
 
 export interface Member extends Me {
+  firstName: string;
+  lastName: string;
+  /** Feuerwehrpassnummer – nur für Admins sichtbar; null = noch nicht hinterlegt */
+  passNumber: string | null;
   active: boolean;
   /** null = alle Kategorien freigegeben */
   quizAccess: string[] | null;
@@ -70,6 +84,8 @@ export interface QuizStatsMember {
 
 export interface Settings {
   liveUrl: string;
+  /** Login-Code für Feuerwehr Einsatz Info (aus dem Link) */
+  liveCode: string;
 }
 
 export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltung', 'Bewerb', 'Sonstiges'] as const;
@@ -120,6 +136,15 @@ export interface EinsatzStatus {
   fetchedAt: number;
 }
 
-/** Registrierungscode aus dem QR-Code: Großbuchstaben/Ziffern ohne verwechselbare Zeichen */
+/** Codes (z. B. SETUP_CODE): Groß-/Kleinschreibung und Trennzeichen egal */
 export const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-export const formatCode = (s: string) => s.replace(/(.{5})(?=.)/g, '$1-');
+
+/** Feuerwehrpassnummer vergleichbar machen: Leerzeichen, Bindestriche, Punkte egal */
+export const normalizePass = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Namen vergleichbar machen: Groß/klein, Umlaute (ä = ae), Akzente, Bindestriche und doppelte Leerzeichen egal */
+export const foldName = (s: string) =>
+  s.toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-‐‑–_.]/g, ' ').replace(/\s+/g, ' ').trim();

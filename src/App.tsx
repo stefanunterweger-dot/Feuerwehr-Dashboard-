@@ -79,7 +79,7 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    // Bereits registriert, aber den QR-Link nochmal geöffnet → Code aus der Adresse entfernen
+    // Alter Registrierungslink (früherer QR-Code) → aus der Adresse entfernen
     if (/#\/r\//.test(location.hash)) history.replaceState(null, '', location.pathname);
     const onHash = () => setTabId(tabFromHash());
     window.addEventListener('hashchange', onHash);

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Link2, Printer, QrCode, RefreshCw, Share2, ShieldCheck, Smartphone, UserPlus } from 'lucide-react';
+import { ChevronRight, ClipboardList, Link2, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, TriangleAlert, UserPlus } from 'lucide-react';
 import QRCode from 'qrcode';
-import { formatCode, RANKS, type Member, type QuizCategory, type Role, type Settings } from '../../../shared/types';
+import {
+  foldName, RANKS, type ImportResult, type ImportRow, type Member, type QuizCategory, type Role, type Settings,
+} from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import { registrationUrl } from '../../lib/device';
+import { appUrl } from '../../lib/device';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 
@@ -15,6 +17,8 @@ export function AdminPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [editing, setEditing] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
@@ -30,20 +34,34 @@ export function AdminPage() {
   const inactive = members?.filter(m => !m.active) ?? [];
   const admins = active.filter(m => m.role === 'admin');
   const withDevice = active.filter(m => m.device).length;
+  const missingPass = active.filter(m => !m.passNumber).length;
+  const q = foldName(query);
+  const shown = q ? active.filter(m => foldName(`${m.name} ${m.rank}`).includes(q)) : active;
 
   return (
     <div className="stack">
       <h2 className="page-title">Administration</h2>
       {error && <div className="banner red">{error}</div>}
 
-      <QrCard />
-
       <div className="row">
         <h3 className="grow" style={{ margin: 0 }}>Mitglieder ({active.length})</h3>
+        <button className="btn small secondary" onClick={() => setImporting(true)}><ClipboardList /> Liste</button>
         <button className="btn small" onClick={() => setAdding(true)}><UserPlus /> Neu</button>
       </div>
       {members && <div className="small muted">{withDevice} von {active.length} haben ein Gerät registriert.</div>}
-      <MemberList members={active} onSelect={setEditing} />
+      {missingPass > 0 && (
+        <div className="banner orange">
+          <TriangleAlert size={16} style={{ verticalAlign: '-3px' }} /> Bei {missingPass === 1 ? '1 Mitglied' : `${missingPass} Mitgliedern`} fehlt
+          die Feuerwehrpassnummer – ohne sie ist keine Registrierung möglich.
+        </div>
+      )}
+      {active.length > 8 && (
+        <div className="row">
+          <Search size={18} className="muted" />
+          <input className="input grow" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mitglied suchen" aria-label="Mitglied suchen" />
+        </div>
+      )}
+      <MemberList members={shown} onSelect={setEditing} />
       {inactive.length > 0 && (
         <>
           <h3 className="muted" style={{ margin: '8px 0 0' }}>Deaktiviert ({inactive.length})</h3>
@@ -60,9 +78,11 @@ export function AdminPage() {
         </p>
       </div>
 
-      <LiveUrlCard />
+      <QrCard />
+      <LiveCodeCard />
 
       {adding && <AddMemberSheet onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}
+      {importing && <ImportSheet onClose={() => setImporting(false)} onSaved={load} />}
       {editing && (
         <EditMemberSheet
           member={editing}
@@ -86,6 +106,7 @@ function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Me
             <div className="sub">
               {m.rank} · {m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'}
             </div>
+            {!m.passNumber && <div className="sub" style={{ color: 'var(--orange)', fontWeight: 600 }}>Feuerwehrpassnummer fehlt</div>}
           </span>
           {m.device ? <Smartphone className="chev" /> : null}
           <ChevronRight className="chev" />
@@ -95,22 +116,16 @@ function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Me
   );
 }
 
-/** QR-Code für das Feuerwehrhaus: anzeigen, drucken, teilen, neu erzeugen */
+/** Aushang für das Feuerwehrhaus: QR-Code mit dem Link zur App (kein Geheimnis – angemeldet wird mit Passnummer) */
 function QrCard() {
-  const toError = useApiError();
-  const [code, setCode] = useState('');
   const [image, setImage] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState('');
   const [printing, setPrinting] = useState(false);
-
-  const show = useCallback(async (c: string) => {
-    setCode(c);
-    setImage(await QRCode.toDataURL(registrationUrl(c), { margin: 1, width: 640, errorCorrectionLevel: 'M' }));
-  }, []);
+  const url = appUrl();
 
   useEffect(() => {
-    api.get<{ code: string }>('/admin/registration').then(r => show(r.code)).catch(err => setMsg({ ok: false, text: toError(err) }));
-  }, [show, toError]);
+    QRCode.toDataURL(url, { margin: 1, width: 640, errorCorrectionLevel: 'M' }).then(setImage).catch(() => setImage(''));
+  }, [url]);
 
   useEffect(() => {
     if (!printing) return;
@@ -120,22 +135,11 @@ function QrCard() {
     return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
   }, [printing]);
 
-  const rotate = async () => {
-    if (!confirm('Neuen QR-Code erzeugen? Der aushängende QR-Code funktioniert dann nicht mehr. Bereits registrierte Geräte bleiben angemeldet.')) return;
-    try {
-      const r = await api.post<{ code: string }>('/admin/registration/rotate');
-      await show(r.code);
-      setMsg({ ok: true, text: 'Neuer QR-Code erzeugt – bitte ausdrucken und den alten ersetzen.' });
-    } catch (err) {
-      setMsg({ ok: false, text: toError(err) });
-    }
-  };
-
   const share = async () => {
-    const text = `FF Sirnitz App – Gerät registrieren (nur für Kameraden!): ${registrationUrl(code)}`;
+    const text = `FF Sirnitz Einsatz-App: ${url} – öffnen, installieren und mit Vorname, Nachname und Feuerwehrpassnummer registrieren.`;
     try {
       if (navigator.share) await navigator.share({ title: 'FF Sirnitz App', text });
-      else { await navigator.clipboard.writeText(text); setMsg({ ok: true, text: 'Link kopiert.' }); }
+      else { await navigator.clipboard.writeText(text); setMsg('Text kopiert.'); }
     } catch {
       /* Teilen abgebrochen */
     }
@@ -143,68 +147,74 @@ function QrCard() {
 
   return (
     <div className="card stack">
-      <h3><QrCode /> QR-Code Feuerwehrhaus</h3>
+      <h3><QrCode /> Aushang Feuerwehrhaus</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Kameraden scannen diesen Code, wählen ihren Namen und sind registriert – ein Gerät pro Person.
+        Der QR-Code öffnet die App. Registrieren kann sich nur, wer mit Vorname, Nachname und Feuerwehrpassnummer
+        hier in der Mitgliederliste steht.
       </p>
-      {image ? (
-        <div className="center stack" style={{ gap: 6 }}>
-          <img src={image} alt="QR-Code zur Registrierung" style={{ width: 200, height: 200, alignSelf: 'center', borderRadius: 8, background: '#fff' }} />
-          <div className="display" style={{ fontSize: 24, letterSpacing: '0.12em' }}>{formatCode(code)}</div>
-        </div>
-      ) : (
-        !msg && <div className="empty">Lade …</div>
-      )}
+      {image && <img src={image} alt="QR-Code mit dem Link zur App" style={{ width: 180, height: 180, alignSelf: 'center', borderRadius: 8, background: '#fff' }} />}
       <div className="btn-row">
-        <button className="btn secondary" disabled={!image} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
-        <button className="btn secondary" disabled={!code} onClick={() => void share()}><Share2 /> Link teilen</button>
+        <button className="btn secondary" disabled={!image} onClick={() => setPrinting(true)}><Printer /> Aushang drucken</button>
+        <button className="btn secondary" onClick={() => void share()}><Share2 /> Link teilen</button>
       </div>
-      <button className="btn ghost" onClick={() => void rotate()}><RefreshCw /> Neuen QR-Code erzeugen</button>
-      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
-      {printing && image && createPortal(<Poster image={image} code={code} />, document.body)}
+      {msg && <div className="msg ok">{msg}</div>}
+      {printing && image && createPortal(<Poster image={image} url={url} />, document.body)}
     </div>
   );
 }
 
 /** Druckansicht A4: QR-Code mit kurzer Anleitung */
-function Poster({ image, code }: { image: string; code: string }) {
+function Poster({ image, url }: { image: string; url: string }) {
   return (
     <div className="print-poster">
       <h1>FF Sirnitz – Einsatz-App</h1>
-      <p className="lead">Handy registrieren: QR-Code mit der Kamera scannen</p>
+      <p className="lead">QR-Code mit der Handy-Kamera scannen</p>
       <img src={image} alt="" />
       <ol>
         <li>QR-Code scannen und den Link öffnen</li>
-        <li>iPhone: zuerst <b>Teilen → Zum Home-Bildschirm</b>, dann die App öffnen und dort nochmal scannen</li>
-        <li>Namen auswählen – fertig. Ein Gerät pro Person.</li>
+        <li>App installieren – iPhone: <b>Teilen → Zum Home-Bildschirm</b>, Android: <b>Menü → App installieren</b></li>
+        <li>Die App öffnen und <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig.
+          Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
       </ol>
-      <p className="code">Code zum Abtippen: <b>{formatCode(code)}</b></p>
-      <p className="note">Nur für Mitglieder der FF Sirnitz. Bitte nicht fotografieren und weitergeben.</p>
+      <p className="code">{url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+      <p className="note">Probleme bei der Anmeldung? Bitte an einen Admin der App wenden.</p>
     </div>
   );
 }
 
-function LiveUrlCard() {
+/** Feuerwehr Einsatz Info: Login-Code eintragen – gilt für alle im Live-Tab */
+function LiveCodeCard() {
   const toError = useApiError();
-  const [url, setUrl] = useState('');
+  const [code, setCode] = useState('');
+  const [current, setCurrent] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
-    api.get<Settings>('/settings').then(s => setUrl(s.liveUrl)).catch(() => {});
+    api.get<Settings>('/settings').then(s => { setCode(s.liveCode); setCurrent(s.liveCode); }).catch(() => {});
   }, []);
   const save = async () => {
     try {
-      await api.put('/settings', { liveUrl: url });
-      setMsg({ ok: true, text: 'Gespeichert.' });
+      const s = await api.put<Settings>('/settings', { liveCode: code.trim() });
+      setCode(s.liveCode);
+      setCurrent(s.liveCode);
+      setMsg({ ok: true, text: 'Gespeichert – gilt ab sofort für alle.' });
     } catch (err) {
       setMsg({ ok: false, text: toError(err) });
     }
   };
   return (
     <div className="card stack">
-      <h3><Link2 /> Einsatzkarte (Live-Tab)</h3>
-      <p className="small muted" style={{ margin: 0 }}>Link von feuerwehr.einsatz.or.at, der im Live-Tab angezeigt wird.</p>
-      <input className="input small" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://feuerwehr.einsatz.or.at/l/…" />
-      <button className="btn secondary" onClick={() => void save()}>Speichern</button>
+      <h3><Link2 /> Feuerwehr Einsatz Info</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        Login-Code für die Einsatzkarte im Live-Tab. Gilt für alle Kameraden – niemand muss ihn selbst eingeben.
+        Du kannst auch den ganzen Link einfügen (https://feuerwehr.einsatz.or.at/l/…).
+      </p>
+      <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void save(); }}>
+        <label className="small" htmlFor="live-code" style={{ fontWeight: 600 }}>Login-Code</label>
+        <input id="live-code" className="input" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }}
+          autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="z. B. 7pb7Gr717m" />
+        <button className="btn secondary" disabled={!code.trim() || code.trim() === current}>Speichern</button>
+      </form>
+      <div className="small muted">Groß-/Kleinschreibung beachten.</div>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>
   );
@@ -212,17 +222,23 @@ function LiveUrlCard() {
 
 function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [passNumber, setPassNumber] = useState('');
   const [rank, setRank] = useState<string>('Feuerwehrmann/-frau');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (!name.trim()) return setError('Name fehlt.');
+    if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) return setError('Vorname, Nachname und Feuerwehrpassnummer angeben.');
+    setBusy(true);
     try {
-      await api.post('/members', { name, rank });
+      await api.post('/members', { firstName, lastName, passNumber, rank });
       onSaved();
     } catch (err) {
       setError(toError(err));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -230,28 +246,139 @@ function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
     <Sheet onClose={onClose}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
         <h2>Neues Mitglied</h2>
-        <div className="field"><label>Name</label><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Vorname Nachname" /></div>
+        <LoginFields firstName={firstName} lastName={lastName} passNumber={passNumber}
+          setFirstName={setFirstName} setLastName={setLastName} setPassNumber={setPassNumber} />
         <div className="field">
-          <label>Funktion</label>
-          <select className="input" value={rank} onChange={e => setRank(e.target.value)}>{RANKS.map(r => <option key={r}>{r}</option>)}</select>
+          <label htmlFor="m-rank">Funktion</label>
+          <select id="m-rank" className="input" value={rank} onChange={e => setRank(e.target.value)}>{RANKS.map(r => <option key={r}>{r}</option>)}</select>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          Danach scannt das Mitglied den QR-Code im Feuerwehrhaus und wählt seinen Namen – eine PIN gibt es nicht mehr.
-          Soll es Admin werden: erst registrieren lassen, dann hier die Rolle „Administrator“ vergeben
-          (Admin-Rechte gibt es aus Sicherheitsgründen nicht direkt per QR-Code).
+          Danach öffnet das Mitglied die App und registriert sein Handy mit genau diesen drei Angaben.
+          Admin wird jemand, indem du danach die Rolle „Administrator“ vergibst.
         </p>
         <div className="msg error">{error}</div>
-        <button className="btn">Speichern</button>
+        <button className="btn" disabled={busy}>Speichern</button>
       </form>
     </Sheet>
   );
+}
+
+function LoginFields(p: {
+  firstName: string; lastName: string; passNumber: string;
+  setFirstName: (s: string) => void; setLastName: (s: string) => void; setPassNumber: (s: string) => void;
+}) {
+  return (
+    <>
+      <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+        <div className="field grow">
+          <label htmlFor="m-first">Vorname</label>
+          <input id="m-first" className="input" value={p.firstName} onChange={e => p.setFirstName(e.target.value)} autoComplete="off" />
+        </div>
+        <div className="field grow">
+          <label htmlFor="m-last">Nachname</label>
+          <input id="m-last" className="input" value={p.lastName} onChange={e => p.setLastName(e.target.value)} autoComplete="off" />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="m-pass">Feuerwehrpassnummer</label>
+        <input id="m-pass" className="input" value={p.passNumber} onChange={e => p.setPassNumber(e.target.value)}
+          autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <span className="small muted">Bitte genau wie im Feuerwehrpass. Leerzeichen und Bindestriche sind egal.</span>
+      </div>
+    </>
+  );
+}
+
+/** Mehrere Mitglieder auf einmal: Liste einfügen (z. B. aus Excel), Vorschau prüfen, anlegen */
+function ImportSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const toError = useApiError();
+  const [text, setText] = useState('');
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const rows = parseList(text);
+
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post<ImportResult>('/members/import', { rows });
+      setResult(r);
+      setText('');
+      onSaved();
+    } catch (err) {
+      setError(toError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet onClose={onClose}>
+      <div className="stack">
+        <h2>Mitglieder aus Liste</h2>
+        <p className="small muted" style={{ margin: 0 }}>
+          Pro Zeile ein Mitglied: <b>Vorname; Nachname; Feuerwehrpassnummer</b> (optional <b>; Funktion</b>).
+          Spalten aus Excel kopieren geht auch. Schon vorhandene Passnummern werden übersprungen.
+        </p>
+        <textarea className="input" rows={7} value={text} onChange={e => { setText(e.target.value); setResult(null); }}
+          placeholder={'Max; Muster; 123456\nAnna; Beispiel; 234567; Gruppenkommandant'} spellCheck={false}
+          style={{ fontFamily: 'ui-monospace, monospace', fontSize: 13 }} />
+        {rows.length > 0 && (
+          <div className="list" style={{ boxShadow: 'none', border: '1px solid var(--line)', maxHeight: '30dvh', overflowY: 'auto' }}>
+            {rows.map((r, i) => (
+              <div key={i} className="list-item" style={{ cursor: 'default' }}>
+                <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="title">{r.firstName} {r.lastName}</div>
+                  <div className="sub">Pass {r.passNumber || '–'}{r.rank ? ` · ${r.rank}` : ''}</div>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        {result && (
+          <div className={`banner ${result.skipped.length ? 'orange' : 'green'}`}>
+            {result.created} angelegt{result.skipped.length ? `, ${result.skipped.length} übersprungen:` : '.'}
+            {result.skipped.length > 0 && (
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {result.skipped.map(s => <li key={s.line}>Zeile {s.line} ({s.name}): {s.reason}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+        <div className="msg error">{error}</div>
+        <button className="btn" disabled={busy || !rows.length} onClick={() => void save()}>
+          {busy ? 'Lege an …' : rows.length ? `${rows.length} Mitglied${rows.length === 1 ? '' : 'er'} anlegen` : 'Anlegen'}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Zeilen "Vorname; Nachname; Passnummer[; Funktion]" – getrennt mit Tab, Semikolon oder Komma */
+function parseList(text: string): ImportRow[] {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).flatMap(line => {
+    const sep = line.includes('\t') ? '\t' : line.includes(';') ? ';' : line.includes(',') ? ',' : null;
+    let parts = sep ? line.split(sep).map(x => x.trim()) : line.split(/\s+/);
+    if (!sep) {
+      // nur Leerzeichen: erstes Wort Vorname, letztes Passnummer, dazwischen Nachname
+      if (parts.length < 3) return [{ firstName: parts[0] ?? '', lastName: '', passNumber: parts[1] ?? '' }];
+      parts = [parts[0], parts.slice(1, -1).join(' '), parts[parts.length - 1]];
+    }
+    // Kopfzeile aus Excel überspringen
+    if (/^vorname$/i.test(parts[0] ?? '')) return [];
+    const [firstName = '', lastName = '', passNumber = '', rank = ''] = parts;
+    return [{ firstName, lastName, passNumber, ...(rank ? { rank } : {}) }];
+  });
 }
 
 function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Member; categories: string[]; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
   const { me, refresh } = useAuth();
   const self = me?.id === member.id;
-  const [name, setName] = useState(member.name);
+  const [firstName, setFirstName] = useState(member.firstName);
+  const [lastName, setLastName] = useState(member.lastName);
+  const [passNumber, setPassNumber] = useState(member.passNumber ?? '');
   const [rank, setRank] = useState(member.rank);
   const [role, setRole] = useState<Role>(member.role);
   const [allQuiz, setAllQuiz] = useState(member.quizAccess === null);
@@ -268,7 +395,11 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
     }
   };
 
-  const save = () => void run(() => api.patch(`/members/${member.id}`, { name, rank, role, quizAccess: allQuiz ? null : quiz }));
+  const loginChanged = firstName !== member.firstName || lastName !== member.lastName || passNumber !== (member.passNumber ?? '');
+  const save = () => void run(() => api.patch(`/members/${member.id}`, {
+    ...(loginChanged ? { firstName, lastName, passNumber } : {}),
+    rank, role, quizAccess: allQuiz ? null : quiz,
+  }));
 
   const removeDevice = () => {
     if (!confirm(`Gerät von ${member.name} entfernen? Das Gerät ist sofort abgemeldet; danach kann ${member.name} ein Gerät neu registrieren.`)) return;
@@ -300,17 +431,16 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
                 ? <div className="small muted">Dein eigenes Gerät meldest du unter „Mein Konto“ ab.</div>
                 : <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={removeDevice}>Gerät entfernen</button>}
             </>
-          ) : member.role === 'admin' ? (
-            <div className="banner orange">
-              Kein Gerät registriert. Admins können sich nicht per QR-Code registrieren: Rolle kurz auf „Mitglied“ stellen,
-              {' '}{member.name} registrieren lassen, danach wieder „Administrator“ wählen.
-            </div>
           ) : (
-            <div className="small muted">Kein Gerät registriert. {member.name} kann den QR-Code im Feuerwehrhaus scannen.</div>
+            <div className="small muted">
+              Kein Gerät registriert. {member.name} öffnet die App und meldet sich mit Vorname, Nachname und Feuerwehrpassnummer an.
+            </div>
           )}
         </div>
 
-        <div className="field"><label>Name</label><input className="input" value={name} onChange={e => setName(e.target.value)} /></div>
+        {!member.passNumber && <div className="banner orange">Feuerwehrpassnummer fehlt – bitte eintragen, sonst ist keine Registrierung möglich.</div>}
+        <LoginFields firstName={firstName} lastName={lastName} passNumber={passNumber}
+          setFirstName={setFirstName} setLastName={setLastName} setPassNumber={setPassNumber} />
         <div className="field">
           <label>Funktion</label>
           <select className="input" value={rank} onChange={e => setRank(e.target.value)}>{ranks.map(r => <option key={r}>{r}</option>)}</select>

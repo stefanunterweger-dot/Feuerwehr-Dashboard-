@@ -31,85 +31,127 @@ const step = (name, fn) => fn().then(() => console.log('✔', name));
 
 const admin = device();
 const anon = device();
-let adminId, maxId, annaId, code;
+let adminId, maxId, annaId;
+const MAX = { firstName: 'Max', lastName: 'Muster', passNumber: '100234' };
+const ANNA = { firstName: 'Anna-Lena', lastName: 'Größer', passNumber: 'K-55 12' };
 
 await step('Status meldet Ersteinrichtung', async () => {
   assert.equal((await anon('GET', '/status')).data.setupRequired, true);
 });
 
-await step('Setup: falscher Code abgelehnt, richtiger Code legt Admin an und registriert das Gerät', async () => {
-  assert.equal((await anon('POST', '/setup', { code: 'falsch', name: 'Test Admin' })).status, 403);
-  const r = await admin('POST', '/setup', { code: SETUP_CODE.toLowerCase(), name: 'Test Admin', rank: 'Kommandant', deviceLabel: 'Test-iPhone' });
+await step('Setup: falscher Code abgelehnt, richtiger Code legt Admin mit Passnummer an und registriert das Gerät', async () => {
+  assert.equal((await anon('POST', '/setup', { code: 'falsch', firstName: 'Test', lastName: 'Admin', passNumber: '999001' })).status, 403);
+  assert.equal((await device()('POST', '/setup', { code: SETUP_CODE, firstName: 'Test', lastName: 'Admin' })).status, 400, 'ohne Passnummer');
+  const r = await admin('POST', '/setup', {
+    code: SETUP_CODE.toLowerCase(), firstName: 'Test', lastName: 'Admin', passNumber: '999001', rank: 'Kommandant', deviceLabel: 'Test-iPhone',
+  });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.role, 'admin');
+  assert.equal(r.data.name, 'Test Admin');
   assert.match(r.setCookie, /HttpOnly/i);
   assert.match(r.setCookie, /SameSite=Strict/i);
   adminId = r.data.id;
-  assert.equal((await device()('POST', '/setup', { code: SETUP_CODE, name: 'Zweiter' })).status, 409);
+  assert.equal((await device()('POST', '/setup', { code: SETUP_CODE, firstName: 'Zweiter', lastName: 'X', passNumber: '999002' })).status, 409);
 });
 
 await step('Ohne registriertes Gerät kein Zugriff', async () => {
-  for (const p of ['/me', '/quiz/categories', '/events', '/settings', '/members', '/admin/registration']) {
+  for (const p of ['/me', '/quiz/categories', '/events', '/settings', '/members']) {
     assert.equal((await anon('GET', p)).status, 401, p);
   }
 });
 
-await step('Startdaten vorhanden (Quiz, Live-URL)', async () => {
+await step('Startdaten vorhanden (Quiz, Einsatz-Info-Code)', async () => {
   assert.equal((await admin('GET', '/quiz/categories')).data.length, 12);
-  assert.ok((await admin('GET', '/settings')).data.liveUrl.startsWith('https://feuerwehr.einsatz.or.at'));
+  const s = (await admin('GET', '/settings')).data;
+  assert.ok(s.liveUrl.startsWith('https://feuerwehr.einsatz.or.at/l/'));
+  assert.equal(s.liveCode, '7pb7Gr717m');
 });
 
-await step('Admin legt Mitglieder an (ohne PIN), doppelte Namen abgelehnt', async () => {
-  maxId = (await admin('POST', '/members', { name: 'Max Muster', rank: 'Maschinist' })).data.id;
-  annaId = (await admin('POST', '/members', { name: 'Anna Berger', rank: 'Atemschutzträger' })).data.id;
-  assert.equal((await admin('POST', '/members', { name: 'max muster' })).status, 409);
-  assert.equal((await admin('PATCH', '/members/' + annaId, { name: 'MAX MUSTER' })).status, 409);
+await step('Admin legt Mitglieder mit Vorname, Nachname, Passnummer an; Passnummer eindeutig', async () => {
+  assert.equal((await admin('POST', '/members', { firstName: 'Ohne', lastName: 'Pass' })).status, 400);
+  assert.equal((await admin('POST', '/members', { firstName: 'Kurz', lastName: 'Pass', passNumber: '1' })).status, 400);
+  maxId = (await admin('POST', '/members', { ...MAX, rank: 'Maschinist' })).data.id;
+  annaId = (await admin('POST', '/members', { ...ANNA, rank: 'Atemschutzträger' })).data.id;
+  const dup = await admin('POST', '/members', { firstName: 'Andere', lastName: 'Person', passNumber: '100-234' });
+  assert.equal(dup.status, 409);
+  assert.match(dup.data.error, /Max Muster/);
+  assert.equal((await admin('PATCH', '/members/' + annaId, { passNumber: '100234' })).status, 409);
+  const anna = (await admin('GET', '/members')).data.find(m => m.id === annaId);
+  assert.equal(anna.name, 'Anna-Lena Größer');
+  assert.equal(anna.passNumber, 'K5512', 'Passnummer wird vereinheitlicht');
 });
 
-await step('QR-Registrierungscode: nur Admins sehen ihn', async () => {
-  code = (await admin('GET', '/admin/registration')).data.code;
-  assert.match(code, /^[A-Z2-9]{10}$/);
+await step('Mitglieder aus Liste anlegen: Fehler und doppelte Passnummern werden übersprungen', async () => {
+  const r = await admin('POST', '/members/import', { rows: [
+    { firstName: 'Lisa', lastName: 'Liste', passNumber: '300001' },
+    { firstName: 'Paul', lastName: 'Liste', passNumber: '300002', rank: 'Gruppenkommandant' },
+    { firstName: 'Doppelt', lastName: 'Liste', passNumber: '300001' },
+    { firstName: 'Schon', lastName: 'Da', passNumber: '100234' },
+    { firstName: '', lastName: 'Leer', passNumber: '300003' },
+  ] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.created, 2);
+  assert.deepEqual(r.data.skipped.map(x => x.line), [3, 4, 5]);
+  const members = (await admin('GET', '/members')).data;
+  assert.equal(members.find(m => m.passNumber === '300002').rank, 'Gruppenkommandant');
+  for (const m of members.filter(m => m.lastName === 'Liste')) assert.equal((await admin('DELETE', '/members/' + m.id)).status, 200);
 });
 
 const max = device();
-await step('Registrierung: falscher Code abgelehnt, mit Code Namen wählen und Gerät registrieren', async () => {
-  assert.equal((await max('POST', '/register/check', { code: 'AAAAAAAAAA' })).status, 403);
-  const list = await max('POST', '/register/check', { code: code.slice(0, 5) + '-' + code.slice(5).toLowerCase() });
-  assert.equal(list.status, 200);
-  assert.deepEqual(list.data.map(m => m.name), ['Anna Berger', 'Max Muster', 'Test Admin']);
-  assert.equal(list.data.find(m => m.id === adminId).registered, true);
-  const r = await max('POST', '/register', { code, memberId: maxId, deviceLabel: 'Android' });
-  assert.equal(r.status, 200);
+await step('Registrierung: falsche Angaben abgelehnt, richtige registrieren das Gerät (Groß-/Kleinschreibung, Umlaute egal)', async () => {
+  assert.equal((await max('POST', '/register', { ...MAX, passNumber: '100235' })).status, 403);
+  assert.equal((await max('POST', '/register', { ...MAX, lastName: 'Mustermann' })).status, 403);
+  assert.equal((await max('POST', '/register', { ...MAX, firstName: 'Anna-Lena' })).status, 403);
+  assert.equal((await max('POST', '/register', { firstName: 'Max', lastName: '', passNumber: '100234' })).status, 400);
+  const r = await max('POST', '/register', { firstName: ' max ', lastName: 'MUSTER', passNumber: '100 234', deviceLabel: 'Android' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.name, 'Max Muster');
+  assert.match(r.setCookie, /HttpOnly/i);
   assert.equal((await max('GET', '/me')).data.id, maxId);
+  const anna = device();
+  assert.equal((await anna('POST', '/register', { firstName: 'anna lena', lastName: 'Groesser', passNumber: 'k5512' })).status, 200);
+  assert.equal((await admin('DELETE', '/members/' + annaId + '/device')).status, 200);
 });
 
-await step('Schutz: Admins nicht per QR-Code übernehmbar, registriertes Gerät kann keinen zweiten Namen übernehmen', async () => {
-  const boss = (await admin('POST', '/members', { name: 'Neuer Admin', role: 'admin' })).data.id;
-  const members = (await admin('GET', '/members')).data;
-  assert.equal(members.find(m => m.id === boss).role, 'member', 'neue Mitglieder sind immer Mitglied');
-  assert.equal((await admin('PATCH', '/members/' + boss, { role: 'admin' })).status, 200);
-  const thief = device();
-  const list = (await thief('POST', '/register/check', { code })).data;
-  assert.equal(list.find(m => m.id === boss).admin, true);
-  assert.equal((await thief('POST', '/register', { code, memberId: boss })).status, 403);
-  assert.equal((await max('POST', '/register', { code, memberId: annaId })).status, 409, 'Max-Gerät darf nicht zusätzlich Anna werden');
-  assert.equal((await admin('DELETE', '/members/' + boss)).status, 200);
-});
-
-await step('Ein Gerät pro Kamerad: zweites Gerät für denselben Namen abgelehnt', async () => {
+await step('Ein Gerät pro Kamerad; ein registriertes Gerät kann keine zweite Person übernehmen', async () => {
   const other = device();
-  const r = await other('POST', '/register', { code, memberId: maxId });
+  const r = await other('POST', '/register', MAX);
   assert.equal(r.status, 409);
   assert.equal((await other('GET', '/me')).status, 401);
+  assert.equal((await max('POST', '/register', ANNA)).status, 409, 'Max-Gerät darf nicht zusätzlich Anna werden');
+  assert.equal((await max('POST', '/register', MAX)).status, 200, 'nochmal dieselbe Person ist ok');
+});
+
+await step('Neue Mitglieder sind nie Admin; Admins können sich mit ihren Daten registrieren', async () => {
+  const bossId = (await admin('POST', '/members', { firstName: 'Neuer', lastName: 'Admin', passNumber: '777777', role: 'admin' })).data.id;
+  assert.equal((await admin('GET', '/members')).data.find(m => m.id === bossId).role, 'member');
+  assert.equal((await admin('PATCH', '/members/' + bossId, { role: 'admin' })).status, 200);
+  const boss = device();
+  const r = await boss('POST', '/register', { firstName: 'Neuer', lastName: 'Admin', passNumber: '777777' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.role, 'admin');
+  assert.equal((await admin('DELETE', '/members/' + bossId)).status, 200);
+  assert.equal((await boss('GET', '/me')).status, 401);
+});
+
+await step('Registrierung: Passnummer nicht durchprobierbar (10 Versuche pro Name und Stunde)', async () => {
+  const BRUNO = { firstName: 'Bruno', lastName: 'Probe', passNumber: '424242' };
+  const brunoId = (await admin('POST', '/members', BRUNO)).data.id;
+  const brute = device();
+  const tries = await Promise.all(Array.from({ length: 12 }, (_, i) =>
+    brute('POST', '/register', { ...BRUNO, passNumber: `00000${i}` })));
+  assert.ok(tries.some(t => t.status === 429), 'erwartet 429');
+  assert.equal((await brute('POST', '/register', { ...BRUNO, firstName: 'BRUNO' })).status, 429, 'auch richtige Daten helfen während der Sperre nicht');
+  assert.equal((await device()('POST', '/register', { firstName: 'Test', lastName: 'Admin', passNumber: '1' })).status, 403, 'andere Namen nicht gesperrt');
+  assert.equal((await admin('DELETE', '/members/' + brunoId)).status, 200);
 });
 
 await step('Mitglied: nur freigegebene Kategorien, kein Admin-Bereich', async () => {
   assert.equal((await admin('PATCH', '/members/' + maxId, { quizAccess: ['Funk'] })).status, 200);
   assert.deepEqual((await max('GET', '/quiz/categories')).data.map(c => c.name), ['Funk']);
   assert.equal((await max('GET', '/quiz/questions?category=ABC')).status, 403);
-  for (const [m, p, b] of [['GET', '/members'], ['GET', '/admin/registration'], ['POST', '/admin/registration/rotate', {}],
-    ['DELETE', '/members/' + annaId + '/device'], ['PUT', '/settings', { liveUrl: 'https://feuerwehr.einsatz.or.at/x' }],
+  for (const [m, p, b] of [['GET', '/members'], ['POST', '/members/import', { rows: [MAX] }],
+    ['DELETE', '/members/' + annaId + '/device'], ['PUT', '/settings', { liveCode: 'abcdef' }],
     ['POST', '/events', { title: 'x', startsAt: Date.now() }]]) {
     assert.equal((await max(m, p, b)).status, 403, `${m} ${p}`);
   }
@@ -149,10 +191,18 @@ await step('Termine: Serie (nur Admin) und Jahresansicht', async () => {
   assert.equal(prev.filter(e => e.title === 'Monatsübung').length, 0);
 });
 
-await step('Einstellungen: Live-Link nur von feuerwehr.einsatz.or.at', async () => {
-  assert.equal((await admin('PUT', '/settings', { liveUrl: 'https://evil.example/x' })).status, 400);
+await step('Feuerwehr Einsatz Info: Admin trägt Login-Code ein – gilt für alle', async () => {
+  assert.equal((await admin('PUT', '/settings', { liveUrl: 'https://evil.example/l/abc' })).status, 400);
   assert.equal((await admin('PUT', '/settings', { liveUrl: 'javascript:alert(1)' })).status, 400);
-  assert.equal((await admin('PUT', '/settings', { liveUrl: 'https://feuerwehr.einsatz.or.at/l/abc' })).status, 200);
+  assert.equal((await admin('PUT', '/settings', { liveCode: 'ab"c<d' })).status, 400);
+  const r = await admin('PUT', '/settings', { liveCode: ' Xy12AbC9 ' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.liveCode, 'Xy12AbC9');
+  const s = (await max('GET', '/settings')).data;
+  assert.equal(s.liveCode, 'Xy12AbC9');
+  assert.ok(s.liveUrl.startsWith('https://feuerwehr.einsatz.or.at/l/Xy12AbC9?c='), 'Link mit Kartenansicht');
+  const link = await admin('PUT', '/settings', { liveCode: 'https://feuerwehr.einsatz.or.at/l/Q7w8e9r0?c=x' });
+  assert.equal(link.data.liveCode, 'Q7w8e9r0', 'ganzer Link geht auch');
 });
 
 await step('Admin sieht Geräte und entfernt eines – das Gerät ist sofort abgemeldet, neue Registrierung möglich', async () => {
@@ -162,25 +212,16 @@ await step('Admin sieht Geräte und entfernt eines – das Gerät ist sofort abg
   assert.equal((await admin('DELETE', '/members/' + maxId + '/device')).status, 200);
   assert.equal((await max('GET', '/me')).status, 401);
   const newPhone = device();
-  assert.equal((await newPhone('POST', '/register', { code, memberId: maxId })).status, 200);
-});
-
-await step('Neuer QR-Code macht den alten ungültig, registrierte Geräte bleiben angemeldet', async () => {
-  const fresh = (await admin('POST', '/admin/registration/rotate', {})).data.code;
-  assert.notEqual(fresh, code);
-  const anna = device();
-  assert.equal((await anna('POST', '/register', { code, memberId: annaId })).status, 403);
-  assert.equal((await anna('POST', '/register', { code: fresh, memberId: annaId })).status, 200);
-  assert.equal((await admin('GET', '/me')).status, 200);
-  code = fresh;
+  assert.equal((await newPhone('POST', '/register', MAX)).status, 200);
 });
 
 await step('Deaktivieren meldet das Gerät ab; Admin kann sich nicht selbst aussperren', async () => {
   const anna = device();
   await admin('DELETE', '/members/' + annaId + '/device');
-  assert.equal((await anna('POST', '/register', { code, memberId: annaId })).status, 200);
+  assert.equal((await anna('POST', '/register', { ...ANNA, lastName: 'Grösser' })).status, 200);
   assert.equal((await admin('PATCH', '/members/' + annaId, { active: false })).status, 200);
   assert.equal((await anna('GET', '/me')).status, 401);
+  assert.equal((await device()('POST', '/register', ANNA)).status, 403, 'deaktivierte Mitglieder können sich nicht registrieren');
   assert.equal((await admin('PATCH', '/members/' + adminId, { role: 'member' })).status, 400);
   assert.equal((await admin('PATCH', '/members/' + adminId, { active: false })).status, 400);
   assert.equal((await admin('DELETE', '/members/' + adminId)).status, 400);
@@ -190,7 +231,7 @@ await step('Deaktivieren meldet das Gerät ab; Admin kann sich nicht selbst auss
 await step('Abmelden entfernt das eigene Gerät', async () => {
   const tmp = device();
   await admin('PATCH', '/members/' + annaId, { active: true });
-  assert.equal((await tmp('POST', '/register', { code, memberId: annaId })).status, 200);
+  assert.equal((await tmp('POST', '/register', { ...ANNA, lastName: 'Größer' })).status, 200);
   assert.equal((await tmp('POST', '/logout', {})).status, 200);
   assert.equal((await tmp('GET', '/me')).status, 401);
   assert.equal((await admin('GET', '/members')).data.find(m => m.id === annaId).device, null);

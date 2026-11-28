@@ -1,8 +1,13 @@
 import quizSeed from '../data/quiz.json';
 
-/** Standard-Link zur LFV-Einsatzkarte (aus der alten App übernommen) */
-export const DEFAULT_LIVE_URL =
-  'https://feuerwehr.einsatz.or.at/l/7pb7Gr717m?c={map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}';
+/** Kartenansicht für Feuerwehr Einsatz Info (Ebenen, Zoom …) – aus dem Link der alten App übernommen */
+export const DEFAULT_LIVE_VIEW =
+  '{map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}';
+export const LIVE_BASE = 'https://feuerwehr.einsatz.or.at/l/';
+/** Link zur Einsatzkarte aus einem Login-Code */
+export const liveUrlFromCode = (code: string) => `${LIVE_BASE}${code}?c=${DEFAULT_LIVE_VIEW}`;
+/** Standard: Login-Code aus der alten App */
+export const DEFAULT_LIVE_URL = liveUrlFromCode('7pb7Gr717m');
 
 // Die Datenbank legt sich beim ersten Aufruf selbst an – keine manuellen Schritte in Cloudflare nötig.
 // Änderungen am Schema: neuen Eintrag an MIGRATIONS anhängen, bestehende Einträge nie ändern.
@@ -89,6 +94,16 @@ const MIGRATIONS: string[][] = [
       window_start INTEGER NOT NULL
     )`,
     `DROP TABLE IF EXISTS sessions`,
+  ],
+  // 5: Anmeldedaten je Mitglied: Vorname, Nachname, Feuerwehrpassnummer (eindeutig)
+  [
+    `CREATE TABLE IF NOT EXISTS member_login (
+      member_id TEXT PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+      first_name TEXT NOT NULL,
+      last_name TEXT NOT NULL,
+      pass_number TEXT NOT NULL UNIQUE
+    )`,
+    `DELETE FROM settings WHERE key = 'registrationCode'`,
   ],
 ];
 

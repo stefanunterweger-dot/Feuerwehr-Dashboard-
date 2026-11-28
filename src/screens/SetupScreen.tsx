@@ -8,17 +8,21 @@ import { useAuth } from '../auth';
 export function SetupScreen() {
   const { signedIn } = useAuth();
   const [code, setCode] = useState('');
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [passNumber, setPassNumber] = useState('');
   const [rank, setRank] = useState<string>(RANKS[0]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
-    if (!name.trim()) return setError('Bitte deinen Namen eingeben.');
+    if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) {
+      return setError('Bitte Vorname, Nachname und Feuerwehrpassnummer eingeben.');
+    }
     setBusy(true);
     setError('');
     try {
-      signedIn(await api.post<Me>('/setup', { code, name, rank, deviceLabel: deviceLabel() }));
+      signedIn(await api.post<Me>('/setup', { code, firstName, lastName, passNumber, rank, deviceLabel: deviceLabel() }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -41,8 +45,17 @@ export function SetupScreen() {
           <input id="s-code" className="input" value={code} onChange={e => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
         </div>
         <div className="field">
-          <label htmlFor="s-name">Dein Name</label>
-          <input id="s-name" className="input" value={name} onChange={e => setName(e.target.value)} placeholder="Vorname Nachname" required />
+          <label htmlFor="s-first">Vorname</label>
+          <input id="s-first" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="s-last">Nachname</label>
+          <input id="s-last" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoComplete="family-name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="s-pass">Feuerwehrpassnummer</label>
+          <input id="s-pass" className="input" value={passNumber} onChange={e => setPassNumber(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
+          <div className="small muted">Damit kannst du dich später auch auf einem neuen Handy registrieren.</div>
         </div>
         <div className="field">
           <label htmlFor="s-rank">Funktion</label>

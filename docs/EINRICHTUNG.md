@@ -75,20 +75,27 @@ Danach unter **Deployments** beim obersten Eintrag **⋯ → Retry deployment**,
    (Adresse: https://ff-sirnitz.pages.dev bzw. die aus Schritt 3)
 2. Es erscheint **„Einrichtung“**:
    - Einrichtungscode: `SETUP_CODE` aus KeePass
-   - Name und Funktion → **Einrichtung abschließen**
-3. Du bist jetzt Administrator und dein Handy ist registriert – eine PIN gibt es nicht.
+   - Vorname, Nachname, **deine Feuerwehrpassnummer** und Funktion → **Einrichtung abschließen**
+3. Du bist jetzt Administrator und dein Handy ist registriert – ein Passwort gibt es nicht.
    Über das **Schild-Symbol oben rechts** kommst du in den Admin-Bereich.
 
 Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 
-## Schritt 6: Kameraden anlegen und QR-Code aufhängen
+## Schritt 6: Kameraden anlegen, Einsatz-Info-Code eintragen, Aushang aufhängen
 
-1. Admin-Bereich → **Mitglieder → Neu**: alle Kameraden mit Namen und Funktion anlegen.
-   Weitere Admins (mindestens zwei sind sinnvoll): **erst** registrieren lassen, **dann** Mitglied antippen →
-   Rolle **Administrator**. Admin-Rechte gibt es aus Sicherheitsgründen nicht direkt per QR-Code.
-2. Admin-Bereich → **QR-Code Feuerwehrhaus → Drucken** und den Ausdruck im Feuerwehrhaus aufhängen.
-3. Jeder Kamerad: App installieren (Schritt 7), in der App **QR-Code scannen** (oder den Code darunter abtippen),
-   **Namen wählen** – fertig. Pro Kamerad ist ein Gerät möglich.
+1. Admin-Bereich → **Mitglieder**: alle Kameraden mit **Vorname, Nachname und Feuerwehrpassnummer** anlegen –
+   einzeln mit **Neu** oder alle auf einmal mit **Liste**: pro Zeile `Vorname; Nachname; Passnummer; Funktion`
+   (die Funktion darf fehlen; Spalten aus Excel kopieren und einfügen geht auch).
+   Weitere Admins (mindestens zwei sind sinnvoll): Mitglied antippen → Rolle **Administrator**.
+2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Login-Code** eintragen (oder den ganzen Link
+   `https://feuerwehr.einsatz.or.at/l/…` einfügen) → **Speichern**. Der Code gilt für alle – im Live-Tab muss
+   niemand etwas eingeben.
+3. Admin-Bereich → **Aushang Feuerwehrhaus → Aushang drucken** und im Feuerwehrhaus aufhängen.
+   Der QR-Code öffnet nur die App; anmelden kann sich nur, wer in der Mitgliederliste steht.
+4. Jeder Kamerad: App installieren (Schritt 7), öffnen und **Vorname, Nachname, Feuerwehrpassnummer** eingeben –
+   fertig. Das Handy bleibt angemeldet, nichts muss bei jedem Öffnen neu eingegeben werden.
+   Pro Kamerad ist **ein** Gerät möglich. Groß-/Kleinschreibung, Umlaute (ä = ae) und Leerzeichen in der
+   Passnummer sind egal.
 
 Termine pflegst du direkt im Tab **Termine** (nur Admins): **Neu** → für wiederkehrende Termine bei
 „Wiederholen“ z. B. „monatlich am 1. Freitag“ wählen – damit ist der ganze Jahresplan in einem Schritt angelegt.
@@ -129,16 +136,20 @@ registrierte Kameraden.
   Andere Branches bekommen zwar eine eigene Vorschau-Adresse, dort fehlen aber Datenbank und Geheimnisse
   (diese sind in Schritt 4 nur für „Production“ hinterlegt) – die Vorschau zeigt daher nur eine Fehlermeldung.
 - **Neues oder verlorenes Handy:** Admin-Bereich → Mitglied antippen → **Gerät entfernen**. Danach registriert
-  sich der Kamerad mit dem neuen Handy per QR-Code. Das alte Gerät ist sofort abgemeldet.
-- **QR-Code-Foto im Umlauf:** Admin-Bereich → **Neuen QR-Code erzeugen** und neu aushängen. Der alte Code ist
-  sofort ungültig, bereits registrierte Geräte bleiben angemeldet.
+  sich der Kamerad am neuen Handy wieder mit Vorname, Nachname und Feuerwehrpassnummer. Das alte Gerät ist
+  sofort abgemeldet.
+- **Anmeldung klappt nicht:** Admin-Bereich → Mitglied antippen und Vorname, Nachname, Passnummer mit dem
+  Feuerwehrpass vergleichen. Die Meldung „bereits ein anderes Gerät registriert“ heißt: altes Gerät entfernen.
+- **Feuerwehrpassnummer weitergegeben?** Solange das eigene Handy registriert ist, kann sich niemand anderer mit
+  den Daten anmelden. Bei Verdacht: Gerät entfernen, Passnummer im Admin-Bereich korrigieren, neu registrieren.
 - **Notfall-Zugang:** Haben alle Admins ihr Handy verloren, in der App auf **„Notfall-Zugang für Admins“** tippen
   und den `SETUP_CODE` aus KeePass eingeben – damit wird dieses Gerät als Admin registriert.
-- **Schutz gegen Durchprobieren:** Einrichtungs-/Notfallcode: 10 Versuche pro Stunde je Internet-Anschluss und
-  30 pro Stunde insgesamt. Der eigentliche Schutz ist ein langer Zufallscode – deshalb den `SETUP_CODE` mit dem
+- **Schutz gegen Durchprobieren:** Registrierung: 10 Versuche pro Stunde je Name und 100 je Internet-Anschluss
+  (die ganze Mannschaft im Feuerwehrhaus-WLAN kommt damit locker durch). Einrichtungs-/Notfallcode: 10 Versuche
+  pro Stunde je Internet-Anschluss und 30 pro Stunde insgesamt. Der eigentliche Schutz ist ein langer Zufallscode – deshalb den `SETUP_CODE` mit dem
   KeePass-Generator erzeugen (mindestens 8, besser 12 Buchstaben/Ziffern).
 - **APP_SECRET geändert?** Dann werden alle Geräte automatisch abgemeldet. Admins melden sich danach über den
-  Notfall-Zugang an, alle anderen scannen den QR-Code neu.
+  Notfall-Zugang an, alle anderen registrieren sich wie beim ersten Mal neu.
 - **Datensicherung:** Cloudflare D1 speichert automatisch frühere Stände (im Gratis-Tarif 7 Tage). Zurückholen lässt
   sich ein Stand nur über die Kommandozeile von Cloudflare – im Notfall mich fragen, nicht selbst im Dashboard löschen.
 - **Kosten:** Der Gratis-Tarif wird bei einer Feuerwehr nicht annähernd ausgeschöpft. Sollte doch eine Grenze

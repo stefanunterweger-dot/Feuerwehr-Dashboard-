@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Me } from '../shared/types';
 import { api, ApiError, clearCache, isServerTrouble, readCache, writeCache } from './lib/api';
 
-// Anmeldung: Jedes Handy wird einmal per QR-Code registriert und bleibt danach angemeldet.
+// Anmeldung: Jedes Handy wird einmal mit Vorname, Nachname und Feuerwehrpassnummer registriert und bleibt danach angemeldet.
 // phase: loading → setup (Ersteinrichtung) | register (Gerät nicht registriert) | ready
 
 type Phase = 'loading' | 'setup' | 'register' | 'ready';
@@ -13,7 +13,7 @@ interface AuthState {
   /** App läuft mit gespeicherten Daten, weil der Server gerade nicht erreichbar ist */
   offline: boolean;
   startError: string | null;
-  /** Registrierung (QR-Code), Notfall-Zugang oder Ersteinrichtung abgeschlossen */
+  /** Registrierung, Notfall-Zugang oder Ersteinrichtung abgeschlossen */
   signedIn: (me: Me) => void;
   /** Dieses Gerät abmelden (danach neue Registrierung nötig) */
   logout: () => Promise<void>;

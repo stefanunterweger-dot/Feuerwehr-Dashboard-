@@ -3,9 +3,10 @@
 ## Bereits umgesetzt (Version 2.0)
 
 ### Technik
-- **Anmeldung per QR-Code statt PIN:** Handy einmal registrieren (QR-Code im Feuerwehrhaus, Namen wählen), danach
-  dauerhaft angemeldet. Ein Gerät pro Kamerad, Admins sehen und entfernen Geräte, QR-Code jederzeit erneuerbar,
-  Notfall-Zugang mit dem Einrichtungscode.
+- **Anmeldung mit Feuerwehrpassnummer statt PIN:** Handy einmal mit Vorname, Nachname und Feuerwehrpassnummer
+  registrieren, danach dauerhaft angemeldet. Ein Gerät pro Kamerad, Admins pflegen die Daten (auch als Liste aus
+  Excel), sehen und entfernen Geräte. Aushang mit QR-Code zur App, Notfall-Zugang mit dem Einrichtungscode.
+- **Feuerwehr Einsatz Info mit Login-Code:** Admin trägt den Code einmal ein – gilt für alle im Live-Tab.
 - **Keine Geheimnisse mehr im Einladungslink** der alten App (dort stand die Datenbank-Konfiguration drin).
 - **Rollen:** beliebig viele Admins statt eines fest eingetragenen Namens, eigener Abschnitt „Administratoren“.
 - **Offline-fähig:** Nach dem ersten Öffnen ist die ganze App samt Gefahrgut im Gerät gespeichert; Termine und Quiz

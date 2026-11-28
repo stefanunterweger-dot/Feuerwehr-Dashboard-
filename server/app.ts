@@ -3,28 +3,32 @@ import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from './env';
-import { ensureSchema } from './schema';
-import { hmacHex, randomCode, randomHex, safeEqual } from './crypto';
+import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
+import { hmacHex, randomHex, safeEqual } from './crypto';
 import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
   EVENT_CATEGORIES,
   RANKS,
+  foldName,
   normalizeCode,
+  normalizePass,
   type EventItem,
   type Me,
   type Member,
   type QuizCategory,
   type QuizQuestion,
   type QuizStatsMember,
+  type ImportResult,
+  type ImportRow,
   type RegisterMember,
   type Role,
 } from '../shared/types';
 
 // ---------------------------------------------------------------- Anmeldung per Gerät
 //
-// Ein Kamerad registriert sein Handy einmal: QR-Code im Feuerwehrhaus scannen (enthält einen geheimen
-// Registrierungscode), Namen wählen – fertig. Das Gerät bekommt einen zufälligen Schlüssel als
-// HttpOnly-Cookie; in der Datenbank liegt nur dessen HMAC. Pro Mitglied ist höchstens ein Gerät erlaubt.
+// Ein Kamerad registriert sein Handy einmal mit Vorname, Nachname und Feuerwehrpassnummer – diese Daten
+// pflegen die Admins. Stimmen alle drei, bekommt das Gerät einen zufälligen Schlüssel als HttpOnly-Cookie
+// (in der Datenbank liegt nur dessen HMAC) und bleibt angemeldet. Pro Mitglied höchstens ein Gerät.
 // Admins sehen alle Geräte und können sie entfernen. Notfall-Zugang: mit dem SETUP_CODE kann man sich
 // jederzeit als Admin registrieren (falls alle Admins ihr Handy verloren haben).
 
@@ -33,6 +37,8 @@ const DEVICE_MAX_AGE = 400 * 86_400; // Sekunden – Höchstwert, den Browser f�
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const LIVE_HOST = 'feuerwehr.einsatz.or.at';
+const PASS_RULE = /^[A-Z0-9]{3,20}$/;
+const LOGIN_FAILED = 'Angaben stimmen nicht. Bitte Vorname, Nachname und Feuerwehrpassnummer genau so eingeben, wie sie im Feuerwehrpass stehen – oder einen Admin fragen.';
 
 type C = Context<AppEnv>;
 
@@ -112,15 +118,9 @@ async function throttled(c: C, purpose: string, limit: number, windowMs: number,
        window_start = CASE WHEN window_start <= ? THEN excluded.window_start ELSE window_start END
      RETURNING count`,
   ).bind(`${purpose}:${ip}`, now, now - windowMs, now - windowMs).first<{ count: number }>();
+  // gelegentlich alte Einträge aufräumen, damit die Tabelle nicht wächst
+  if (Math.random() < 0.02) await c.env.DB.prepare(`DELETE FROM throttle WHERE window_start < ?`).bind(now - DAY).run();
   return (row?.count ?? 0) > limit;
-}
-
-async function registrationCode(c: C): Promise<string> {
-  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'registrationCode'`).first<{ value: string }>();
-  if (row) return row.value;
-  await c.env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES ('registrationCode', ?)`).bind(randomCode()).run();
-  const again = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'registrationCode'`).first<{ value: string }>();
-  return again!.value;
 }
 
 /** SETUP_CODE prüfen. Groß-/Kleinschreibung und Bindestriche egal; es zählen nur Buchstaben A–Z und Ziffern. */
@@ -224,61 +224,59 @@ app.get('/status', async c => {
 
 /** Ersteinrichtung: legt den ersten Admin an und registriert dieses Gerät – nur ohne Mitglieder möglich */
 app.post('/setup', async c => {
-  const b = await body<{ code: string; name: string; rank: string; deviceLabel: string }>(c);
+  const b = await body<{ code: string; firstName: string; lastName: string; passNumber: string; rank: string; deviceLabel: string }>(c);
   // erst prüfen, ob die Einrichtung schon erledigt ist – dann wird der Code gar nicht mehr geprüft
   const existing = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members`).first<{ n: number }>();
   if (existing?.n) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
   if (await setupThrottled(c)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
   if (normalizeCode(c.env.SETUP_CODE ?? '').length < 8) return fail(c, 503, SETUP_CODE_HINT);
   if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
-  const name = str(b.name, 80);
-  if (!name) return fail(c, 400, 'Name fehlt');
+  const login = readLogin(b);
+  if (typeof login === 'string') return fail(c, 400, login);
 
   const id = randomHex(8);
   // nur einfügen, wenn es noch kein Mitglied gibt (atomar, auch bei gleichzeitigen Anfragen)
   const res = await c.env.DB.prepare(
     `INSERT INTO members (id, name, rank, role, pin_hash, ai_access, created_at)
      SELECT ?, ?, ?, 'admin', '', 1, ? WHERE NOT EXISTS (SELECT 1 FROM members)`,
-  ).bind(id, name, str(b.rank, 60) || RANKS[0], Date.now()).run();
+  ).bind(id, `${login.firstName} ${login.lastName}`, str(b.rank, 60) || RANKS[0], Date.now()).run();
   if (!res.meta.changes) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
+    .bind(id, login.firstName, login.lastName, login.passNumber).run();
   await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
   const row = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
   return c.json(toMe(row!));
 });
 
-/** Prüft den Registrierungscode aus dem QR-Code und liefert die Namen zur Auswahl */
-app.post('/register/check', async c => {
-  const b = await body<{ code: string }>(c);
-  if (await throttled(c, 'register', 200, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
-  if (!safeEqual(normalizeCode(str(b.code, 40)), await registrationCode(c))) {
-    return fail(c, 403, 'Code ungültig – bitte den aktuellen QR-Code im Feuerwehrhaus scannen');
-  }
-  const { results } = await c.env.DB.prepare(
-    `SELECT m.id, m.name, m.role, EXISTS (SELECT 1 FROM devices d WHERE d.member_id = m.id) AS registered
-     FROM members m WHERE m.active = 1 ORDER BY m.name`,
-  ).all<{ id: string; name: string; role: Role; registered: number }>();
-  return c.json(results.map((r): RegisterMember => ({ id: r.id, name: r.name, registered: !!r.registered, admin: r.role === 'admin' })));
-});
-
-/** Registriert dieses Gerät für ein Mitglied (nur wenn für den Namen noch kein Gerät existiert) */
+/**
+ * Registrierung: Vorname + Nachname + Feuerwehrpassnummer müssen zu einem Mitglied passen.
+ * Limits (gezählt vor der Prüfung): 100 Versuche/Stunde je Anschluss (ganze Mannschaft im Feuerwehrhaus-WLAN)
+ * und 10 Versuche/Stunde je Name – so lässt sich eine Passnummer nicht durchprobieren.
+ */
 app.post('/register', async c => {
-  const b = await body<{ code: string; memberId: string; deviceLabel: string }>(c);
-  if (await throttled(c, 'register', 200, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
-  if (!safeEqual(normalizeCode(str(b.code, 40)), await registrationCode(c))) {
-    return fail(c, 403, 'Code ungültig – bitte den aktuellen QR-Code im Feuerwehrhaus scannen');
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; deviceLabel: string }>(c);
+  const first = foldName(str(b.firstName, 80));
+  const last = foldName(str(b.lastName, 80));
+  const pass = normalizePass(str(b.passNumber, 40));
+  if (!first || !last || !pass) return fail(c, 400, 'Bitte Vorname, Nachname und Feuerwehrpassnummer eingeben.');
+  if (await throttled(c, 'register', 100, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (await throttled(c, `register-name:${first} ${last}`, 10, HOUR, true)) {
+    return fail(c, 429, 'Zu viele Versuche für diesen Namen. Bitte in einer Stunde erneut probieren oder einen Admin fragen.');
   }
-  const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ? AND active = 1`).bind(str(b.memberId, 40)).first<MemberRow>();
-  if (!m) return fail(c, 404, 'Name nicht gefunden');
-  // Admin-Rechte gibt es nicht per QR-Code (sonst könnte jemand einen neu angelegten Admin "übernehmen")
-  if (m.role === 'admin') {
-    return fail(c, 403, 'Admins können sich nicht per QR-Code registrieren. Ein anderer Admin stellt die Rolle kurz auf „Mitglied“ – nach der Registrierung wieder auf „Administrator“.');
-  }
+  const row = await c.env.DB.prepare(
+    `SELECT m.*, l.first_name, l.last_name, l.pass_number FROM member_login l JOIN members m ON m.id = l.member_id
+     WHERE l.pass_number = ? AND m.active = 1`,
+  ).bind(pass).first<MemberRow & { first_name: string; last_name: string; pass_number: string }>();
+  const ok = !!row && safeEqual(foldName(row.first_name), first) && safeEqual(foldName(row.last_name), last);
+  if (!row || !ok) return fail(c, 403, LOGIN_FAILED);
+
   const already = await currentDevice(c);
-  if (already) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert.`);
-  if (!(await registerDevice(c, m.id, deviceLabel(c, b.deviceLabel), false))) {
-    return fail(c, 409, 'Für diesen Namen ist bereits ein Gerät registriert. Ein Admin kann das alte Gerät entfernen.');
+  if (already && already.member_id !== row.id) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert.`);
+  if (already) return c.json(toMe(row)); // schon für diese Person registriert
+  if (!(await registerDevice(c, row.id, deviceLabel(c, b.deviceLabel), false))) {
+    return fail(c, 409, 'Für dich ist bereits ein anderes Gerät registriert. Ein Admin kann das alte Gerät entfernen.');
   }
-  return c.json(toMe(m));
+  return c.json(toMe(row));
 });
 
 /** Notfall-Zugang: mit dem SETUP_CODE dieses Gerät als Admin registrieren (ersetzt ein altes Gerät) */
@@ -288,7 +286,7 @@ app.post('/emergency/check', async c => {
   if (normalizeCode(c.env.SETUP_CODE ?? '').length < 8) return fail(c, 503, SETUP_CODE_HINT);
   if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
   const { results } = await c.env.DB.prepare(`SELECT id, name FROM members WHERE active = 1 ORDER BY name`).all<{ id: string; name: string }>();
-  return c.json(results.map((r): RegisterMember => ({ ...r, registered: false })));
+  return c.json(results satisfies RegisterMember[]);
 });
 
 app.post('/emergency', async c => {
@@ -339,24 +337,34 @@ app.get('/einsatz', async c => {
   }
 });
 
+const liveCodeOf = (url: string) => (url.match(/\/l\/([A-Za-z0-9]+)/) ?? [])[1] ?? '';
+
 app.get('/settings', async c => {
   const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'liveUrl'`).first<{ value: string }>();
-  return c.json({ liveUrl: row?.value ?? '' });
+  const liveUrl = row?.value ?? '';
+  return c.json({ liveUrl, liveCode: liveCodeOf(liveUrl) });
 });
 
+/**
+ * Feuerwehr Einsatz Info: Admin trägt den Login-Code ein (oder den ganzen Link) – gilt für alle.
+ * Aus einem Code wird der Link mit der gewohnten Kartenansicht gebaut.
+ */
 app.put('/settings', requireAdmin, async c => {
-  const b = await body<{ liveUrl: string }>(c);
-  const url = str(b.liveUrl, 2000);
-  let host = '';
-  try {
-    const u = new URL(url);
-    host = u.protocol === 'https:' ? u.hostname : '';
-  } catch {
-    /* ungültig */
+  const b = await body<{ liveUrl: string; liveCode: string }>(c);
+  const input = str(b.liveCode ?? b.liveUrl, 2000);
+  let url = '';
+  if (/^[A-Za-z0-9]{4,40}$/.test(input)) url = liveUrlFromCode(input);
+  else {
+    try {
+      const u = new URL(input);
+      if (u.protocol === 'https:' && u.hostname === LIVE_HOST && liveCodeOf(u.pathname)) url = input;
+    } catch {
+      /* ungültig */
+    }
   }
-  if (host !== LIVE_HOST) return fail(c, 400, `Bitte einen Link von https://${LIVE_HOST} eingeben`);
+  if (!url) return fail(c, 400, `Bitte den Login-Code (z. B. 7pb7Gr717m) oder einen Link ${LIVE_BASE}… eingeben`);
   await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(url).run();
-  return c.json({ liveUrl: url });
+  return c.json({ liveUrl: url, liveCode: liveCodeOf(url) });
 });
 
 // ---------- Ausbildung
@@ -424,51 +432,123 @@ app.get('/quiz/stats', requireAdmin, async c => {
 app.get('/members', async c => {
   const { results } = await c.env.DB.prepare(
     `SELECT m.*, d.label AS device_label, d.created_at AS device_created, d.last_seen AS device_seen,
+            l.first_name, l.last_name, l.pass_number,
             (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
-     FROM members m LEFT JOIN devices d ON d.member_id = m.id
-     ORDER BY m.active DESC, m.name`,
-  ).all<MemberRow & { device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number }>();
+     FROM members m LEFT JOIN devices d ON d.member_id = m.id LEFT JOIN member_login l ON l.member_id = m.id
+     ORDER BY m.name`,
+  ).all<MemberRow & {
+    device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number;
+    first_name: string | null; last_name: string | null; pass_number: string | null;
+  }>();
   const members: Member[] = results.map(r => ({
     ...toMe(r),
+    firstName: r.first_name ?? r.name.split(' ').slice(0, -1).join(' '),
+    lastName: r.last_name ?? r.name.split(' ').slice(-1).join(''),
+    passNumber: r.pass_number,
     active: !!r.active,
     quizAccess: parseAccess(r.quiz_access),
     createdAt: r.created_at,
     device: r.device_created ? { label: r.device_label ?? '', createdAt: r.device_created, lastSeen: r.device_seen ?? r.device_created } : null,
     quizCount: r.quiz_count,
   }));
+  // nach Nachname, dann Vorname (ä wie ae – wie im Telefonbuch)
+  const key = (m: Member) => `${foldName(m.lastName)}\u0000${foldName(m.firstName)}`;
+  members.sort((a, b) => Number(b.active) - Number(a.active) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
   return c.json(members);
 });
 
-async function nameTaken(c: C, name: string, exceptId = ''): Promise<boolean> {
-  return !!(await c.env.DB.prepare(`SELECT 1 FROM members WHERE lower(name) = lower(?) AND id <> ?`).bind(name, exceptId).first());
+/** Vorname, Nachname, Feuerwehrpassnummer prüfen und vereinheitlichen; Fehlertext oder Werte */
+function readLogin(b: { firstName?: unknown; lastName?: unknown; passNumber?: unknown }) {
+  const firstName = str(b.firstName, 60).replace(/\s+/g, ' ');
+  const lastName = str(b.lastName, 60).replace(/\s+/g, ' ');
+  const passNumber = normalizePass(str(b.passNumber, 40));
+  if (!firstName || !lastName) return 'Vorname und Nachname angeben';
+  if (!PASS_RULE.test(passNumber)) return 'Feuerwehrpassnummer angeben (3–20 Buchstaben/Ziffern)';
+  return { firstName, lastName, passNumber };
+}
+
+/** Ist die Passnummer schon bei einem anderen Mitglied hinterlegt? Liefert dessen Namen */
+async function passTakenBy(c: C, pass: string, exceptId = ''): Promise<string | null> {
+  const row = await c.env.DB.prepare(
+    `SELECT m.name FROM member_login l JOIN members m ON m.id = l.member_id WHERE l.pass_number = ? AND l.member_id <> ?`,
+  ).bind(pass, exceptId).first<{ name: string }>();
+  return row?.name ?? null;
 }
 
 app.post('/members', async c => {
-  const b = await body<{ name: string; rank: string }>(c);
-  const name = str(b.name, 80);
-  if (!name) return fail(c, 400, 'Name fehlt');
-  if (await nameTaken(c, name)) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; rank: string }>(c);
+  const login = readLogin(b);
+  if (typeof login === 'string') return fail(c, 400, login);
+  const taken = await passTakenBy(c, login.passNumber);
+  if (taken) return fail(c, 409, `Diese Feuerwehrpassnummer ist schon bei ${taken} hinterlegt`);
   const id = randomHex(8);
-  // Neue Mitglieder sind immer "Mitglied" – die Admin-Rolle vergibt ein Admin erst nach der Registrierung
-  await c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
-    .bind(id, name, str(b.rank, 60) || 'Feuerwehrmann/-frau', Date.now())
-    .run();
+  // Neue Mitglieder sind immer "Mitglied" – die Admin-Rolle vergibt ein Admin danach
+  await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
+      .bind(id, `${login.firstName} ${login.lastName}`, str(b.rank, 60) || 'Feuerwehrmann/-frau', Date.now()),
+    c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
+  ]);
   return c.json({ id });
+});
+
+/** Mehrere Mitglieder auf einmal anlegen (z. B. aus einer Excel-Liste eingefügt) */
+app.post('/members/import', async c => {
+  const b = await body<{ rows: ImportRow[] }>(c);
+  const rows = Array.isArray(b.rows) ? b.rows.slice(0, 300) : [];
+  if (!rows.length) return fail(c, 400, 'Keine Zeilen');
+  const { results } = await c.env.DB.prepare(
+    `SELECT l.pass_number, m.name FROM member_login l JOIN members m ON m.id = l.member_id`,
+  ).all<{ pass_number: string; name: string }>();
+  const holder = new Map(results.map(r => [r.pass_number, r.name]));
+  const out: ImportResult = { created: 0, skipped: [] };
+  const stmts: D1PreparedStatement[] = [];
+  const now = Date.now();
+  rows.forEach((row, i) => {
+    const login = readLogin(row ?? {});
+    const name = `${str(row?.firstName, 60)} ${str(row?.lastName, 60)}`.trim() || '–';
+    if (typeof login === 'string') return out.skipped.push({ line: i + 1, name, reason: login });
+    const taken = holder.get(login.passNumber);
+    if (taken) return out.skipped.push({ line: i + 1, name, reason: `Passnummer schon bei ${taken}` });
+    const id = randomHex(8);
+    const full = `${login.firstName} ${login.lastName}`;
+    holder.set(login.passNumber, full);
+    stmts.push(
+      c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
+        .bind(id, full, str(row.rank, 60) || 'Feuerwehrmann/-frau', now),
+      c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
+    );
+    out.created++;
+  });
+  if (stmts.length) await c.env.DB.batch(stmts);
+  return c.json(out);
 });
 
 app.patch('/members/:id', async c => {
   const id = c.req.param('id');
-  const b = await body<{ name: string; rank: string; role: Role; aiAccess: boolean; quizAccess: string[] | null; active: boolean }>(c);
+  const b = await body<{
+    firstName: string; lastName: string; passNumber: string; rank: string; role: Role; aiAccess: boolean;
+    quizAccess: string[] | null; active: boolean;
+  }>(c);
   const me = c.get('user');
   const sets: string[] = [];
   const vals: unknown[] = [];
   const set = (col: string, v: unknown) => { sets.push(`${col} = ?`); vals.push(v); };
 
-  if (b.name !== undefined) {
-    const n = str(b.name, 80);
-    if (!n) return fail(c, 400, 'Name fehlt');
-    if (await nameTaken(c, n, id)) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
-    set('name', n);
+  const exists = await c.env.DB.prepare(`SELECT 1 FROM members WHERE id = ?`).bind(id).first();
+  if (!exists) return fail(c, 404, 'Mitglied nicht gefunden');
+
+  let login: { firstName: string; lastName: string; passNumber: string } | null = null;
+  if (b.firstName !== undefined || b.lastName !== undefined || b.passNumber !== undefined) {
+    const current = await c.env.DB.prepare(`SELECT first_name, last_name, pass_number FROM member_login WHERE member_id = ?`)
+      .bind(id).first<{ first_name: string; last_name: string; pass_number: string }>();
+    const checked = readLogin({
+      firstName: b.firstName ?? current?.first_name, lastName: b.lastName ?? current?.last_name, passNumber: b.passNumber ?? current?.pass_number,
+    });
+    if (typeof checked === 'string') return fail(c, 400, checked);
+    const taken = await passTakenBy(c, checked.passNumber, id);
+    if (taken) return fail(c, 409, `Diese Feuerwehrpassnummer ist schon bei ${taken} hinterlegt`);
+    login = checked;
+    set('name', `${checked.firstName} ${checked.lastName}`);
   }
   if (b.rank !== undefined) set('rank', str(b.rank, 60));
   if (b.role !== undefined) {
@@ -485,9 +565,13 @@ app.patch('/members/:id', async c => {
   }
   if (!sets.length) return fail(c, 400, 'Keine Änderung');
 
-  const res = await c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id).run();
-  if (!res.meta.changes) return fail(c, 404, 'Mitglied nicht gefunden');
-  if (b.active === false) await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id).run();
+  const stmts = [c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id)];
+  if (login) {
+    stmts.push(c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
+      .bind(id, login.firstName, login.lastName, login.passNumber));
+  }
+  if (b.active === false) stmts.push(c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id));
+  await c.env.DB.batch(stmts);
   return c.json({ ok: true });
 });
 
@@ -504,19 +588,11 @@ app.delete('/members/:id', async c => {
   if (id === c.get('user').id) return fail(c, 400, 'Du kannst dich nicht selbst löschen');
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM member_login WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM members WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
-});
-
-app.get('/admin/registration', async c => c.json({ code: await registrationCode(c) }));
-
-/** Neuen QR-Code erzeugen – der alte wird sofort ungültig (bereits registrierte Geräte bleiben angemeldet) */
-app.post('/admin/registration/rotate', async c => {
-  const code = randomCode();
-  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('registrationCode', ?)`).bind(code).run();
-  return c.json({ code });
 });
 
 // ---------- Termine (alle lesen, Admins pflegen)

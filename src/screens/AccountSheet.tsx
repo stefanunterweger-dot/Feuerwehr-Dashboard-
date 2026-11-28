@@ -11,7 +11,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const signOut = async () => {
-    if (!confirm('Dieses Gerät wirklich abmelden? Danach musst du den QR-Code im Feuerwehrhaus neu scannen.')) return;
+    if (!confirm('Dieses Gerät wirklich abmelden? Danach musst du dich mit Vorname, Nachname und Feuerwehrpassnummer neu registrieren.')) return;
     setBusy(true);
     try {
       await logout();
@@ -30,7 +30,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         </div>
         <div className="explain">
           <Smartphone size={16} style={{ verticalAlign: '-3px' }} /> Dieses Gerät ({deviceLabel()}) ist für dich registriert und bleibt angemeldet.
-          Neues Handy? Einfach dort den QR-Code im Feuerwehrhaus scannen – vorher hier abmelden oder einen Admin bitten,
+          Neues Handy? Dort einfach mit Vorname, Nachname und Feuerwehrpassnummer registrieren – vorher hier abmelden oder einen Admin bitten,
           das alte Gerät zu entfernen.
         </div>
         <button className="btn ghost" onClick={() => void signOut()} disabled={busy}><LogOut /> Dieses Gerät abmelden</button>

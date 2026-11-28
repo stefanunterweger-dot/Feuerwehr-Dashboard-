@@ -31,9 +31,10 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 
 - **Oberfläche:** React 19, TypeScript, Vite, Leaflet (Karte), Lucide (Icons), Schriften lokal eingebunden (kein Google-Fonts-Abruf)
 - **Server:** Cloudflare Pages Functions + Hono, Datenbank Cloudflare D1 (SQLite)
-- **Anmeldung:** Gerät einmal per QR-Code im Feuerwehrhaus registrieren (geheimer, jederzeit erneuerbarer Code),
-  Namen wählen – danach dauerhaft angemeldet (HttpOnly-Cookie, in der DB nur ein HMAC). Ein Gerät pro Mitglied,
-  Admins verwalten Geräte. Notfall-Zugang mit dem `SETUP_CODE`. Fehlversuche werden pro IP begrenzt.
+- **Anmeldung:** Gerät einmal mit Vorname, Nachname und Feuerwehrpassnummer registrieren (von den Admins gepflegt,
+  auch als Liste einfügbar) – danach dauerhaft angemeldet (HttpOnly-Cookie, in der DB nur ein HMAC). Ein Gerät pro
+  Mitglied, Admins verwalten Geräte. Notfall-Zugang mit dem `SETUP_CODE`. Fehlversuche werden pro Name und IP begrenzt.
+- **Feuerwehr Einsatz Info:** Der Admin trägt den Login-Code einmal ein, der Live-Tab zeigt die Karte dann für alle
 - **Offline:** Der Service Worker speichert beim ersten Öffnen die ganze App inkl. Gefahrgut-Daten; Termine, Quiz
   und Einstellungen kommen ohne Netz aus dem zuletzt geladenen Stand
 - **Sicherheit:** Content-Security-Policy und weitere Header in `public/_headers`

@@ -60,7 +60,7 @@ export function LivePage({ navigateTo }: PageProps) {
         {liveUrl ? (
           <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={liveUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
         ) : (
-          <div className="empty">Keine Einsatzkarte hinterlegt. Der Admin kann den Link im Admin-Bereich eintragen.</div>
+          <div className="empty">Noch kein Login-Code für Feuerwehr Einsatz Info hinterlegt. Ein Admin trägt ihn im Admin-Bereich ein.</div>
         )}
       </div>
 
@@ -68,7 +68,7 @@ export function LivePage({ navigateTo }: PageProps) {
         <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
         <button className="btn ghost" disabled={!liveUrl} onClick={() => window.open(liveUrl, '_blank', 'noopener')}><ExternalLink /> Im Browser</button>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von feuerwehr.einsatz.or.at (LFV Kärnten).</p>
+      <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at) – der Login-Code ist für alle hinterlegt.</p>
     </div>
   );
 }
