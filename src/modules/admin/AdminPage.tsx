@@ -126,7 +126,7 @@ function QrCard() {
   const [msg, setMsg] = useState('');
   const [printing, setPrinting] = useState(false);
   const web = appUrl();
-  const android = `${location.origin}/app/android`;
+  const android = `${location.origin}/app/android/`;
 
   useEffect(() => {
     const opts = { margin: 1, width: 640, errorCorrectionLevel: 'M' as const };
@@ -163,7 +163,7 @@ function QrCard() {
       {codes && (
         <div className="qr-pair">
           <figure><img src={codes.web} alt="QR-Code Web-App" /><figcaption>Web-App<br /><span>iPhone & alle Geräte</span></figcaption></figure>
-          <figure><img src={codes.android} alt="QR-Code Android-App" /><figcaption>Android-App<br /><span>Download</span></figcaption></figure>
+          <figure><img src={codes.android} alt="QR-Code Android-App" /><figcaption>Android-App<br /><span>Anleitung & Download</span></figcaption></figure>
         </div>
       )}
       <div className="btn-row">

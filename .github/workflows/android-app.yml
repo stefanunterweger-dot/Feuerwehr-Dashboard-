@@ -1,5 +1,5 @@
 # Baut die Android-App automatisch und stellt sie als Download bereit (kostenlos, ohne Play Store).
-# Download-Link (fest, für den QR-Code): <App-Adresse>/app/android → GitHub-Release "android-app"
+# Download: <App-Adresse>/app/android/ (Anleitung) → /app/android.apk → GitHub-Release "android-app"
 #
 # Einmalig nötig: in GitHub unter Settings → Secrets and variables → Actions das Secret
 # ANDROID_KEYSTORE_PASSWORD anlegen (Passwort aus KeePass, mindestens 24 Zeichen). Damit wird die App
