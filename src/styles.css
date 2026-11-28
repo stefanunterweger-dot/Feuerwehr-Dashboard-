@@ -185,6 +185,9 @@ main { flex: 1; overflow-y: auto; padding: 16px 16px 24px; -webkit-overflow-scro
 /* ---------- Login ---------- */
 .login { min-height: 100dvh; background: var(--red); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--safe-top) + 24px) 16px calc(var(--safe-bottom) + 24px); }
 .login .logo { width: 84px; height: 84px; font-size: 40px; margin-bottom: 10px; }
+.login-logos { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 22px; padding: 12px 22px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
+.login-logos img { display: block; height: 72px; width: auto; }
+.login-logos .sep { width: 1px; align-self: stretch; background: #e5e7eb; }
 .login h1 { font-family: var(--font-display); font-weight: 400; font-size: 40px; letter-spacing: 0.05em; }
 .login .sub { opacity: 0.85; margin-bottom: 20px; }
 .login-card { background: var(--card); color: var(--text); border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }

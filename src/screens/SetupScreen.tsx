@@ -3,6 +3,7 @@ import { RANKS, type Me } from '../../shared/types';
 import { api, errorText } from '../lib/api';
 import { deviceLabel } from '../lib/device';
 import { useAuth } from '../auth';
+import { LoginLogos } from '../components/LoginLogos';
 
 /** Einmalige Ersteinrichtung: legt den ersten Admin an und registriert dieses Gerät */
 export function SetupScreen() {
@@ -32,7 +33,7 @@ export function SetupScreen() {
 
   return (
     <div className="login">
-      <div className="logo">FF</div>
+      <LoginLogos />
       <h1>Einrichtung</h1>
       <div className="sub">Ersten Administrator anlegen</div>
       <form className="login-card" onSubmit={e => { e.preventDefault(); void submit(); }}>

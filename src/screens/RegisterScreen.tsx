@@ -4,6 +4,7 @@ import type { Me, RegisterMember } from '../../shared/types';
 import { api, errorText } from '../lib/api';
 import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
+import { LoginLogos } from '../components/LoginLogos';
 
 type Mode = 'register' | 'emergency';
 
@@ -27,7 +28,7 @@ export function RegisterScreen() {
 
   return (
     <div className="login">
-      <div className="logo">FF</div>
+      <LoginLogos />
       <h1>FF Sirnitz</h1>
       <div className="sub">{mode === 'register' ? 'Gerät registrieren' : 'Notfall-Zugang für Admins'}</div>
 

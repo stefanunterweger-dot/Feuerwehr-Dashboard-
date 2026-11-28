@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import type { Place } from './lib/geo';
 import { RegisterScreen } from './screens/RegisterScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoginLogos } from './components/LoginLogos';
 import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
 
@@ -61,7 +62,7 @@ const tabFromHash = () => location.hash.replace('#', '').split('?')[0] || 'live'
 
 export function App() {
   const { phase } = useAuth();
-  if (phase === 'loading') return <div className="login"><div className="logo">FF</div></div>;
+  if (phase === 'loading') return <div className="login"><LoginLogos /></div>;
   if (phase === 'setup') return <SetupScreen />;
   if (phase === 'register') return <RegisterScreen />;
   return <MainApp />;
