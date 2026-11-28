@@ -4,6 +4,7 @@ import { formatCode, type Me, type RegisterMember } from '../../shared/types';
 import { api, errorText } from '../lib/api';
 import { codeFromLocation, deviceLabel, extractCode, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 const QrScanner = lazy(() => import('../components/QrScanner').then(m => ({ default: m.QrScanner })));
 
@@ -22,6 +23,7 @@ export function RegisterScreen() {
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(startError ?? '');
+  useEffect(() => setError(startError ?? ''), [startError]);
   // iPhone: Die App vom Home-Bildschirm hat einen eigenen Speicher – deshalb erst installieren, dann registrieren
   const [needsInstall, setNeedsInstall] = useState(() => isIos() && !isStandalone());
 
@@ -55,8 +57,9 @@ export function RegisterScreen() {
     try {
       signedIn(await api.post<Me>(base, { code, memberId: chosen.id, deviceLabel: deviceLabel() }));
     } catch (err) {
-      setError(errorText(err));
       setChosen(null);
+      await check(code); // Namensliste neu laden (z. B. hat sich gerade jemand anderer registriert)
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -68,6 +71,7 @@ export function RegisterScreen() {
   }, [check]);
 
   const switchMode = (m: Mode) => {
+    setScanning(false);
     setMode(m);
     setMembers(null);
     setChosen(null);
@@ -97,9 +101,11 @@ export function RegisterScreen() {
               </p>
             )}
             {scanning ? (
-              <Suspense fallback={<div className="empty">Kamera wird gestartet …</div>}>
-                <QrScanner onResult={onScan} onCancel={() => setScanning(false)} />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<div className="empty">Kamera wird gestartet …</div>}>
+                  <QrScanner onResult={onScan} onCancel={() => setScanning(false)} />
+                </Suspense>
+              </ErrorBoundary>
             ) : (
               <>
                 {mode === 'register' && (
@@ -121,16 +127,20 @@ export function RegisterScreen() {
           <>
             <div className="small" style={{ fontWeight: 600 }}>Wer bist du?</div>
             <div className="list" style={{ boxShadow: 'none', border: '1px solid var(--line)', maxHeight: '50dvh', overflowY: 'auto' }}>
-              {members.map(m => (
-                <button key={m.id} className="list-item" disabled={m.registered} onClick={() => setChosen(m)}
-                  style={m.registered ? { opacity: 0.5 } : undefined}>
-                  <span className="grow" style={{ flex: 1 }}>
-                    <div className="title">{m.name}</div>
-                    {m.registered && <div className="sub">bereits registriert</div>}
-                  </span>
-                  {!m.registered && <ChevronRight className="chev" />}
-                </button>
-              ))}
+              {members.map(m => {
+                const blocked = m.registered || (mode === 'register' && !!m.admin);
+                return (
+                  <button key={m.id} className="list-item" disabled={blocked} onClick={() => setChosen(m)}
+                    style={blocked ? { opacity: 0.5 } : undefined}>
+                    <span className="grow" style={{ flex: 1 }}>
+                      <div className="title">{m.name}</div>
+                      {m.registered ? <div className="sub">bereits registriert</div>
+                        : blocked && <div className="sub">Admin – Registrierung nur über einen anderen Admin</div>}
+                    </span>
+                    {!blocked && <ChevronRight className="chev" />}
+                  </button>
+                );
+              })}
               {!members.length && <div className="empty">Noch keine Mitglieder angelegt.</div>}
             </div>
             <p className="small muted" style={{ margin: 0 }}>
@@ -155,7 +165,7 @@ export function RegisterScreen() {
         {startError && !members && (
           <button type="button" className="btn ghost small" onClick={() => void refresh()}>Erneut verbinden</button>
         )}
-        {!needsInstall && (
+        {!needsInstall && !scanning && (
           <button type="button" className="link small" style={{ alignSelf: 'center' }}
             onClick={() => switchMode(mode === 'register' ? 'emergency' : 'register')}>
             {mode === 'register' ? <><KeyRound size={13} style={{ verticalAlign: '-2px' }} /> Notfall-Zugang für Admins</> : 'Zurück zur normalen Registrierung'}

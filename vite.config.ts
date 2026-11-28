@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -9,11 +9,14 @@ import react from '@vitejs/plugin-react';
  * Versionsnummer aus dem Inhalt – so wird nach jedem Update automatisch neu geladen und aufgeräumt.
  */
 function precacheServiceWorker(): Plugin {
+  let dist = 'dist';
   return {
     name: 'ff-precache-sw',
     apply: 'build',
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir); // auch bei "vite build --outDir …" das richtige Verzeichnis
+    },
     closeBundle() {
-      const dist = 'dist';
       const files: string[] = [];
       const walk = (dir: string) => {
         for (const f of readdirSync(dir)) {

@@ -214,13 +214,12 @@ function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
   const toError = useApiError();
   const [name, setName] = useState('');
   const [rank, setRank] = useState<string>('Feuerwehrmann/-frau');
-  const [role, setRole] = useState<Role>('member');
   const [error, setError] = useState('');
 
   const save = async () => {
     if (!name.trim()) return setError('Name fehlt.');
     try {
-      await api.post('/members', { name, rank, role });
+      await api.post('/members', { name, rank });
       onSaved();
     } catch (err) {
       setError(toError(err));
@@ -236,15 +235,10 @@ function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
           <label>Funktion</label>
           <select className="input" value={rank} onChange={e => setRank(e.target.value)}>{RANKS.map(r => <option key={r}>{r}</option>)}</select>
         </div>
-        <div className="field">
-          <label>Rolle</label>
-          <select className="input" value={role} onChange={e => setRole(e.target.value as Role)}>
-            <option value="member">Mitglied</option>
-            <option value="admin">Administrator</option>
-          </select>
-        </div>
         <p className="small muted" style={{ margin: 0 }}>
           Danach scannt das Mitglied den QR-Code im Feuerwehrhaus und wählt seinen Namen – eine PIN gibt es nicht mehr.
+          Soll es Admin werden: erst registrieren lassen, dann hier die Rolle „Administrator“ vergeben
+          (Admin-Rechte gibt es aus Sicherheitsgründen nicht direkt per QR-Code).
         </p>
         <div className="msg error">{error}</div>
         <button className="btn">Speichern</button>
@@ -306,6 +300,11 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
                 ? <div className="small muted">Dein eigenes Gerät meldest du unter „Mein Konto“ ab.</div>
                 : <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={removeDevice}>Gerät entfernen</button>}
             </>
+          ) : member.role === 'admin' ? (
+            <div className="banner orange">
+              Kein Gerät registriert. Admins können sich nicht per QR-Code registrieren: Rolle kurz auf „Mitglied“ stellen,
+              {' '}{member.name} registrieren lassen, danach wieder „Administrator“ wählen.
+            </div>
           ) : (
             <div className="small muted">Kein Gerät registriert. {member.name} kann den QR-Code im Feuerwehrhaus scannen.</div>
           )}

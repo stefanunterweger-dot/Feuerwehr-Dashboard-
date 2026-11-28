@@ -44,8 +44,9 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
   Lizenz: Datenlizenz Deutschland – Namensnennung – Version 2.0 (https://www.govdata.de/dl-de/by-2-0).
   Auszug der feuerwehrrelevanten Spalten, ergänzt um die ERICard-Zuordnung.
 - **Einsatzhinweise:** ERICards (Emergency Response Intervention Cards), © European Chemical Industry Council (Cefic),
-  https://ericards.net – vollständig und unverändert wiedergegeben, nicht zum Verkauf; Leitlinien und
-  Haftungsausschluss sind in der App abrufbar.
+  https://ericards.net – Kartenkopf und Karteninhalt unverändert wiedergegeben, nicht zum Verkauf; Leitlinien
+  und Haftungsausschluss sind in der App abrufbar. Weicht die ERICard-Einstufung von der aktuellen ADR-Einstufung
+  ab, zeigt die App einen Warnhinweis.
 - **Aktualisieren** (z. B. bei neuer ADR-Ausgabe): `npm run data:gefahrgut`, danach `public/data/` committen.
 
 ## Lokal entwickeln

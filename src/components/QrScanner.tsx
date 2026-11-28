@@ -22,7 +22,10 @@ export function QrScanner({ onResult, onCancel }: { onResult: (text: string) => 
         setError('Kamera nicht verfügbar. Bitte den Zugriff auf die Kamera erlauben – oder den Code unten abtippen.');
         return;
       }
-      if (stopped || !video.current) return;
+      if (stopped || !video.current) {
+        stream.getTracks().forEach(t => t.stop()); // Abbruch während des Kamerastarts: Kamera sofort wieder aus
+        return;
+      }
       video.current.srcObject = stream;
       await video.current.play().catch(() => {});
 

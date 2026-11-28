@@ -99,8 +99,10 @@ async function registerDevice(c: C, memberId: string, label: string, replace: bo
  * Zählt einen Versuch atomar (pro IP und Zweck) und meldet, ob das Limit überschritten ist.
  * Gezählt wird VOR der Prüfung, damit auch viele gleichzeitige Anfragen nicht durchrutschen.
  */
-async function throttled(c: C, purpose: string, limit: number, windowMs: number): Promise<boolean> {
-  const ip = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? 'local';
+async function throttled(c: C, purpose: string, limit: number, windowMs: number, global = false): Promise<boolean> {
+  const raw = c.req.header('cf-connecting-ip') ?? 'local';
+  // IPv6: ein Anschluss hat meist ein ganzes /64-Netz – deshalb nur die ersten 4 Blöcke zählen
+  const ip = global ? '*' : raw.includes(':') ? raw.split(':').slice(0, 4).join(':') : raw;
   const now = Date.now();
   const row = await c.env.DB.prepare(
     `INSERT INTO throttle (key, count, window_start) VALUES (?, 1, ?)
@@ -120,9 +122,27 @@ async function registrationCode(c: C): Promise<string> {
   return again!.value;
 }
 
+/** SETUP_CODE prüfen. Groß-/Kleinschreibung und Bindestriche egal; es zählen nur Buchstaben A–Z und Ziffern. */
 function setupCodeOk(c: C, given: unknown): boolean {
-  const expected = c.env.SETUP_CODE ?? '';
-  return expected.length >= 8 && safeEqual(normalizeCode(str(given, 100)), normalizeCode(expected));
+  const expected = normalizeCode(c.env.SETUP_CODE ?? '');
+  const input = normalizeCode(str(given, 100));
+  return expected.length >= 8 && input.length >= 8 && safeEqual(input, expected);
+}
+
+/** Notfall-Zugang und Einrichtung teilen sich ein Limit: 10 Versuche/Stunde je Anschluss, 30/Stunde insgesamt */
+async function setupThrottled(c: C): Promise<boolean> {
+  return (await throttled(c, 'emergency', 10, HOUR)) || (await throttled(c, 'emergency-all', 30, HOUR, true));
+}
+
+const SETUP_CODE_HINT = 'SETUP_CODE in Cloudflare ist zu kurz – mindestens 8 Buchstaben/Ziffern (siehe Anleitung)';
+
+/** Gerät, das diese Anfrage schickt (falls registriert) */
+async function currentDevice(c: C): Promise<{ id: string; member_id: string; name: string } | null> {
+  const token = getCookie(c, DEVICE_COOKIE);
+  if (!token) return null;
+  return c.env.DB.prepare(
+    `SELECT d.id, d.member_id, m.name FROM devices d JOIN members m ON m.id = d.member_id WHERE d.token_hash = ?`,
+  ).bind(await tokenHash(c, token)).first();
 }
 
 // ---------------------------------------------------------------- Middleware
@@ -159,10 +179,31 @@ const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 export const app = new Hono<AppEnv>().basePath('/api');
 
 app.use('*', csrf());
+let secretChecked = '';
+
+/**
+ * Wurde APP_SECRET geändert, passen die gespeicherten Geräte-Schlüssel nicht mehr. Dann alle Geräte
+ * entfernen, damit sich jeder (auch Admins) einfach neu per QR-Code registrieren kann.
+ */
+async function checkSecret(c: C) {
+  if (secretChecked === c.env.APP_SECRET) return;
+  const fp = await hmacHex(c.env.APP_SECRET, 'fingerprint');
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'secretFingerprint'`).first<{ value: string }>();
+  if (!row) await c.env.DB.prepare(`INSERT OR IGNORE INTO settings VALUES ('secretFingerprint', ?)`).bind(fp).run();
+  else if (row.value !== fp) {
+    await c.env.DB.batch([
+      c.env.DB.prepare(`DELETE FROM devices`),
+      c.env.DB.prepare(`UPDATE settings SET value = ? WHERE key = 'secretFingerprint'`).bind(fp),
+    ]);
+  }
+  secretChecked = c.env.APP_SECRET;
+}
+
 app.use('*', async (c, next) => {
   if (!c.env.DB) return fail(c, 503, 'Die Datenbank (DB) ist in Cloudflare nicht verknüpft – siehe Anleitung Schritt 4');
   if (!c.env.APP_SECRET) return fail(c, 503, 'APP_SECRET ist in Cloudflare nicht gesetzt – siehe Anleitung Schritt 4');
   await ensureSchema(c.env.DB);
+  await checkSecret(c);
   await next();
   c.header('Cache-Control', 'no-store');
 });
@@ -183,9 +224,12 @@ app.get('/status', async c => {
 /** Ersteinrichtung: legt den ersten Admin an und registriert dieses Gerät – nur ohne Mitglieder möglich */
 app.post('/setup', async c => {
   const b = await body<{ code: string; name: string; rank: string; deviceLabel: string }>(c);
-  if (await throttled(c, 'setup', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
-  if (!c.env.SETUP_CODE) return fail(c, 403, 'SETUP_CODE ist in Cloudflare nicht gesetzt');
-  if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch (mindestens 8 Zeichen)');
+  // erst prüfen, ob die Einrichtung schon erledigt ist – dann wird der Code gar nicht mehr geprüft
+  const existing = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members`).first<{ n: number }>();
+  if (existing?.n) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
+  if (await setupThrottled(c)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (normalizeCode(c.env.SETUP_CODE ?? '').length < 8) return fail(c, 503, SETUP_CODE_HINT);
+  if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
   const name = str(b.name, 80);
   if (!name) return fail(c, 400, 'Name fehlt');
 
@@ -209,10 +253,10 @@ app.post('/register/check', async c => {
     return fail(c, 403, 'Code ungültig – bitte den aktuellen QR-Code im Feuerwehrhaus scannen');
   }
   const { results } = await c.env.DB.prepare(
-    `SELECT m.id, m.name, EXISTS (SELECT 1 FROM devices d WHERE d.member_id = m.id) AS registered
+    `SELECT m.id, m.name, m.role, EXISTS (SELECT 1 FROM devices d WHERE d.member_id = m.id) AS registered
      FROM members m WHERE m.active = 1 ORDER BY m.name`,
-  ).all<{ id: string; name: string; registered: number }>();
-  return c.json(results.map((r): RegisterMember => ({ id: r.id, name: r.name, registered: !!r.registered })));
+  ).all<{ id: string; name: string; role: Role; registered: number }>();
+  return c.json(results.map((r): RegisterMember => ({ id: r.id, name: r.name, registered: !!r.registered, admin: r.role === 'admin' })));
 });
 
 /** Registriert dieses Gerät für ein Mitglied (nur wenn für den Namen noch kein Gerät existiert) */
@@ -224,6 +268,12 @@ app.post('/register', async c => {
   }
   const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ? AND active = 1`).bind(str(b.memberId, 40)).first<MemberRow>();
   if (!m) return fail(c, 404, 'Name nicht gefunden');
+  // Admin-Rechte gibt es nicht per QR-Code (sonst könnte jemand einen neu angelegten Admin "übernehmen")
+  if (m.role === 'admin') {
+    return fail(c, 403, 'Admins können sich nicht per QR-Code registrieren. Ein anderer Admin stellt die Rolle kurz auf „Mitglied“ – nach der Registrierung wieder auf „Administrator“.');
+  }
+  const already = await currentDevice(c);
+  if (already) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert.`);
   if (!(await registerDevice(c, m.id, deviceLabel(c, b.deviceLabel), false))) {
     return fail(c, 409, 'Für diesen Namen ist bereits ein Gerät registriert. Ein Admin kann das alte Gerät entfernen.');
   }
@@ -233,7 +283,8 @@ app.post('/register', async c => {
 /** Notfall-Zugang: mit dem SETUP_CODE dieses Gerät als Admin registrieren (ersetzt ein altes Gerät) */
 app.post('/emergency/check', async c => {
   const b = await body<{ code: string }>(c);
-  if (await throttled(c, 'emergency', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (await setupThrottled(c)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (normalizeCode(c.env.SETUP_CODE ?? '').length < 8) return fail(c, 503, SETUP_CODE_HINT);
   if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
   const { results } = await c.env.DB.prepare(`SELECT id, name FROM members WHERE active = 1 ORDER BY name`).all<{ id: string; name: string }>();
   return c.json(results.map((r): RegisterMember => ({ ...r, registered: false })));
@@ -241,9 +292,13 @@ app.post('/emergency/check', async c => {
 
 app.post('/emergency', async c => {
   const b = await body<{ code: string; memberId: string; deviceLabel: string }>(c);
-  if (await throttled(c, 'emergency', 10, HOUR)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (await setupThrottled(c)) return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  if (normalizeCode(c.env.SETUP_CODE ?? '').length < 8) return fail(c, 503, SETUP_CODE_HINT);
   if (!setupCodeOk(c, b.code)) return fail(c, 403, 'Einrichtungscode falsch');
   const id = str(b.memberId, 40);
+  // War dieses Gerät schon für jemand anderen registriert, diese alte Registrierung lösen
+  const already = await currentDevice(c);
+  if (already && already.member_id !== id) await c.env.DB.prepare(`DELETE FROM devices WHERE id = ?`).bind(already.id).run();
   const res = await c.env.DB.prepare(`UPDATE members SET role = 'admin' WHERE id = ? AND active = 1`).bind(id).run();
   if (!res.meta.changes) return fail(c, 404, 'Name nicht gefunden');
   await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
@@ -377,13 +432,14 @@ async function nameTaken(c: C, name: string, exceptId = ''): Promise<boolean> {
 }
 
 app.post('/members', async c => {
-  const b = await body<{ name: string; rank: string; role: Role }>(c);
+  const b = await body<{ name: string; rank: string }>(c);
   const name = str(b.name, 80);
   if (!name) return fail(c, 400, 'Name fehlt');
   if (await nameTaken(c, name)) return fail(c, 409, 'Ein Mitglied mit diesem Namen gibt es schon');
   const id = randomHex(8);
-  await c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, ?, '', ?)`)
-    .bind(id, name, str(b.rank, 60) || 'Feuerwehrmann/-frau', b.role === 'admin' ? 'admin' : 'member', Date.now())
+  // Neue Mitglieder sind immer "Mitglied" – die Admin-Rolle vergibt ein Admin erst nach der Registrierung
+  await c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
+    .bind(id, name, str(b.rank, 60) || 'Feuerwehrmann/-frau', Date.now())
     .run();
   return c.json({ id });
 });

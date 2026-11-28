@@ -33,8 +33,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!(res.headers.get('content-type') ?? '').includes('application/json')) {
     throw res.ok ? new OfflineError('Unerwartete Antwort – evtl. WLAN-Anmeldung nötig') : new ApiError(res.status, `Serverfehler ${res.status}`);
   }
-  const data = await res.json().catch(() => ({}));
+  let data: unknown;
+  try {
+    data = await res.json();
+  } catch {
+    throw new OfflineError(); // Antwort abgebrochen (schwaches Netz) – nie als leeren Erfolg werten
+  }
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Fehler ${res.status}`);
+  window.dispatchEvent(new Event('ffs-server-ok')); // App weiß: Server ist wieder erreichbar
   return data as T;
 }
 

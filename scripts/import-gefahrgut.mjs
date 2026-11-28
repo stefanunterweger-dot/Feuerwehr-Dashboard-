@@ -100,7 +100,7 @@ async function ericFetch(path, body) {
         : undefined);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
-      await sleep(400); // Server schonen
+      await sleep(250); // Server schonen
       return html;
     } catch (err) {
       if (attempt === 3) throw err;
@@ -120,6 +120,14 @@ function parseResults(html) {
     out.push({ subkey: m[1], name: t.slice(0, t.indexOf('UN Nummer')).trim(), un: info[1], hin: info[2], eric: info[3], preferred: !!info[4] });
   }
   return out;
+}
+
+/** Kopftabelle der Karte (vor "Unfall-Hilfeleistung"): [[Bezeichnung, Wert], …] – unverändert übernommen */
+function parseHeader(html) {
+  const head = html.slice(0, html.indexOf('Unfall-Hilfeleistung'));
+  return [...head.matchAll(/<tr>\s*<td>([\s\S]*?)<\/td>\s*<td>[\s\S]*?<\/td>\s*<td>([\s\S]*?)<\/td>\s*<\/tr>/g)]
+    .map(m => [text(m[1]), text(m[2])])
+    .filter(([label]) => label);
 }
 
 /** Karteninhalt ab "Unfall-Hilfeleistung": Untertitel + Abschnitte mit Punkten – unverändert übernommen */
@@ -156,17 +164,24 @@ async function loadEricards(bamItems) {
   }
   console.log();
 
-  // Eine Karte pro ERIC-Code (der Text ist je Code gleich – nur der Kopf mit dem Stoffnamen unterscheidet sich)
-  const byCode = new Map();
-  for (const r of found.values()) if (!byCode.has(r.eric)) byCode.set(r.eric, r.subkey);
+  // Jede Karte einzeln laden: Kopf (Stoff, UN, Gefahrnummer, Gefahrzettel, Klasse, Klassifizierungscode,
+  // Verpackungsgruppe, ERI-Card) ist je Stoff verschieden und wird unverändert übernommen. Der Karteninhalt
+  // ist normalerweise je ERIC-Code gleich – weicht er für einen Stoff ab, wird er für diesen Stoff gespeichert.
   const cards = {};
+  const overrides = {};
+  const headers = {};
+  const subs = [...found.values()].sort((a, b) => a.subkey.localeCompare(b.subkey));
   n = 0;
-  for (const [code, subkey] of [...byCode].sort()) {
-    const html = await ericFetch(`ericards.psp_ericard?lang=${LANG_DE}&subkey=${subkey}`);
-    cards[code] = parseCard(html);
-    process.stdout.write(`\rERICards laden: ${++n}/${byCode.size}   `);
+  for (const sub of subs) {
+    const html = await ericFetch(`ericards.psp_ericard?lang=${LANG_DE}&subkey=${sub.subkey}`);
+    headers[sub.subkey] = parseHeader(html);
+    const card = parseCard(html);
+    if (!cards[sub.eric]) cards[sub.eric] = card;
+    else if (JSON.stringify(cards[sub.eric]) !== JSON.stringify(card)) overrides[sub.subkey] = card;
+    process.stdout.write(`\rERICards laden: ${++n}/${subs.length}   `);
   }
   console.log();
+  console.log(`Karten mit stoffspezifischem Inhalt: ${Object.keys(overrides).length}`);
 
   const pageText = async path => {
     const html = await ericFetch(path);
@@ -178,7 +193,7 @@ async function loadEricards(bamItems) {
   const guidance = await pageText(`ericards.psp_guidance?p_lang=${LANG_DE}`);
   const disclaimer = await pageText(`ericards.psp_disclaimer?p_lang=${LANG_DE}`);
 
-  return { substances: [...found.values()], cards, guidance, disclaimer };
+  return { substances: [...found.values()], cards, overrides, headers, guidance, disclaimer };
 }
 
 /** ERIC-Code und Karten-Schlüssel für eine ADR-Zeile: gleiche UN-Nr., bevorzugt gleiche Gefahrnummer */
@@ -227,6 +242,8 @@ writeFileSync('public/data/ericards.json', JSON.stringify({
   guidance: eric.guidance,
   disclaimer: eric.disclaimer,
   cards: eric.cards,
+  overrides: eric.overrides,
+  headers: eric.headers,
 }) + '\n');
 
 console.log('Fertig: public/data/gefahrgut.json, public/data/ericards.json');

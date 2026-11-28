@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Me } from '../shared/types';
 import { api, ApiError, clearCache, isServerTrouble, readCache, writeCache } from './lib/api';
 
@@ -31,7 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
+  const inFlight = useRef(false);
+
   const refresh = useCallback(async () => {
+    if (inFlight.current) return; // nicht mehrfach gleichzeitig prüfen
+    inFlight.current = true;
     setStartError(null);
     try {
       const status = await api.get<{ setupRequired: boolean }>('/status');
@@ -47,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPhase('ready');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        if (readCache<Me>('me')) setStartError('Dieses Gerät wurde abgemeldet (z. B. von einem Admin entfernt). Bitte neu registrieren.');
         clearCache();
         setMe(null);
         return setPhase('register');
@@ -57,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setStartError(err instanceof Error ? err.message : String(err));
       setPhase(p => (p === 'loading' ? 'register' : p));
+    } finally {
+      inFlight.current = false;
     }
   }, []);
 
@@ -64,11 +71,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // Wieder online → Verbindung erneut prüfen
+  // Wieder erreichbar → Verbindung erneut prüfen (Netz zurück, App wieder im Vordergrund, erfolgreiche Anfrage)
   useEffect(() => {
-    const onOnline = () => offline && void refresh();
-    window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
+    if (!offline) return;
+    const retry = () => void refresh();
+    const onVisible = () => document.visibilityState === 'visible' && retry();
+    window.addEventListener('online', retry);
+    window.addEventListener('ffs-server-ok', retry);
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = setInterval(retry, 60_000);
+    return () => {
+      window.removeEventListener('online', retry);
+      window.removeEventListener('ffs-server-ok', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(timer);
+    };
   }, [offline, refresh]);
 
   const signedIn = useCallback((user: Me) => {
@@ -81,13 +98,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await api.post('/logout'); // Fehler (z. B. offline) an den Aufrufer weitergeben – sonst bliebe das Gerät registriert
+    try {
+      await api.post('/logout');
+    } catch (err) {
+      // 401 = Gerät war schon entfernt → Ziel erreicht. Andere Fehler (offline) weitergeben, sonst bliebe es registriert.
+      if (!(err instanceof ApiError && err.status === 401)) throw err;
+    }
     clearCache();
     setMe(null);
     setPhase('register');
   }, []);
 
   const expire = useCallback(() => {
+    setStartError('Dieses Gerät wurde abgemeldet (z. B. von einem Admin entfernt). Bitte neu registrieren.');
     clearCache();
     setMe(null);
     setPhase('register');

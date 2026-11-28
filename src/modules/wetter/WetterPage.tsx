@@ -20,7 +20,7 @@ export function WetterPage() {
       setWeather(w);
       writeCache('weather', w);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Wetterdaten nicht erreichbar');
+      setError(err instanceof Error && /^Wetterdienst/.test(err.message) ? err.message : 'Wetterdaten nicht erreichbar (keine Verbindung?)');
     } finally {
       setLoading(false);
     }

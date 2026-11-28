@@ -84,6 +84,19 @@ await step('Registrierung: falscher Code abgelehnt, mit Code Namen wählen und G
   assert.equal((await max('GET', '/me')).data.id, maxId);
 });
 
+await step('Schutz: Admins nicht per QR-Code übernehmbar, registriertes Gerät kann keinen zweiten Namen übernehmen', async () => {
+  const boss = (await admin('POST', '/members', { name: 'Neuer Admin', role: 'admin' })).data.id;
+  const members = (await admin('GET', '/members')).data;
+  assert.equal(members.find(m => m.id === boss).role, 'member', 'neue Mitglieder sind immer Mitglied');
+  assert.equal((await admin('PATCH', '/members/' + boss, { role: 'admin' })).status, 200);
+  const thief = device();
+  const list = (await thief('POST', '/register/check', { code })).data;
+  assert.equal(list.find(m => m.id === boss).admin, true);
+  assert.equal((await thief('POST', '/register', { code, memberId: boss })).status, 403);
+  assert.equal((await max('POST', '/register', { code, memberId: annaId })).status, 409, 'Max-Gerät darf nicht zusätzlich Anna werden');
+  assert.equal((await admin('DELETE', '/members/' + boss)).status, 200);
+});
+
 await step('Ein Gerät pro Kamerad: zweites Gerät für denselben Namen abgelehnt', async () => {
   const other = device();
   const r = await other('POST', '/register', { code, memberId: maxId });

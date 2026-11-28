@@ -84,7 +84,8 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 ## Schritt 6: Kameraden anlegen und QR-Code aufhängen
 
 1. Admin-Bereich → **Mitglieder → Neu**: alle Kameraden mit Namen und Funktion anlegen.
-   Weitere Admins: Mitglied antippen → Rolle **Administrator** (mindestens zwei Admins sind sinnvoll).
+   Weitere Admins (mindestens zwei sind sinnvoll): **erst** registrieren lassen, **dann** Mitglied antippen →
+   Rolle **Administrator**. Admin-Rechte gibt es aus Sicherheitsgründen nicht direkt per QR-Code.
 2. Admin-Bereich → **QR-Code Feuerwehrhaus → Drucken** und den Ausdruck im Feuerwehrhaus aufhängen.
 3. Jeder Kamerad: App installieren (Schritt 7), in der App **QR-Code scannen** (oder den Code darunter abtippen),
    **Namen wählen** – fertig. Pro Kamerad ist ein Gerät möglich.
@@ -110,7 +111,11 @@ Termine pflegst du direkt im Tab **Termine**.
   sofort ungültig, bereits registrierte Geräte bleiben angemeldet.
 - **Notfall-Zugang:** Haben alle Admins ihr Handy verloren, in der App auf **„Notfall-Zugang für Admins“** tippen
   und den `SETUP_CODE` aus KeePass eingeben – damit wird dieses Gerät als Admin registriert.
-- **Schutz gegen Durchprobieren:** Codes sind pro Internet-Anschluss begrenzt (Notfall-Zugang: 10 Versuche pro Stunde).
+- **Schutz gegen Durchprobieren:** Einrichtungs-/Notfallcode: 10 Versuche pro Stunde je Internet-Anschluss und
+  30 pro Stunde insgesamt. Der eigentliche Schutz ist ein langer Zufallscode – deshalb den `SETUP_CODE` mit dem
+  KeePass-Generator erzeugen (mindestens 8, besser 12 Buchstaben/Ziffern).
+- **APP_SECRET geändert?** Dann werden alle Geräte automatisch abgemeldet. Admins melden sich danach über den
+  Notfall-Zugang an, alle anderen scannen den QR-Code neu.
 - **Datensicherung:** Cloudflare D1 speichert automatisch frühere Stände (im Gratis-Tarif 7 Tage). Zurückholen lässt
   sich ein Stand nur über die Kommandozeile von Cloudflare – im Notfall mich fragen, nicht selbst im Dashboard löschen.
 - **Kosten:** Der Gratis-Tarif wird bei einer Feuerwehr nicht annähernd ausgeschöpft. Sollte doch eine Grenze

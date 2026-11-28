@@ -27,6 +27,8 @@ export interface RegisterMember {
   name: string;
   /** true = für diesen Namen ist schon ein Gerät registriert */
   registered: boolean;
+  /** Admins können sich nicht per QR-Code registrieren */
+  admin?: boolean;
 }
 
 export interface DeviceInfo {

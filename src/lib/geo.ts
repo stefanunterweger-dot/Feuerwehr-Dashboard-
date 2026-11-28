@@ -46,9 +46,9 @@ export function googleMapsUrl(target: Place | string, fromHq = true): string {
   return `https://www.google.com/maps/dir/?api=1${fromHq ? `&origin=${HQ.lat},${HQ.lng}` : ''}&destination=${dest}&travelmode=driving`;
 }
 
-/** "Gerätehaus", "Feuerwehrhaus" … meinen das eigene Haus – dafür die genauen Koordinaten verwenden */
+/** Nur "Gerätehaus" bzw. "Feuerwehrhaus (FF) Sirnitz" ohne weitere Angaben meint das eigene Haus → genaue Koordinaten */
 export const placeFromText = (text: string): Place | string =>
-  /gerätehaus|feuerwehrhaus|rüsthaus|zeughaus/i.test(text) && !/\d{4}/.test(text) ? HQ : text;
+  /^\s*(gerätehaus|feuerwehrhaus|rüsthaus|zeughaus)(\s+(der\s+)?(ff\s+)?sirnitz)?\s*$/i.test(text) ? HQ : text;
 
 /**
  * Öffnet die passende Karten-App des Geräts (Apple Karten auf iPhone/iPad, sonst Google Maps).
