@@ -104,7 +104,7 @@ function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Me
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
             <div className="title">{m.name} {m.role === 'admin' && <span className="badge">Admin</span>}</div>
             <div className="sub">
-              {m.rank} · {m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'}
+              {[m.rank, m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
             </div>
             {!m.passNumber && <div className="sub" style={{ color: 'var(--orange)', fontWeight: 600 }}>Feuerwehrpassnummer fehlt</div>}
           </span>
@@ -412,7 +412,7 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
   };
 
   const toggle = (c: string) => setQuiz(q => (q.includes(c) ? q.filter(x => x !== c) : [...q, c]));
-  const ranks = RANKS.includes(rank as (typeof RANKS)[number]) ? RANKS : [rank, ...RANKS];
+  const ranks = !rank || RANKS.includes(rank as (typeof RANKS)[number]) ? RANKS : [rank, ...RANKS];
 
   return (
     <Sheet onClose={onClose}>
@@ -443,7 +443,10 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
           setFirstName={setFirstName} setLastName={setLastName} setPassNumber={setPassNumber} />
         <div className="field">
           <label>Funktion</label>
-          <select className="input" value={rank} onChange={e => setRank(e.target.value)}>{ranks.map(r => <option key={r}>{r}</option>)}</select>
+          <select className="input" value={rank} onChange={e => setRank(e.target.value)}>
+            <option value="">– keine Angabe –</option>
+            {ranks.map(r => <option key={r}>{r}</option>)}
+          </select>
         </div>
         <div className="field">
           <label>Rolle</label>

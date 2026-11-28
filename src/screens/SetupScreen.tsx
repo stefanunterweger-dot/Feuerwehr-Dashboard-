@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RANKS, type Me } from '../../shared/types';
+import type { Me } from '../../shared/types';
 import { api, errorText } from '../lib/api';
 import { deviceLabel } from '../lib/device';
 import { useAuth } from '../auth';
@@ -12,7 +12,6 @@ export function SetupScreen() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [passNumber, setPassNumber] = useState('');
-  const [rank, setRank] = useState<string>(RANKS[0]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -23,7 +22,7 @@ export function SetupScreen() {
     setBusy(true);
     setError('');
     try {
-      signedIn(await api.post<Me>('/setup', { code, firstName, lastName, passNumber, rank, deviceLabel: deviceLabel() }));
+      signedIn(await api.post<Me>('/setup', { code, firstName, lastName, passNumber, deviceLabel: deviceLabel() }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -57,12 +56,6 @@ export function SetupScreen() {
           <label htmlFor="s-pass">Feuerwehrpassnummer</label>
           <input id="s-pass" className="input" value={passNumber} onChange={e => setPassNumber(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} required />
           <div className="small muted">Damit kannst du dich später auch auf einem neuen Handy registrieren.</div>
-        </div>
-        <div className="field">
-          <label htmlFor="s-rank">Funktion</label>
-          <select id="s-rank" className="input" value={rank} onChange={e => setRank(e.target.value)}>
-            {RANKS.map(r => <option key={r}>{r}</option>)}
-          </select>
         </div>
         <div className="msg error" role="alert">{error}</div>
         <button className="btn" disabled={busy}>{busy ? 'Wird eingerichtet …' : 'Einrichtung abschließen'}</button>

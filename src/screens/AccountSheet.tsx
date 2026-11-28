@@ -26,7 +26,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
       <div className="stack">
         <div>
           <h2>{me?.name}</h2>
-          <div className="muted small">{me?.rank}{me?.role === 'admin' ? ' · Administrator' : ''}</div>
+          <div className="muted small">{[me?.rank, me?.role === 'admin' ? 'Administrator' : ''].filter(Boolean).join(' · ')}</div>
         </div>
         <div className="explain">
           <Smartphone size={16} style={{ verticalAlign: '-3px' }} /> Dieses Gerät ({deviceLabel()}) ist für dich registriert und bleibt angemeldet.

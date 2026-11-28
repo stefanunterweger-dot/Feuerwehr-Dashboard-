@@ -106,7 +106,7 @@ function MainApp() {
         <div className="logo">FF</div>
         <div className="grow" style={{ flex: 1, minWidth: 0 }}>
           <h1>FF Sirnitz</h1>
-          <small>{me?.rank} · {me?.name}</small>
+          <small>{[me?.rank, me?.name].filter(Boolean).join(' · ')}</small>
         </div>
         {me?.role === 'admin' && (
           <button className="header-btn" aria-label="Administration" aria-current={tab.id === 'admin' ? 'page' : undefined} onClick={() => go('admin')}>

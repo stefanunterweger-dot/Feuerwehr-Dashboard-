@@ -75,7 +75,8 @@ Danach unter **Deployments** beim obersten Eintrag **⋯ → Retry deployment**,
    (Adresse: https://ff-sirnitz.pages.dev bzw. die aus Schritt 3)
 2. Es erscheint **„Einrichtung“**:
    - Einrichtungscode: `SETUP_CODE` aus KeePass
-   - Vorname, Nachname, **deine Feuerwehrpassnummer** und Funktion → **Einrichtung abschließen**
+   - Vorname, Nachname und **deine Feuerwehrpassnummer** → **Einrichtung abschließen**
+     (deine Funktion kannst du danach im Admin-Bereich bei dir eintragen)
 3. Du bist jetzt Administrator und dein Handy ist registriert – ein Passwort gibt es nicht.
    Über das **Schild-Symbol oben rechts** kommst du in den Admin-Bereich.
 

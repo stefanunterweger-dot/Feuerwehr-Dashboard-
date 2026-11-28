@@ -43,7 +43,7 @@ await step('Setup: falscher Code abgelehnt, richtiger Code legt Admin mit Passnu
   assert.equal((await anon('POST', '/setup', { code: 'falsch', firstName: 'Test', lastName: 'Admin', passNumber: '999001' })).status, 403);
   assert.equal((await device()('POST', '/setup', { code: SETUP_CODE, firstName: 'Test', lastName: 'Admin' })).status, 400, 'ohne Passnummer');
   const r = await admin('POST', '/setup', {
-    code: SETUP_CODE.toLowerCase(), firstName: 'Test', lastName: 'Admin', passNumber: '999001', rank: 'Kommandant', deviceLabel: 'Test-iPhone',
+    code: SETUP_CODE.toLowerCase(), firstName: 'Test', lastName: 'Admin', passNumber: '999001', deviceLabel: 'Test-iPhone',
   });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.role, 'admin');

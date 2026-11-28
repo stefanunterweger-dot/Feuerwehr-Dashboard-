@@ -8,7 +8,6 @@ import { hmacHex, randomHex, safeEqual } from './crypto';
 import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
   EVENT_CATEGORIES,
-  RANKS,
   foldName,
   normalizeCode,
   normalizePass,
@@ -224,7 +223,7 @@ app.get('/status', async c => {
 
 /** Ersteinrichtung: legt den ersten Admin an und registriert dieses Gerät – nur ohne Mitglieder möglich */
 app.post('/setup', async c => {
-  const b = await body<{ code: string; firstName: string; lastName: string; passNumber: string; rank: string; deviceLabel: string }>(c);
+  const b = await body<{ code: string; firstName: string; lastName: string; passNumber: string; deviceLabel: string }>(c);
   // erst prüfen, ob die Einrichtung schon erledigt ist – dann wird der Code gar nicht mehr geprüft
   const existing = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM members`).first<{ n: number }>();
   if (existing?.n) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
@@ -239,7 +238,7 @@ app.post('/setup', async c => {
   const res = await c.env.DB.prepare(
     `INSERT INTO members (id, name, rank, role, pin_hash, ai_access, created_at)
      SELECT ?, ?, ?, 'admin', '', 1, ? WHERE NOT EXISTS (SELECT 1 FROM members)`,
-  ).bind(id, `${login.firstName} ${login.lastName}`, str(b.rank, 60) || RANKS[0], Date.now()).run();
+  ).bind(id, `${login.firstName} ${login.lastName}`, '', Date.now()).run(); // Funktion trägt man später im Admin-Bereich ein
   if (!res.meta.changes) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
   await c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
     .bind(id, login.firstName, login.lastName, login.passNumber).run();
