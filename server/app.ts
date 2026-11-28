@@ -4,6 +4,9 @@ import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from './env';
 import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
+import {
+  checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
+} from './rettungskarten';
 import { hmacHex, randomHex, safeEqual } from './crypto';
 import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
@@ -18,6 +21,9 @@ import {
   type QuizQuestion,
   type QuizStatsMember,
   type ImportResult,
+  type PlateLinkInfo,
+  type RescuePack,
+  type RescueSheet,
   type ImportRow,
   type RegisterMember,
   type Role,
@@ -316,6 +322,7 @@ app.use('/events/*', requireUser);
 app.use('/members', requireUser, requireAdmin);
 app.use('/members/*', requireUser, requireAdmin);
 app.use('/admin/*', requireUser, requireAdmin);
+app.use('/rk/*', requireUser);
 
 app.get('/me', c => c.json(c.get('user')));
 
@@ -676,6 +683,169 @@ app.put('/events/:id', requireAdmin, async c => {
 
 app.delete('/events/:id', requireAdmin, async c => {
   await c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Rettungskarten
+
+type CustomRow = {
+  id: string; make: string; model: string; variant: string; year_from: number | null; year_to: number | null;
+  drives: string; url: string; note: string;
+};
+const toSheet = (r: CustomRow): RescueSheet => ({
+  id: `c-${r.id}`, make: r.make, model: r.model, variant: r.variant || undefined, from: r.year_from, to: r.year_to,
+  drives: parseDrives(r.drives), url: r.url, custom: true, note: r.note || undefined,
+});
+
+async function customHosts(c: C): Promise<string[]> {
+  const { results } = await c.env.DB.prepare(`SELECT url FROM rescue_custom`).all<{ url: string }>();
+  return results.map(r => parseSourceUrl(r.url)?.hostname.toLowerCase() ?? '').filter(Boolean);
+}
+
+/** Von Admins ergänzte Fahrzeuge (zusätzlich zur eingebauten Hersteller-Liste) */
+app.get('/rk/custom', async c => {
+  const { results } = await c.env.DB.prepare(`SELECT * FROM rescue_custom ORDER BY make, model, year_from`).all<CustomRow>();
+  return c.json(results.map(toSheet));
+});
+
+function readCustom(b: Partial<RescueSheet>) {
+  const make = str(b.make, 60);
+  const model = str(b.model, 80);
+  const url = parseSourceUrl(str(b.url, 1000));
+  if (!make || !model) return 'Hersteller und Modell angeben';
+  if (!url) return 'Bitte die vollständige Adresse der Rettungskarte (https://…) angeben';
+  const from = parseYear(b.from);
+  const to = parseYear(b.to);
+  if (from && to && to < from) return 'Baujahr „bis“ liegt vor „von“';
+  return { make, model, variant: str(b.variant, 80), from, to, drives: parseDrives(b.drives).join(''), url: url.href, note: str(b.note, 300) };
+}
+
+app.post('/rk/custom', requireAdmin, async c => {
+  const v = readCustom(await body<RescueSheet>(c));
+  if (typeof v === 'string') return fail(c, 400, v);
+  const id = randomHex(6);
+  await c.env.DB.prepare(`INSERT INTO rescue_custom VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, v.make, v.model, v.variant, v.from, v.to, v.drives, v.url, v.note, c.get('user').name, Date.now()).run();
+  return c.json({ id: `c-${id}` });
+});
+
+app.put('/rk/custom/:id', requireAdmin, async c => {
+  const v = readCustom(await body<RescueSheet>(c));
+  if (typeof v === 'string') return fail(c, 400, v);
+  const res = await c.env.DB.prepare(
+    `UPDATE rescue_custom SET make = ?, model = ?, variant = ?, year_from = ?, year_to = ?, drives = ?, url = ?, note = ? WHERE id = ?`,
+  ).bind(v.make, v.model, v.variant, v.from, v.to, v.drives, v.url, v.note, c.req.param('id').replace(/^c-/, '')).run();
+  if (!res.meta.changes) return fail(c, 404, 'Eintrag nicht gefunden');
+  return c.json({ ok: true });
+});
+
+app.delete('/rk/custom/:id', requireAdmin, async c => {
+  await c.env.DB.prepare(`DELETE FROM rescue_custom WHERE id = ?`).bind(c.req.param('id').replace(/^c-/, '')).run();
+  return c.json({ ok: true });
+});
+
+/** Rettungskarte (PDF) von der offiziellen Quelle holen und an die App weiterreichen – nur für registrierte Geräte */
+app.get('/rk/pdf', async c => {
+  const url = parseSourceUrl(c.req.query('u') ?? '');
+  if (!url) return fail(c, 400, 'Ungültige Adresse');
+  if (await throttled(c, `rk:${c.get('user').id}`, 3000, HOUR, true)) return fail(c, 429, 'Zu viele Abrufe. Bitte später nochmal.');
+  if (!hostAllowed(url.hostname, await customHosts(c))) {
+    return fail(c, 403, 'Diese Quelle ist nicht freigegeben. Ein Admin kann das Fahrzeug mit dieser Adresse ergänzen.');
+  }
+  try {
+    const pdf = await fetchPdf(url);
+    return new Response(pdf, {
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': 'inline',
+        'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    });
+  } catch (err) {
+    if (err instanceof SourceError) return fail(c, err.status as 400, err.message);
+    throw err;
+  }
+});
+
+/** Link-Prüfung (Admin): bis zu 40 Adressen je Aufruf (Grenze für Unteranfragen im Gratis-Tarif) */
+app.post('/rk/check', requireAdmin, async c => {
+  const b = await body<{ urls: string[] }>(c);
+  const urls = (Array.isArray(b.urls) ? b.urls : []).map(u => str(u, 1000)).filter(Boolean).slice(0, 40);
+  const results = [];
+  for (let i = 0; i < urls.length; i += 8) results.push(...(await Promise.all(urls.slice(i, i + 8).map(checkPdf))));
+  return c.json(results);
+});
+
+/** Feuerwehr-Paket für offline: welche Fahrzeuge alle Geräte speichern sollen (legt ein Admin fest) */
+app.get('/rk/pack', async c => {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'rkPack'`).first<{ value: string }>();
+  const fallback: RescuePack = { drives: ['E', 'P', 'H', 'W', 'G'], makes: [], from: null };
+  try {
+    return c.json(row ? { ...fallback, ...JSON.parse(row.value) } : fallback);
+  } catch {
+    return c.json(fallback);
+  }
+});
+
+app.put('/admin/rk-pack', async c => {
+  const b = await body<RescuePack>(c);
+  const pack: RescuePack = {
+    drives: parseDrives(b.drives),
+    makes: (Array.isArray(b.makes) ? b.makes : []).map(m => str(m, 40)).filter(Boolean).slice(0, 100),
+    from: parseYear(b.from),
+  };
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('rkPack', ?)`).bind(JSON.stringify(pack)).run();
+  return c.json(pack);
+});
+
+// ---------- Kennzeichenabfrage (feuerwehrapp.at, Teilungs-Link)
+
+async function plateLink(c: C): Promise<{ url: string; owner: string } | null> {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'plateLink'`).first<{ value: string }>();
+  if (!row) return null;
+  try {
+    const v = JSON.parse(row.value) as { url: string; owner: string };
+    return v.url ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+app.get('/rk/plate', async c => {
+  const link = await plateLink(c);
+  return c.json({ configured: !!link, owner: link?.owner ?? '' } satisfies PlateLinkInfo);
+});
+
+/** Link erst beim Antippen herausgeben – und vermerken, wer ihn geöffnet hat */
+app.post('/rk/plate/open', async c => {
+  const link = await plateLink(c);
+  if (!link) return fail(c, 404, 'Es ist noch kein Link für die Kennzeichenabfrage hinterlegt.');
+  const me = c.get('user');
+  await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO plate_log (member_id, name, at) VALUES (?, ?, ?)`).bind(me.id, me.name, Date.now()),
+    c.env.DB.prepare(`DELETE FROM plate_log WHERE at < ?`).bind(Date.now() - 3 * 365 * DAY),
+  ]);
+  return c.json({ url: link.url });
+});
+
+app.get('/admin/plate', async c => {
+  const link = await plateLink(c);
+  const { results } = await c.env.DB.prepare(`SELECT name, at FROM plate_log ORDER BY at DESC LIMIT 100`).all<{ name: string; at: number }>();
+  return c.json({ url: link?.url ?? '', owner: link?.owner ?? '', log: results });
+});
+
+app.put('/admin/plate', async c => {
+  const b = await body<{ url: string; owner: string }>(c);
+  const url = parsePlateLink(str(b.url, 2000));
+  if (!url) return fail(c, 400, 'Bitte den vollständigen Teilungs-Link von https://www.feuerwehrapp.at einfügen.');
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('plateLink', ?)`)
+    .bind(JSON.stringify({ url, owner: str(b.owner, 80) })).run();
+  return c.json({ ok: true });
+});
+
+app.delete('/admin/plate', async c => {
+  await c.env.DB.prepare(`DELETE FROM settings WHERE key = 'plateLink'`).run();
   return c.json({ ok: true });
 });
 

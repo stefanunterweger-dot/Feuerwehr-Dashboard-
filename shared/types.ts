@@ -88,6 +88,52 @@ export interface Settings {
   liveCode: string;
 }
 
+// ---------- Rettungskarten
+
+/** Antriebsarten: V Verbrenner, H Hybrid, P Plug-in-Hybrid, E Elektro, G Gas (CNG/LPG), W Wasserstoff */
+export const DRIVES = {
+  E: 'Elektro', P: 'Plug-in-Hybrid', H: 'Hybrid', W: 'Wasserstoff', G: 'Gas (CNG/LPG)', V: 'Verbrenner',
+} as const;
+export type Drive = keyof typeof DRIVES;
+/** Antriebe mit Hochvolt- oder Hochdruck-Gefahr */
+export const HAZARD_DRIVES: Drive[] = ['E', 'P', 'H', 'W', 'G'];
+
+export interface RescueMake {
+  id: string;
+  name: string;
+  /** Offizielles Rettungskarten-Portal des Herstellers */
+  portal?: string;
+  aliases?: string[];
+}
+
+export interface RescueSheet {
+  id: string;
+  make: string;
+  model: string;
+  variant?: string;
+  from?: number | null;
+  to?: number | null;
+  drives: Drive[];
+  /** Offizielle Adresse der Rettungskarte (PDF beim Hersteller) */
+  url: string;
+  /** von einem Admin ergänzt */
+  custom?: boolean;
+  note?: string;
+}
+
+export interface RescuePack {
+  drives: Drive[];
+  makes: string[];
+  /** nur Fahrzeuge ab diesem Baujahr (null = alle) */
+  from: number | null;
+}
+
+export interface PlateLinkInfo {
+  configured: boolean;
+  /** in wessen Namen die Abfragen bei feuerwehrapp.at protokolliert werden */
+  owner: string;
+}
+
 export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltung', 'Bewerb', 'Sonstiges'] as const;
 
 export interface EventItem {

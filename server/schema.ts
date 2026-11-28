@@ -105,6 +105,29 @@ const MIGRATIONS: string[][] = [
     )`,
     `DELETE FROM settings WHERE key = 'registrationCode'`,
   ],
+  // 6: Rettungskarten – von Admins ergänzte Fahrzeuge; Protokoll der Kennzeichenabfrage (wer hat den Link geöffnet)
+  [
+    `CREATE TABLE IF NOT EXISTS rescue_custom (
+      id TEXT PRIMARY KEY,
+      make TEXT NOT NULL,
+      model TEXT NOT NULL,
+      variant TEXT NOT NULL DEFAULT '',
+      year_from INTEGER,
+      year_to INTEGER,
+      drives TEXT NOT NULL DEFAULT '',
+      url TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      created_by TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS plate_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      member_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS plate_log_at ON plate_log (at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;
