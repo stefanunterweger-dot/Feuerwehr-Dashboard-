@@ -198,7 +198,7 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; col
 .list-item:disabled { cursor: default; }
 
 /* Druckansicht des QR-Codes (nur beim Drucken sichtbar) */
-.print-poster { display: none; }
+.print-poster, .print-plan { display: none; }
 @media print {
   #root { display: none !important; }
   html, body { background: #fff !important; height: auto; overflow: visible; }
@@ -210,6 +210,13 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; col
   .print-poster .code { font-size: 15pt; }
   .print-poster .code b { font-family: var(--font-display); font-size: 22pt; letter-spacing: 0.12em; }
   .print-poster .note { font-size: 10pt; color: #555; margin-top: 10mm; }
+  .print-plan { display: block; color: #000; font-family: var(--font); padding: 8mm; }
+  .print-plan h1 { font-family: var(--font-display); font-weight: 400; font-size: 26pt; letter-spacing: 0.04em; color: #991b1b; margin: 0 0 5mm; }
+  .print-plan table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+  .print-plan th, .print-plan td { text-align: left; padding: 2mm 2mm; border-bottom: 0.3mm solid #ccc; vertical-align: top; }
+  .print-plan th { border-bottom: 0.6mm solid #991b1b; }
+  .print-plan tr { break-inside: avoid; }
+  .print-plan .note { font-size: 9pt; color: #555; margin-top: 6mm; }
 }
 
 /* ---------- Quiz ---------- */

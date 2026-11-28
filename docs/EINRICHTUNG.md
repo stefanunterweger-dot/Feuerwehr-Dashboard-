@@ -90,7 +90,9 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 3. Jeder Kamerad: App installieren (Schritt 7), in der App **QR-Code scannen** (oder den Code darunter abtippen),
    **Namen wählen** – fertig. Pro Kamerad ist ein Gerät möglich.
 
-Termine pflegst du direkt im Tab **Termine**.
+Termine pflegst du direkt im Tab **Termine** (nur Admins): **Neu** → für wiederkehrende Termine bei
+„Wiederholen“ z. B. „monatlich am 1. Freitag“ wählen – damit ist der ganze Jahresplan in einem Schritt angelegt.
+Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender übernehmen.
 
 ## Schritt 7: App am Handy installieren
 

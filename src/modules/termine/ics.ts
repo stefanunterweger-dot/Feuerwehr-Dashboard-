@@ -13,9 +13,8 @@ const localDate = (ms: number) => {
 };
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
-export function toIcs(e: EventItem): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FF Sirnitz//Einsatz-App//DE', 'BEGIN:VEVENT',
-    `UID:${e.id}@ff-sirnitz-app`, `DTSTAMP:${utc(Date.now())}`];
+function vevent(e: EventItem): string[] {
+  const lines = ['BEGIN:VEVENT', `UID:${e.id}@ff-sirnitz-app`, `DTSTAMP:${utc(Date.now())}`];
   if (e.allDay) {
     // Ende ist bei ganztägig exklusiv: Folgetag über das Kalenderdatum (nicht +24 h – Zeitumstellung!)
     const end = new Date(e.endsAt ?? e.startsAt);
@@ -27,16 +26,22 @@ export function toIcs(e: EventItem): string {
   lines.push(`SUMMARY:${esc(`FF Sirnitz: ${e.title}`)}`);
   if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
   if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
-  lines.push('END:VEVENT', 'END:VCALENDAR');
-  return lines.join('\r\n');
+  lines.push('END:VEVENT');
+  return lines;
 }
 
-export function downloadIcs(e: EventItem) {
-  const blob = new Blob([toIcs(e)], { type: 'text/calendar;charset=utf-8' });
+/** Kalenderdatei mit einem oder mehreren Terminen */
+export function toIcs(events: EventItem[]): string {
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FF Sirnitz//Einsatz-App//DE', 'X-WR-CALNAME:FF Sirnitz',
+    ...events.flatMap(vevent), 'END:VCALENDAR'].join('\r\n');
+}
+
+export function downloadIcs(events: EventItem[], name: string) {
+  const blob = new Blob([toIcs(events)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${e.title.replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'termin'}.ics`;
+  a.download = `${name.replace(/[^\wäöüÄÖÜß -]/g, '').trim() || 'termine'}.ics`;
   document.body.appendChild(a);
   a.click();
   a.remove();

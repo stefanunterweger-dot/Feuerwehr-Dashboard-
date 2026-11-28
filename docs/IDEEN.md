@@ -52,7 +52,7 @@ Sortiert nach Nutzen im Einsatz. **Fett** = meine Empfehlung für die nächsten 
 | 4 | **Atemschutzüberwachung** digital: Trupp anlegen, Startdruck, Uhr mit Warnung bei 1/3 und 2/3 Luftverbrauch | Unterstützt den Atemschutzüberwacher, läuft offline | mittel |
 | 5 | **Wichtige Telefonnummern** (BH, Bürgermeister, Wasserversorger, Abschleppdienst, Nachbarwehren, LAWZ) | Ein Tipp zum Anrufen statt suchen | klein |
 | 6 | **Fahrzeuge & Geräte:** Checkliste nach Einsatz/Übung, Mängelmeldung mit Foto | Nichts fehlt beim nächsten Einsatz | mittel |
-| 7 | **Termine erweitern:** Zu-/Absage, Anwesenheitsliste, Kalender-Abo (Termine erscheinen automatisch im Handy-Kalender) | Weniger WhatsApp-Chaos, Ausbildungsnachweis | mittel |
+| 7 | **Termine erweitern:** Zu-/Absage, Anwesenheitsliste, Kalender-Abo (Termine erscheinen automatisch im Handy-Kalender). ✅ Schon da: Jahresplan, Serientermine, Duplizieren, Drucken, alle Termine in den Kalender | Weniger WhatsApp-Chaos, Ausbildungsnachweis | mittel |
 | 8 | **Einsatztagebuch / Bericht:** Zeiten, Fahrzeuge, Mannschaft, Maßnahmen → als PDF für den Bericht | Spart Schreibarbeit nach dem Einsatz | groß |
 | 9 | **Fristen:** Atemschutz-Untersuchung, Lehrgänge, Führerschein C – Erinnerung vor Ablauf | Niemand fällt unbemerkt aus | klein |
 | 10 | **Objektinfos** für besondere Objekte (BMA, Zufahrt, Schlüsseltresor, Gefahren) | Schnelle Lageinfos beim Anfahren | mittel |

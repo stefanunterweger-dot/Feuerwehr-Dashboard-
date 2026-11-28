@@ -546,13 +546,34 @@ function readEvent(b: Partial<EventItem>): string | Omit<EventItem, 'id' | 'crea
 }
 
 app.get('/events', async c => {
-  // Standard: ab heute (Zeitpunkt kommt vom Gerät, damit "heute" in Ortszeit gilt); mit past=1 auch das letzte Jahr
+  // Zeitraum kommt vom Gerät (Ortszeit): from = ab (Standard: heute), to = bis ausschließlich (z. B. Jahresansicht)
   const from = Number(c.req.query('from')) || Date.now() - DAY;
   const since = c.req.query('past') === '1' ? from - 365 * DAY : from;
+  const to = Number(c.req.query('to')) || Number.MAX_SAFE_INTEGER;
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM events WHERE COALESCE(ends_at, starts_at) >= ? ORDER BY starts_at LIMIT 500`,
-  ).bind(since).all<EventRow>();
+    `SELECT * FROM events WHERE COALESCE(ends_at, starts_at) >= ? AND starts_at < ? ORDER BY starts_at LIMIT 1000`,
+  ).bind(since, to).all<EventRow>();
   return c.json(results.map(toEvent));
+});
+
+/** Serie anlegen: gleicher Termin an mehreren Tagen (z. B. Monatsübung jeden 1. Freitag) */
+app.post('/events/series', requireAdmin, async c => {
+  const b = await body<EventItem & { starts: number[] }>(c);
+  const e = readEvent(b);
+  if (typeof e === 'string') return fail(c, 400, e);
+  const starts = Array.isArray(b.starts) ? [...new Set(b.starts.map(Number))].filter(n => Number.isFinite(n) && n > 0) : [];
+  if (!starts.length) return fail(c, 400, 'Keine Termine in der Serie');
+  if (starts.length > 120) return fail(c, 400, 'Höchstens 120 Termine auf einmal');
+  const duration = e.endsAt === null ? null : e.endsAt - e.startsAt;
+  const now = Date.now();
+  const by = c.get('user').name;
+  await c.env.DB.batch(starts.map(s =>
+    c.env.DB.prepare(
+      `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(randomHex(8), e.title, e.category, s, duration === null ? null : s + duration, e.allDay ? 1 : 0, e.location, e.description, by, now, now),
+  ));
+  return c.json({ created: starts.length });
 });
 
 app.post('/events', requireAdmin, async c => {

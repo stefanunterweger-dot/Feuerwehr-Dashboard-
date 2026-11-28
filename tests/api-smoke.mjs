@@ -133,6 +133,22 @@ await step('Termine: Admin legt an, Mitglied sieht', async () => {
   assert.equal((await max('GET', '/events?past=1')).data.length, 2);
 });
 
+await step('Termine: Serie (nur Admin) und Jahresansicht', async () => {
+  const base = new Date(new Date().getFullYear() + 1, 0, 1, 19, 0).getTime();
+  const starts = Array.from({ length: 12 }, (_, i) => new Date(new Date(base).getFullYear(), i, 1, 19, 0).getTime());
+  assert.equal((await max('POST', '/events/series', { title: 'Hack', startsAt: base, starts })).status, 403);
+  assert.equal((await admin('POST', '/events/series', { title: 'Zu viel', startsAt: base, starts: Array.from({ length: 121 }, (_, i) => base + i * 86400000) })).status, 400);
+  const r = await admin('POST', '/events/series', { title: 'Monatsübung', category: 'Übung', startsAt: base, endsAt: base + 7200000, starts });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.created, 12);
+  const y = new Date(base).getFullYear();
+  const year = (await max('GET', `/events?from=${new Date(y, 0, 1).getTime()}&to=${new Date(y + 1, 0, 1).getTime()}`)).data;
+  assert.equal(year.filter(e => e.title === 'Monatsübung').length, 12);
+  assert.ok(year.every(e => e.endsAt - e.startsAt === 7200000), 'Dauer wird für jeden Serientermin übernommen');
+  const prev = (await max('GET', `/events?from=${new Date(y - 1, 0, 1).getTime()}&to=${new Date(y, 0, 1).getTime()}`)).data;
+  assert.equal(prev.filter(e => e.title === 'Monatsübung').length, 0);
+});
+
 await step('Einstellungen: Live-Link nur von feuerwehr.einsatz.or.at', async () => {
   assert.equal((await admin('PUT', '/settings', { liveUrl: 'https://evil.example/x' })).status, 400);
   assert.equal((await admin('PUT', '/settings', { liveUrl: 'javascript:alert(1)' })).status, 400);

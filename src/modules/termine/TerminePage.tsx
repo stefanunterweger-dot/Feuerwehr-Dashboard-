@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarPlus, Clock, MapPin, Navigation, Pencil, Plus, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Navigation, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { EVENT_CATEGORIES, type EventItem } from '../../../shared/types';
 import { api, getCached } from '../../lib/api';
 import { openNavigation, placeFromText } from '../../lib/geo';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import { downloadIcs } from './ics';
+import { MAX_SERIES, repeatLabel, seriesStarts, type Repeat } from './series';
 
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const yearStart = (y: number) => new Date(y, 0, 1).getTime();
 const fmtMonth = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' });
 const fmtWeekday = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
 const fmtDate = new Intl.DateTimeFormat('de-AT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtShort = new Intl.DateTimeFormat('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
 const fmtTime = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' });
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+const catClass = (c: string) => `badge cat-${EVENT_CATEGORIES.indexOf(c as never)}`;
 
 function timeText(e: EventItem): string {
   if (e.allDay) {
@@ -25,40 +30,49 @@ function timeText(e: EventItem): string {
     : `${start} Uhr bis ${fmtDate.format(e.endsAt)}, ${fmtTime.format(e.endsAt)} Uhr`;
 }
 
+type View = { mode: 'upcoming' } | { mode: 'year'; year: number };
+/** Vorlage für das Formular: bestehender Termin (bearbeiten) oder Vorschlag (neu/duplizieren) */
+type Editing = { event: EventItem; isNew: boolean } | 'new';
+
 export function TerminePage() {
   const { me } = useAuth();
   const toError = useApiError();
   const isAdmin = me?.role === 'admin';
+  const [view, setView] = useState<View>({ mode: 'upcoming' });
   const [events, setEvents] = useState<EventItem[] | null>(null);
-  const [past, setPast] = useState(false);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<EventItem | null>(null);
-  const [editing, setEditing] = useState<EventItem | 'new' | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [printing, setPrinting] = useState(false);
 
   const load = useCallback(() => {
-    // fester Speicherschlüssel, damit der Offline-Stand auch am nächsten Tag noch da ist
-    getCached<EventItem[]>(`/events?from=${startOfToday()}${past ? '&past=1' : ''}`, past ? 'events-past' : 'events')
-      .then(r => { setEvents(r.data); setError(''); })
-      .catch(err => setError(toError(err)));
-  }, [past, toError]);
+    // feste Speicherschlüssel, damit der Offline-Stand erhalten bleibt
+    const req = view.mode === 'upcoming'
+      ? getCached<EventItem[]>(`/events?from=${startOfToday()}`, 'events')
+      : getCached<EventItem[]>(`/events?from=${yearStart(view.year)}&to=${yearStart(view.year + 1)}`, `events-${view.year}`);
+    req.then(r => { setEvents(r.data); setError(''); }).catch(err => setError(toError(err)));
+  }, [view, toError]);
 
   useEffect(load, [load]);
 
-  // Kommende Termine aufsteigend; vergangene darunter, neueste zuerst
-  const { upcoming, earlier } = useMemo(() => {
-    const today = startOfToday();
-    const all = events ?? [];
-    const group = (list: EventItem[]) => {
-      const map = new Map<string, EventItem[]>();
-      for (const e of list) map.set(fmtMonth.format(e.startsAt), [...(map.get(fmtMonth.format(e.startsAt)) ?? []), e]);
-      return [...map];
-    };
-    return {
-      upcoming: group(all.filter(e => (e.endsAt ?? e.startsAt) >= today)),
-      earlier: group(all.filter(e => (e.endsAt ?? e.startsAt) < today).reverse()),
-    };
+  useEffect(() => {
+    if (!printing) return;
+    const done = () => setPrinting(false);
+    window.addEventListener('afterprint', done);
+    const t = setTimeout(() => window.print(), 100);
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
+  }, [printing]);
+
+  const groups = useMemo(() => {
+    const map = new Map<string, EventItem[]>();
+    for (const e of events ?? []) {
+      const key = fmtMonth.format(e.startsAt);
+      map.set(key, [...(map.get(key) ?? []), e]);
+    }
+    return [...map];
   }, [events]);
-  const groups = past ? [...upcoming, ...earlier.map(([m, l]) => [`Vergangen · ${m}`, l] as [string, EventItem[]])] : upcoming;
+
+  const year = view.mode === 'year' ? view.year : new Date().getFullYear();
 
   return (
     <div className="stack">
@@ -67,13 +81,33 @@ export function TerminePage() {
         {isAdmin && <button className="btn small" onClick={() => setEditing('new')}><Plus /> Neu</button>}
       </div>
       <div className="chips">
-        <button className="chip" aria-pressed={!past} onClick={() => setPast(false)}>Kommende</button>
-        <button className="chip" aria-pressed={past} onClick={() => setPast(true)}>Mit vergangenen</button>
+        <button className="chip" aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
+        <button className="chip" aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
       </div>
+
+      {view.mode === 'year' && (
+        <div className="card stack" style={{ gap: 10 }}>
+          <div className="row">
+            <button className="btn ghost small" aria-label="Vorheriges Jahr" onClick={() => setView({ mode: 'year', year: view.year - 1 })}><ChevronLeft /></button>
+            <div className="grow center display" style={{ fontSize: 28 }}>{view.year}</div>
+            <button className="btn ghost small" aria-label="Nächstes Jahr" onClick={() => setView({ mode: 'year', year: view.year + 1 })}><ChevronRight /></button>
+          </div>
+          <div className="small muted center">{events ? `${events.length} Termine` : 'Lade …'}</div>
+          <div className="btn-row">
+            <button className="btn secondary" disabled={!events?.length} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
+            <button className="btn secondary" disabled={!events?.length} onClick={() => events && downloadIcs(events, `FF Sirnitz Termine ${view.year}`)}>
+              <CalendarPlus /> Alle in Kalender
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && <div className="banner red">{error}</div>}
       {events && !groups.length && (
-        <div className="empty">Keine Termine eingetragen.{isAdmin ? ' Mit „Neu“ legst du den ersten an.' : ''}</div>
+        <div className="empty">
+          {view.mode === 'year' ? `Für ${view.year} sind noch keine Termine eingetragen.` : 'Keine kommenden Termine.'}
+          {isAdmin ? ' Mit „Neu“ legst du Termine an – auch als Serie (z. B. jeden 1. Freitag).' : ''}
+        </div>
       )}
 
       {groups.map(([month, list]) => (
@@ -92,7 +126,7 @@ export function TerminePage() {
                     <div className="title">{e.title}</div>
                     <div className="sub">{timeText(e)}{e.location ? ` · ${e.location}` : ''}</div>
                   </span>
-                  <span className={`badge cat-${EVENT_CATEGORIES.indexOf(e.category as never)}`}>{e.category}</span>
+                  <span className={catClass(e.category)}>{e.category}</span>
                 </button>
               );
             })}
@@ -105,24 +139,26 @@ export function TerminePage() {
           event={selected}
           isAdmin={isAdmin}
           onClose={() => setSelected(null)}
-          onEdit={() => { setEditing(selected); setSelected(null); }}
+          onEdit={() => { setEditing({ event: selected, isNew: false }); setSelected(null); }}
+          onDuplicate={() => { setEditing({ event: selected, isNew: true }); setSelected(null); }}
           onDeleted={() => { setSelected(null); load(); }}
         />
       )}
       {editing && (
-        <EditSheet event={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
+        <EditSheet editing={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
       )}
+      {printing && events && view.mode === 'year' && createPortal(<PrintPlan year={view.year} events={events} />, document.body)}
     </div>
   );
 }
 
-function EventSheet({ event: e, isAdmin, onClose, onEdit, onDeleted }: {
-  event: EventItem; isAdmin: boolean; onClose: () => void; onEdit: () => void; onDeleted: () => void;
+function EventSheet({ event: e, isAdmin, onClose, onEdit, onDuplicate, onDeleted }: {
+  event: EventItem; isAdmin: boolean; onClose: () => void; onEdit: () => void; onDuplicate: () => void; onDeleted: () => void;
 }) {
   const toError = useApiError();
   const [error, setError] = useState('');
   const remove = async () => {
-    if (!confirm(`Termin „${e.title}“ löschen?`)) return;
+    if (!confirm(`Termin „${e.title}“ am ${fmtShort.format(e.startsAt)} löschen?`)) return;
     try {
       await api.del(`/events/${e.id}`);
       onDeleted();
@@ -133,7 +169,7 @@ function EventSheet({ event: e, isAdmin, onClose, onEdit, onDeleted }: {
   return (
     <Sheet onClose={onClose}>
       <div className="stack">
-        <span className={`badge cat-${EVENT_CATEGORIES.indexOf(e.category as never)}`} style={{ alignSelf: 'flex-start' }}>{e.category}</span>
+        <span className={catClass(e.category)} style={{ alignSelf: 'flex-start' }}>{e.category}</span>
         <h2>{e.title}</h2>
         <div>
           <div className="kv"><span className="k"><Clock size={14} /> Wann</span><span className="v">{fmtDate.format(e.startsAt)}<br />{timeText(e)}</span></div>
@@ -141,14 +177,17 @@ function EventSheet({ event: e, isAdmin, onClose, onEdit, onDeleted }: {
         </div>
         {e.description && <div className="explain prose">{e.description}</div>}
         <div className="btn-row">
-          <button className="btn secondary" onClick={() => downloadIcs(e)}><CalendarPlus /> In Kalender</button>
+          <button className="btn secondary" onClick={() => downloadIcs([e], e.title)}><CalendarPlus /> In Kalender</button>
           {e.location && <button className="btn secondary" onClick={() => openNavigation(placeFromText(e.location), false)}><Navigation /> Hinfahren</button>}
         </div>
         {isAdmin && (
-          <div className="btn-row">
-            <button className="btn ghost" onClick={onEdit}><Pencil /> Bearbeiten</button>
+          <>
+            <div className="btn-row">
+              <button className="btn ghost" onClick={onEdit}><Pencil /> Bearbeiten</button>
+              <button className="btn ghost" onClick={onDuplicate}><Copy /> Duplizieren</button>
+            </div>
             <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>
-          </div>
+          </>
         )}
         <div className="msg error">{error}</div>
         <div className="small muted">Eingetragen von {e.createdBy}</div>
@@ -163,34 +202,52 @@ const toTimeInput = (ms: number) => { const d = new Date(ms); return `${pad(d.ge
 /** Datum + Uhrzeit aus den Eingabefeldern als Ortszeit */
 const combine = (date: string, time: string) => new Date(`${date}T${time || '00:00'}`).getTime();
 
-function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClose: () => void; onSaved: () => void }) {
+const REPEATS: Repeat[] = ['none', 'weekly', 'biweekly', 'monthly-weekday', 'monthly-date', 'yearly'];
+
+function EditSheet({ editing, onClose, onSaved }: { editing: Editing; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
+  const tpl = editing === 'new' ? null : editing.event;
+  const editId = editing !== 'new' && !editing.isNew ? editing.event.id : null; // null = neu anlegen
   const tomorrow = startOfToday() + 86400000 + 19 * 3600000; // Vorschlag: morgen 19:00
-  const [title, setTitle] = useState(event?.title ?? '');
-  const [category, setCategory] = useState(event?.category ?? 'Übung');
-  const [allDay, setAllDay] = useState(event?.allDay ?? false);
-  const [date, setDate] = useState(toDateInput(event?.startsAt ?? tomorrow));
-  const [start, setStart] = useState(toTimeInput(event?.startsAt ?? tomorrow));
-  const [endDate, setEndDate] = useState(event?.endsAt ? toDateInput(event.endsAt) : '');
-  const [end, setEnd] = useState(event?.endsAt && !event.allDay ? toTimeInput(event.endsAt) : '');
-  const [location, setLocation] = useState(event?.location ?? 'Gerätehaus');
-  const [description, setDescription] = useState(event?.description ?? '');
+  const [title, setTitle] = useState(tpl?.title ?? '');
+  const [category, setCategory] = useState(tpl?.category ?? 'Übung');
+  const [allDay, setAllDay] = useState(tpl?.allDay ?? false);
+  const [date, setDate] = useState(toDateInput(tpl?.startsAt ?? tomorrow));
+  const [start, setStart] = useState(toTimeInput(tpl?.startsAt ?? tomorrow));
+  const [endDate, setEndDate] = useState(tpl?.endsAt && !sameDay(tpl.startsAt, tpl.endsAt) ? toDateInput(tpl.endsAt) : '');
+  const [end, setEnd] = useState(tpl?.endsAt && !tpl.allDay ? toTimeInput(tpl.endsAt) : '');
+  const [location, setLocation] = useState(tpl?.location ?? 'Gerätehaus');
+  const [description, setDescription] = useState(tpl?.description ?? '');
+  const [repeat, setRepeat] = useState<Repeat>('none');
+  // "Bis" folgt automatisch dem Jahresende des ersten Termins, bis man es selbst ändert
+  const [untilInput, setUntilInput] = useState<string | null>(null);
+  const until = untilInput ?? (date ? `${date.slice(0, 4)}-12-31` : '');
+  const setUntil = (v: string) => setUntilInput(v);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const firstStart = date ? combine(date, allDay ? '00:00' : start) : NaN;
+  const starts = useMemo(
+    () => (repeat === 'none' || !Number.isFinite(firstStart) || !until ? [] : seriesStarts(new Date(firstStart), repeat, new Date(`${until}T00:00`))),
+    [repeat, firstStart, until],
+  );
 
   const save = async () => {
     if (!title.trim()) return setError('Bitte einen Titel eingeben.');
     if (!date) return setError('Bitte ein Datum wählen.');
-    const startsAt = combine(date, allDay ? '00:00' : start);
+    const startsAt = firstStart;
     let endsAt: number | null = null;
     if (allDay) endsAt = endDate && endDate !== date ? combine(endDate, '00:00') : null;
     else if (end) endsAt = combine(endDate || date, end);
     else if (endDate) return setError('Bitte auch die Ende-Uhrzeit angeben (oder das Ende-Datum leeren).');
     if (endsAt !== null && endsAt < startsAt) return setError('Das Ende liegt vor dem Beginn.');
+    if (repeat !== 'none' && starts.length < 1) return setError('Das Wiederholungs-Ende liegt vor dem ersten Termin.');
+    if (repeat !== 'none' && starts.length > 1 && !confirm(`${starts.length} Termine anlegen (${repeatLabel(repeat, new Date(startsAt))})?`)) return;
     setBusy(true);
     try {
       const payload = { title, category, allDay, startsAt, endsAt, location, description };
-      if (event) await api.put(`/events/${event.id}`, payload);
+      if (editId) await api.put(`/events/${editId}`, payload);
+      else if (repeat !== 'none') await api.post('/events/series', { ...payload, starts });
       else await api.post('/events', payload);
       onSaved();
     } catch (err) {
@@ -200,10 +257,12 @@ function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClo
     }
   };
 
+  const heading = editId ? 'Termin bearbeiten' : editing !== 'new' ? 'Termin duplizieren' : 'Neuer Termin';
+
   return (
     <Sheet onClose={onClose}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
-        <h2>{event ? 'Termin bearbeiten' : 'Neuer Termin'}</h2>
+        <h2>{heading}</h2>
         <div className="field"><label htmlFor="ev-title">Titel</label>
           <input id="ev-title" className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="z. B. Monatsübung Atemschutz" maxLength={120} />
         </div>
@@ -214,7 +273,7 @@ function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClo
         </div>
         <label className="check"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /> Ganztägig</label>
         <div className="row">
-          <div className="field grow"><label htmlFor="ev-date">Datum</label>
+          <div className="field grow"><label htmlFor="ev-date">{repeat === 'none' ? 'Datum' : 'Erster Termin'}</label>
             <input id="ev-date" className="input" type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
           {!allDay && (
@@ -233,6 +292,30 @@ function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClo
             </div>
           )}
         </div>
+
+        {!editId && (
+          <div className="card stack" style={{ background: 'var(--bg)', gap: 8 }}>
+            <div className="field"><label htmlFor="ev-repeat">Wiederholen</label>
+              <select id="ev-repeat" className="input" value={repeat} onChange={e => setRepeat(e.target.value as Repeat)}>
+                {REPEATS.map(r => (
+                  <option key={r} value={r}>{Number.isFinite(firstStart) ? repeatLabel(r, new Date(firstStart)) : r}</option>
+                ))}
+              </select>
+            </div>
+            {repeat !== 'none' && (
+              <>
+                <div className="field"><label htmlFor="ev-until">Bis einschließlich</label>
+                  <input id="ev-until" className="input" type="date" value={until} onChange={e => setUntil(e.target.value)} />
+                </div>
+                <div className="small">
+                  <b>{starts.length} Termine</b>{starts.length >= MAX_SERIES ? ` (Höchstzahl ${MAX_SERIES} erreicht)` : ''}
+                  {starts.length > 0 && <>: {starts.slice(0, 4).map(s => fmtShort.format(s)).join(', ')}{starts.length > 4 ? ' …' : ''}</>}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
         <div className="field"><label htmlFor="ev-loc">Ort</label>
           <input id="ev-loc" className="input" value={location} onChange={e => setLocation(e.target.value)} maxLength={200} />
         </div>
@@ -241,8 +324,37 @@ function EditSheet({ event, onClose, onSaved }: { event: EventItem | null; onClo
             placeholder="z. B. Treffpunkt, Ausrüstung, Ansprechperson" />
         </div>
         <div className="msg error">{error}</div>
-        <button className="btn" disabled={busy}>{busy ? 'Speichert …' : 'Speichern'}</button>
+        <button className="btn" disabled={busy}>
+          {busy ? 'Speichert …' : repeat !== 'none' && !editId ? `${starts.length} Termine speichern` : 'Speichern'}
+        </button>
       </form>
     </Sheet>
+  );
+}
+
+/** Druckansicht: Jahresplan als Tabelle */
+function PrintPlan({ year, events }: { year: number; events: EventItem[] }) {
+  return (
+    <div className="print-plan">
+      <h1>FF Sirnitz – Termine {year}</h1>
+      <table>
+        <thead><tr><th>Datum</th><th>Zeit</th><th>Termin</th><th>Art</th><th>Ort</th></tr></thead>
+        <tbody>
+          {events.map(e => (
+            <tr key={e.id}>
+              <td>{fmtShort.format(e.startsAt)}{new Date(e.startsAt).getFullYear() !== year ? ` ${new Date(e.startsAt).getFullYear()}` : ''}</td>
+              <td>
+                {e.allDay ? 'ganztägig' : `${fmtTime.format(e.startsAt)}${e.endsAt && sameDay(e.startsAt, e.endsAt) ? `–${fmtTime.format(e.endsAt)}` : ''}`}
+                {e.endsAt && !sameDay(e.startsAt, e.endsAt) ? ` bis ${fmtShort.format(e.endsAt)}` : ''}
+              </td>
+              <td>{e.title}</td>
+              <td>{e.category}</td>
+              <td>{e.location}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="note">Stand: {new Intl.DateTimeFormat('de-AT', { dateStyle: 'medium' }).format(Date.now())} – aktuelle Termine in der FF-Sirnitz-App</p>
+    </div>
   );
 }
