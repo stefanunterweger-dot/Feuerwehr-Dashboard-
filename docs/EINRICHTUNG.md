@@ -106,7 +106,8 @@ Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender 
 
 - **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm** → danach die App
   vom Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
-- **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren**
+- **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren** – oder die **Android-App** über den
+  QR-Code am Aushang (Anleitung auf der Download-Seite). Einrichtung der Android-App: siehe [APPS.md](APPS.md).
 
 ## Schritt 8 (optional): BlaulichtSMS verbinden
 
@@ -128,6 +129,14 @@ in der BlaulichtSMS-App.
 
 Telefonnummern aus BlaulichtSMS werden nicht angezeigt – nur Namen, Funktion und Rückmeldung, und nur für
 registrierte Kameraden.
+
+## Schritt 9 (optional): Kennzeichenabfrage und Rettungskarten
+
+1. Bei **feuerwehrapp.at** anmelden → „Token verwalten“ → Teilungs-Link erstellen.
+2. Admin-Bereich → **Kennzeichenabfrage (feuerwehrapp.at)**: Link einfügen, „Erstellt von“ ausfüllen → Speichern.
+   Ab jetzt gibt es im Reiter **Rettungskarten** den Knopf „Kennzeichen abfragen“ für alle.
+3. Admin-Bereich → **Rettungskarten**: Offline-Speicherung erst einschalten, wenn die Nutzung geklärt ist
+   (siehe [RETTUNGSKARTEN.md](RETTUNGSKARTEN.md) – dort auch Vorlagen für Anfragen an Euro NCAP und den LFV).
 
 ---
 

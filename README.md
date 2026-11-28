@@ -35,6 +35,11 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
   auch als Liste einfügbar) – danach dauerhaft angemeldet (HttpOnly-Cookie, in der DB nur ein HMAC). Ein Gerät pro
   Mitglied, Admins verwalten Geräte. Notfall-Zugang mit dem `SETUP_CODE`. Fehlversuche werden pro Name und IP begrenzt.
 - **Feuerwehr Einsatz Info:** Der Admin trägt den Login-Code einmal ein, der Live-Tab zeigt die Karte dann für alle
+- **Rettungskarten:** eigene Liste mit Links auf die offiziellen Hersteller-PDFs (`data/rettungskarten/`), Anzeige in
+  der App mit pdf.js über einen Durchreich-Abruf am Server (nur registrierte Geräte, freigegebene Quellen, keine
+  Speicherung), Kennzeichenabfrage über den Teilungs-Link von feuerwehrapp.at – siehe [docs/RETTUNGSKARTEN.md](docs/RETTUNGSKARTEN.md)
+- **Apps:** Android- und iPhone-Projekt mit Capacitor (zeigen die Web-App an), Android-App wird von GitHub gebaut und
+  kostenlos über die eigene Seite verteilt – siehe [docs/APPS.md](docs/APPS.md)
 - **Offline:** Der Service Worker speichert beim ersten Öffnen die ganze App inkl. Gefahrgut-Daten; Termine, Quiz
   und Einstellungen kommen ohne Netz aus dem zuletzt geladenen Stand
 - **Sicherheit:** Content-Security-Policy und weitere Header in `public/_headers`
