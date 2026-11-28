@@ -5,6 +5,7 @@ import { getCached } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
 import { useApiError } from '../../auth';
 import type { PageProps } from '../../App';
+import { EinsatzCard } from './EinsatzCard';
 
 export function LivePage({ navigateTo }: PageProps) {
   const toError = useApiError();
@@ -42,6 +43,8 @@ export function LivePage({ navigateTo }: PageProps) {
   return (
     <div className="stack">
       <h2 className="page-title">Einsatzlage – Live</h2>
+
+      <EinsatzCard navigateTo={navigateTo} />
 
       <form className="card red stack" onSubmit={e => { e.preventDefault(); void startNavigation(false); }}>
         <div className="small" style={{ fontWeight: 700, letterSpacing: '0.04em', opacity: 0.9 }}>EINSATZADRESSE NAVIGIEREN</div>

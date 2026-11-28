@@ -88,6 +88,38 @@ export interface EventItem {
   updatedAt: number;
 }
 
+// ---------- BlaulichtSMS (Einsatzdaten)
+
+export interface AlarmResponder {
+  name: string;
+  participation: 'yes' | 'no' | 'pending';
+  /** Freitext der Rückmeldung, z. B. "in 5 Minuten da" */
+  message: string;
+  functions: { short: string; name: string; bg: string | null; fg: string | null }[];
+}
+
+export interface Alarm {
+  id: string;
+  date: number;
+  /** Ende des Rückmelde-Zeitraums */
+  endDate: number | null;
+  author: string;
+  text: string;
+  groups: string[];
+  needsAcknowledgement: boolean;
+  alertedCount: number;
+  location: { lat: number | null; lng: number | null; address: string } | null;
+  responders: AlarmResponder[];
+}
+
+export interface EinsatzStatus {
+  /** false = BlaulichtSMS-Zugang in Cloudflare (noch) nicht eingetragen */
+  configured: boolean;
+  /** neueste zuerst: aktive Alarme der letzten 24 h und der letzte Alarm */
+  alarms: Alarm[];
+  fetchedAt: number;
+}
+
 /** Registrierungscode aus dem QR-Code: Großbuchstaben/Ziffern ohne verwechselbare Zeichen */
 export const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const formatCode = (s: string) => s.replace(/(.{5})(?=.)/g, '$1-');

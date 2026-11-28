@@ -16,6 +16,7 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 | `src/App.tsx` | Tab-Leiste – neuer Bereich = neuer Eintrag in `TABS` |
 | `src/styles.css` | Design (Farben/Abstände als Variablen, hell + dunkel) |
 | `server/` | Schnittstelle `/api` (Hono) – Login, Mitglieder, Daten |
+| `server/blaulichtsms.ts` | Abruf der Einsatzdaten aus BlaulichtSMS (optional, Zugang als Cloudflare-Secrets) |
 | `server/schema.ts` | Datenbank-Tabellen; legt sich selbst an und füllt Startdaten ein |
 | `functions/api/` | Cloudflare-Anbindung der Schnittstelle |
 | `shared/` | Typen, die Oberfläche und Server gemeinsam nutzen |
@@ -58,6 +59,9 @@ npm run preview                    # baut die App und startet http://localhost:8
 ```
 
 Ersteinrichtung lokal mit dem `SETUP_CODE` aus `.dev.vars`.
+
+**Einsatz-Anzeige (BlaulichtSMS) lokal testen** – mit einer Nachbildung der Schnittstelle, ohne echten Zugang:
+siehe Anleitung oben in `tests/mock-blaulichtsms.mjs`.
 
 **API-Tests** brauchen eine leere Datenbank und zwei Terminals:
 

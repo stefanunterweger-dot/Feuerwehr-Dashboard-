@@ -5,6 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from './env';
 import { ensureSchema } from './schema';
 import { hmacHex, randomCode, randomHex, safeEqual } from './crypto';
+import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
   EVENT_CATEGORIES,
   RANKS,
@@ -311,6 +312,7 @@ app.post('/emergency', async c => {
 app.use('/me', requireUser);
 app.use('/logout', requireUser);
 app.use('/settings', requireUser);
+app.use('/einsatz', requireUser);
 app.use('/quiz/*', requireUser);
 app.use('/events', requireUser);
 app.use('/events/*', requireUser);
@@ -325,6 +327,16 @@ app.post('/logout', async c => {
   await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(c.get('user').id).run();
   deleteCookie(c, DEVICE_COOKIE, { path: '/' });
   return c.json({ ok: true });
+});
+
+/** Aktuelle Einsätze aus BlaulichtSMS (nur Anzeige – alarmiert wird weiter über BlaulichtSMS) */
+app.get('/einsatz', async c => {
+  try {
+    return c.json(await einsatzStatus(c.env));
+  } catch (err) {
+    if (err instanceof BlsError) return fail(c, 503, err.message);
+    throw err;
+  }
 });
 
 app.get('/settings', async c => {

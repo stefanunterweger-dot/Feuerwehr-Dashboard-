@@ -56,7 +56,8 @@ const TABS: Tab[] = [
   { id: 'admin', label: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true, inTabbar: false },
 ];
 
-const tabFromHash = () => location.hash.replace('#', '') || 'live';
+// Adresse: #tab oder #tab?parameter (z. B. #gefahrstoff?un=1203)
+const tabFromHash = () => location.hash.replace('#', '').split('?')[0] || 'live';
 
 export function App() {
   const { phase } = useAuth();

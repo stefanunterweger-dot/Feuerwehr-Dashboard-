@@ -46,7 +46,7 @@ Sortiert nach Nutzen im Einsatz. **Fett** = meine Empfehlung für die nächsten 
 
 | # | Idee | Nutzen | Aufwand |
 |---|---|---|---|
-| 1 | **BlaulichtSMS anbinden** (offizielle Dashboard-Schnittstelle): aktueller Einsatz mit Text und Adresse → ein Tipp zur Navigation; Rückmeldungen mit Funktionen (wie viele Atemschutzträger, Maschinisten kommen) | Alarm und Rückmeldung bleiben bei BlaulichtSMS, die App ergänzt Navi, Gefahrgut und Überblick | mittel |
+| 1 | ✅ **BlaulichtSMS angebunden** – wartet nur noch auf den Dashboard-Zugang (Anleitung Schritt 8) | Einsatz, Navigation, Rückmeldungen nach Funktion, ERICard zur UN-Nummer im Alarmtext | erledigt |
 | 2 | **Push-Benachrichtigungen** für Mitteilungen und Übungen (nicht für Alarme – die kommen über BlaulichtSMS) | Infos kommen an, ohne die App zu öffnen | mittel |
 | 3 | **Hydranten & Löschwasserentnahmestellen** auf der Karte (aus OpenStreetMap + eigene Einträge) | Wasserversorgung schneller finden, auch für Nachbarwehren | mittel |
 | 4 | **Atemschutzüberwachung** digital: Trupp anlegen, Startdruck, Uhr mit Warnung bei 1/3 und 2/3 Luftverbrauch | Unterstützt den Atemschutzüberwacher, läuft offline | mittel |

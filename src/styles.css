@@ -233,6 +233,19 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; col
 
 iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
 
+/* ---------- Einsatz (BlaulichtSMS) ---------- */
+.card.alarm { background: var(--red); color: #fff; animation: alarm-in 0.3s ease-out; }
+.alarm-text { font-size: 18px; font-weight: 700; line-height: 1.3; white-space: pre-line; overflow-wrap: anywhere; }
+.responses { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.18); border-radius: 12px; padding: 10px; }
+.response-counts { display: flex; gap: 14px; font-size: 14px; }
+.response-counts b { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin-right: 3px; }
+.responder-list { display: flex; flex-direction: column; gap: 4px; }
+.responder { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.1); font-size: 14px; }
+.responder.yes { background: rgba(255,255,255,0.2); box-shadow: inset 4px 0 0 #4ade80; }
+.responder.no { opacity: 0.65; }
+.card.alarm .badge { background: #fff; color: #991b1b; }
+@keyframes alarm-in { from { transform: scale(0.98); opacity: 0.6; } to { transform: none; opacity: 1; } }
+
 /* ---------- Termine ---------- */
 .date-badge { width: 48px; flex-shrink: 0; border-radius: 10px; background: var(--red-soft); color: var(--red-ink); text-align: center; padding: 5px 0; line-height: 1.1; }
 .date-badge span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; }

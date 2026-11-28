@@ -17,7 +17,8 @@ export function GefahrstoffPage() {
   const [data, setData] = useState<GefahrgutData | null>(null);
   const [error, setError] = useState('');
   const [hin, setHin] = useState('');
-  const [un, setUn] = useState('');
+  // Direktaufruf mit UN-Nummer, z. B. aus dem Alarmtext: #gefahrstoff?un=1203
+  const [un, setUn] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('un')?.replace(/\D/g, '').slice(0, 4) ?? '');
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<AdrItem | null>(null);
   const [showTerms, setShowTerms] = useState(false);

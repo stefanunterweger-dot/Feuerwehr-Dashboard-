@@ -2,10 +2,16 @@ import type { Me } from '../shared/types';
 
 export interface Env {
   DB: D1Database;
-  /** Geheimer Schlüssel ("Pepper") für PIN-Hashes – in Cloudflare als Secret hinterlegt */
+  /** Geheimer Schlüssel für die Geräte-Anmeldung (HMAC) – in Cloudflare als Secret hinterlegt */
   APP_SECRET: string;
-  /** Einmaliger Code für die Ersteinrichtung des ersten Admins */
+  /** Code für die Ersteinrichtung und den Notfall-Zugang für Admins */
   SETUP_CODE?: string;
+  /** BlaulichtSMS-Dashboard-Zugang (optional) – alle drei als Secrets in Cloudflare */
+  BLAULICHTSMS_CUSTOMER_ID?: string;
+  BLAULICHTSMS_USERNAME?: string;
+  BLAULICHTSMS_PASSWORD?: string;
+  /** Nur für Tests: andere Adresse der BlaulichtSMS-Schnittstelle */
+  BLAULICHTSMS_API?: string;
 }
 
 export type AppEnv = { Bindings: Env; Variables: { user: Me } };
