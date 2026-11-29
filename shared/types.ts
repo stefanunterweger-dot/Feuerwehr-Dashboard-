@@ -33,6 +33,8 @@ export interface ImportRow {
   lastName: string;
   passNumber: string;
   rank?: string;
+  /** Zuteilungen (Gruppen-IDs) */
+  groups?: string[];
 }
 
 export interface ImportResult {
@@ -59,6 +61,8 @@ export interface Member extends Me {
   /** Registriertes Gerät (max. eines pro Mitglied) */
   device: DeviceInfo | null;
   quizCount: number;
+  /** Zuteilungen (Gruppen-IDs) */
+  groups: string[];
 }
 
 export interface QuizCategory {
@@ -136,7 +140,13 @@ export interface PlateLinkInfo {
   owner: string;
 }
 
-export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltung', 'Bewerb', 'Sonstiges'] as const;
+export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltung', 'Bewerb', 'Sonstiges', 'Ausrückung'] as const;
+
+/** Gruppe/Zuteilung, z. B. 1. Zug, Atemschutz – bestimmt, wer Benachrichtigungen zu einem Termin bekommt */
+export interface Group {
+  id: string;
+  name: string;
+}
 
 export interface EventItem {
   id: string;
@@ -148,6 +158,8 @@ export interface EventItem {
   allDay: boolean;
   location: string;
   description: string;
+  /** Zielgruppen (leer = alle) */
+  groups: string[];
   createdBy: string;
   updatedAt: number;
 }

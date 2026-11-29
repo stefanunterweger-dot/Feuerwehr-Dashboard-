@@ -10,6 +10,8 @@ export interface Env {
   BLAULICHTSMS_CUSTOMER_ID?: string;
   BLAULICHTSMS_USERNAME?: string;
   BLAULICHTSMS_PASSWORD?: string;
+  /** Schlüssel für den täglichen Wecker (Termin-Erinnerungen), optional – siehe cron-worker/ */
+  CRON_KEY?: string;
   /** Nur für Tests: andere Adresse der BlaulichtSMS-Schnittstelle */
   BLAULICHTSMS_API?: string;
 }

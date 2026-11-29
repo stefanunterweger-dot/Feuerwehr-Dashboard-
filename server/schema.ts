@@ -128,6 +128,49 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS plate_log_at ON plate_log (at)`,
   ],
+  // 7: Gruppen (Züge, Atemschutz, Maschinisten …), Zielgruppen von Terminen, Push-Benachrichtigungen
+  [
+    `CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, sort INTEGER NOT NULL DEFAULT 0)`,
+    `INSERT OR IGNORE INTO groups (id, name, sort) VALUES
+      ('zug1', '1. Zug', 1), ('zug2', '2. Zug', 2), ('atemschutz', 'Atemschutz', 3), ('maschinisten', 'Maschinisten', 4)`,
+    `CREATE TABLE IF NOT EXISTS member_groups (
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      PRIMARY KEY (member_id, group_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS event_groups (
+      event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+      PRIMARY KEY (event_id, group_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS push_subs (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      last_ok INTEGER
+    )`,
+    `CREATE TABLE IF NOT EXISTS push_queue (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sub_id TEXT NOT NULL REFERENCES push_subs(id) ON DELETE CASCADE,
+      payload TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS push_queue_next ON push_queue (next_at)`,
+    // Erinnerung 7 Tage vorher: reminder_at gesetzt = erledigt (gesendet oder bewusst ausgelassen)
+    `CREATE TABLE IF NOT EXISTS event_push (
+      event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+      reminder_at INTEGER
+    )`,
+    // Bestehende Termine in den nächsten 7 Tagen nicht nachträglich erinnern
+    `INSERT OR IGNORE INTO event_push (event_id, reminder_at)
+      SELECT id, CAST(strftime('%s', 'now') AS INTEGER) * 1000 FROM events
+      WHERE starts_at <= (CAST(strftime('%s', 'now') AS INTEGER) + 7 * 86400) * 1000`,
+    `INSERT OR IGNORE INTO settings (key, value) VALUES ('pushTick', '0')`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

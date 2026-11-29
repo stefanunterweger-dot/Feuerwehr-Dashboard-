@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Navigation, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
-import { EVENT_CATEGORIES, type EventItem } from '../../../shared/types';
+import { Bell, CalendarPlus, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Navigation, Pencil, Plus, Printer, Trash2, Users } from 'lucide-react';
+import { EVENT_CATEGORIES, type EventItem, type Group } from '../../../shared/types';
+import { pushState, enablePush, type PushState } from '../../lib/push';
 import { api, getCached } from '../../lib/api';
 import { openNavigation, placeFromText } from '../../lib/geo';
 import { useApiError, useAuth } from '../../auth';
@@ -31,6 +32,13 @@ function timeText(e: EventItem): string {
 }
 
 type View = { mode: 'upcoming' } | { mode: 'year'; year: number };
+type GroupInfo = { groups: Group[]; mine: string[] };
+
+/** Für wen ist der Termin? Leer = alle */
+function audience(e: EventItem, info: GroupInfo | null): string {
+  if (!e.groups?.length) return '';
+  return e.groups.map(id => info?.groups.find(g => g.id === id)?.name ?? '').filter(Boolean).join(', ');
+}
 /** Vorlage für das Formular: bestehender Termin (bearbeiten) oder Vorschlag (neu/duplizieren) */
 type Editing = { event: EventItem; isNew: boolean } | 'new';
 
@@ -44,6 +52,20 @@ export function TerminePage() {
   const [selected, setSelected] = useState<EventItem | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [groupInfo, setGroupInfo] = useState<GroupInfo | null>(null);
+  const [onlyMine, setOnlyMine] = useState(() => {
+    try { return localStorage.getItem('ffs-termine-mine') === '1'; } catch { return false; }
+  });
+  const [push, setPush] = useState<PushState | null>(null);
+
+  useEffect(() => {
+    getCached<GroupInfo>('/groups', 'groups').then(r => setGroupInfo(r.data)).catch(() => {});
+    pushState().then(setPush).catch(() => {});
+  }, []);
+  const toggleMine = () => setOnlyMine(v => {
+    try { localStorage.setItem('ffs-termine-mine', v ? '0' : '1'); } catch { /* egal */ }
+    return !v;
+  });
 
   const load = useCallback(() => {
     // feste Speicherschlüssel, damit der Offline-Stand erhalten bleibt
@@ -63,14 +85,19 @@ export function TerminePage() {
     return () => { clearTimeout(t); window.removeEventListener('afterprint', done); };
   }, [printing]);
 
+  const visible = useMemo(() => {
+    if (!onlyMine || !groupInfo) return events ?? [];
+    return (events ?? []).filter(e => !e.groups?.length || e.groups.some(g => groupInfo.mine.includes(g)));
+  }, [events, onlyMine, groupInfo]);
+
   const groups = useMemo(() => {
     const map = new Map<string, EventItem[]>();
-    for (const e of events ?? []) {
+    for (const e of visible) {
       const key = fmtMonth.format(e.startsAt);
       map.set(key, [...(map.get(key) ?? []), e]);
     }
     return [...map];
-  }, [events]);
+  }, [visible]);
 
   const year = view.mode === 'year' ? view.year : new Date().getFullYear();
 
@@ -83,7 +110,17 @@ export function TerminePage() {
       <div className="chips">
         <button className="chip" aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
         <button className="chip" aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
+        {groupInfo && groupInfo.mine.length > 0 && (
+          <button className="chip" aria-pressed={onlyMine} onClick={toggleMine}><Users size={14} /> Nur meine</button>
+        )}
       </div>
+
+      {push === 'off' && (
+        <div className="banner orange stack" style={{ gap: 8 }}>
+          <div><Bell size={15} style={{ verticalAlign: '-2px' }} /> Erinnerungen an Termine aufs Handy bekommen?</div>
+          <button className="btn small" onClick={() => void enablePush().then(setPush).catch(() => {})}>Benachrichtigungen einschalten</button>
+        </div>
+      )}
 
       {view.mode === 'year' && (
         <div className="card stack" style={{ gap: 10 }}>
@@ -125,6 +162,7 @@ export function TerminePage() {
                   <span className="grow" style={{ flex: 1, minWidth: 0 }}>
                     <div className="title">{e.title}</div>
                     <div className="sub">{timeText(e)}{e.location ? ` · ${e.location}` : ''}</div>
+                    {audience(e, groupInfo) && <div className="sub" style={{ fontWeight: 600 }}><Users size={12} style={{ verticalAlign: '-1px' }} /> {audience(e, groupInfo)}</div>}
                   </span>
                   <span className={catClass(e.category)}>{e.category}</span>
                 </button>
@@ -137,6 +175,7 @@ export function TerminePage() {
       {selected && (
         <EventSheet
           event={selected}
+          who={audience(selected, groupInfo)}
           isAdmin={isAdmin}
           onClose={() => setSelected(null)}
           onEdit={() => { setEditing({ event: selected, isNew: false }); setSelected(null); }}
@@ -145,15 +184,15 @@ export function TerminePage() {
         />
       )}
       {editing && (
-        <EditSheet editing={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
+        <EditSheet editing={editing} groups={groupInfo?.groups ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
       )}
       {printing && events && view.mode === 'year' && createPortal(<PrintPlan year={view.year} events={events} />, document.body)}
     </div>
   );
 }
 
-function EventSheet({ event: e, isAdmin, onClose, onEdit, onDuplicate, onDeleted }: {
-  event: EventItem; isAdmin: boolean; onClose: () => void; onEdit: () => void; onDuplicate: () => void; onDeleted: () => void;
+function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDeleted }: {
+  event: EventItem; who: string; isAdmin: boolean; onClose: () => void; onEdit: () => void; onDuplicate: () => void; onDeleted: () => void;
 }) {
   const toError = useApiError();
   const [error, setError] = useState('');
@@ -174,6 +213,7 @@ function EventSheet({ event: e, isAdmin, onClose, onEdit, onDuplicate, onDeleted
         <div>
           <div className="kv"><span className="k"><Clock size={14} /> Wann</span><span className="v">{fmtDate.format(e.startsAt)}<br />{timeText(e)}</span></div>
           {e.location && <div className="kv"><span className="k"><MapPin size={14} /> Wo</span><span className="v">{e.location}</span></div>}
+          <div className="kv"><span className="k"><Users size={14} /> Für</span><span className="v">{who || 'Alle (Gesamtmannschaft)'}</span></div>
         </div>
         {e.description && <div className="explain prose">{e.description}</div>}
         <div className="btn-row">
@@ -204,7 +244,7 @@ const combine = (date: string, time: string) => new Date(`${date}T${time || '00:
 
 const REPEATS: Repeat[] = ['none', 'weekly', 'biweekly', 'monthly-weekday', 'monthly-date', 'yearly'];
 
-function EditSheet({ editing, onClose, onSaved }: { editing: Editing; onClose: () => void; onSaved: () => void }) {
+function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; groups: Group[]; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
   const tpl = editing === 'new' ? null : editing.event;
   const editId = editing !== 'new' && !editing.isNew ? editing.event.id : null; // null = neu anlegen
@@ -219,6 +259,13 @@ function EditSheet({ editing, onClose, onSaved }: { editing: Editing; onClose: (
   const [location, setLocation] = useState(tpl?.location ?? 'Gerätehaus');
   const [description, setDescription] = useState(tpl?.description ?? '');
   const [repeat, setRepeat] = useState<Repeat>('none');
+  const [audienceIds, setAudienceIds] = useState<string[]>(tpl?.groups ?? []);
+  const [notifyNow, setNotifyNow] = useState(false);
+  const [remindDays, setRemindDays] = useState(7);
+  useEffect(() => {
+    api.get<{ remindDays: number }>('/push/status').then(r => setRemindDays(r.remindDays)).catch(() => {});
+  }, []);
+  const toggleAudience = (id: string) => setAudienceIds(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
   // "Bis" folgt automatisch dem Jahresende des ersten Termins, bis man es selbst ändert
   const [untilInput, setUntilInput] = useState<string | null>(null);
   const until = untilInput ?? (date ? `${date.slice(0, 4)}-12-31` : '');
@@ -245,7 +292,7 @@ function EditSheet({ editing, onClose, onSaved }: { editing: Editing; onClose: (
     if (repeat !== 'none' && starts.length > 1 && !confirm(`${starts.length} Termine anlegen (${repeatLabel(repeat, new Date(startsAt))})?`)) return;
     setBusy(true);
     try {
-      const payload = { title, category, allDay, startsAt, endsAt, location, description };
+      const payload = { title, category, allDay, startsAt, endsAt, location, description, groups: audienceIds, notifyNow };
       if (editId) await api.put(`/events/${editId}`, payload);
       else if (repeat !== 'none') await api.post('/events/series', { ...payload, starts });
       else await api.post('/events', payload);
@@ -316,12 +363,31 @@ function EditSheet({ editing, onClose, onSaved }: { editing: Editing; onClose: (
           </div>
         )}
 
+        <div className="field">
+          <label>Für wen?</label>
+          <div className="chips">
+            <button type="button" className="chip" aria-pressed={!audienceIds.length} onClick={() => setAudienceIds([])}>Alle</button>
+            {groups.map(g => (
+              <button key={g.id} type="button" className="chip" aria-pressed={audienceIds.includes(g.id)} onClick={() => toggleAudience(g.id)}>{g.name}</button>
+            ))}
+          </div>
+          <span className="small muted">Bestimmt, wer die Benachrichtigungen bekommt. Sichtbar ist der Termin für alle.</span>
+        </div>
+
         <div className="field"><label htmlFor="ev-loc">Ort</label>
           <input id="ev-loc" className="input" value={location} onChange={e => setLocation(e.target.value)} maxLength={200} />
         </div>
         <div className="field"><label htmlFor="ev-desc">Beschreibung (optional)</label>
           <textarea id="ev-desc" className="input" rows={4} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}
             placeholder="z. B. Treffpunkt, Ausrüstung, Ansprechperson" />
+        </div>
+        <div className="card stack" style={{ background: 'var(--bg)', gap: 6 }}>
+          <label className="check"><input type="checkbox" checked={notifyNow} onChange={e => setNotifyNow(e.target.checked)} />
+            <span><b>Push sofort versenden</b>{editId ? ' (Änderung mitteilen)' : ''}</span></label>
+          <span className="small muted">
+            Automatisch erinnert die App {remindDays} {remindDays === 1 ? 'Tag' : 'Tage'} vor dem Termin.
+            Liegt der Termin näher, gibt es nur die sofortige Benachrichtigung (falls angehakt).
+          </span>
         </div>
         <div className="msg error">{error}</div>
         <button className="btn" disabled={busy}>

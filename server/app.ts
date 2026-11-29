@@ -4,6 +4,8 @@ import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from './env';
 import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
+import { enqueue, eventLine, getRemindDays, getVapid, markReminder, processQueue, pushTick, queueReminders, queueSize } from './notify';
+import { validEndpoint } from './push';
 import {
   checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
 } from './rettungskarten';
@@ -20,6 +22,7 @@ import {
   type QuizCategory,
   type QuizQuestion,
   type QuizStatsMember,
+  type Group,
   type ImportResult,
   type PlateLinkInfo,
   type RescuePack,
@@ -103,6 +106,7 @@ async function registerDevice(c: C, memberId: string, label: string, replace: bo
   ).bind(randomHex(8), memberId, await tokenHash(c, token), label, now, now);
   const res = await insert.run();
   if (!res.meta.changes) return false; // Mitglied hat schon ein Gerät (UNIQUE member_id)
+  await c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId).run(); // neues Gerät = neues Abo
   setDeviceCookie(c, token);
   return true;
 }
@@ -173,6 +177,12 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     setDeviceCookie(c, token);
   }
   await next();
+  // nebenbei fällige Termin-Erinnerungen senden (höchstens alle 5 Minuten, blockiert die Antwort nicht)
+  try {
+    c.executionCtx.waitUntil(pushTick(c.env, new URL(c.req.url).origin).catch(() => {}));
+  } catch {
+    /* ohne Ausführungskontext (Tests) */
+  }
 };
 
 const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -328,7 +338,10 @@ app.get('/me', c => c.json(c.get('user')));
 
 /** Dieses Gerät abmelden – danach ist eine neue Registrierung per QR-Code nötig */
 app.post('/logout', async c => {
-  await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(c.get('user').id).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(c.get('user').id),
+    c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(c.get('user').id),
+  ]);
   deleteCookie(c, DEVICE_COOKIE, { path: '/' });
   return c.json({ ok: true });
 });
@@ -439,12 +452,13 @@ app.get('/members', async c => {
   const { results } = await c.env.DB.prepare(
     `SELECT m.*, d.label AS device_label, d.created_at AS device_created, d.last_seen AS device_seen,
             l.first_name, l.last_name, l.pass_number,
+            (SELECT GROUP_CONCAT(g.group_id) FROM member_groups g WHERE g.member_id = m.id) AS group_ids,
             (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
      FROM members m LEFT JOIN devices d ON d.member_id = m.id LEFT JOIN member_login l ON l.member_id = m.id
      ORDER BY m.name`,
   ).all<MemberRow & {
     device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number;
-    first_name: string | null; last_name: string | null; pass_number: string | null;
+    first_name: string | null; last_name: string | null; pass_number: string | null; group_ids: string | null;
   }>();
   const members: Member[] = results.map(r => ({
     ...toMe(r),
@@ -456,12 +470,21 @@ app.get('/members', async c => {
     createdAt: r.created_at,
     device: r.device_created ? { label: r.device_label ?? '', createdAt: r.device_created, lastSeen: r.device_seen ?? r.device_created } : null,
     quizCount: r.quiz_count,
+    groups: r.group_ids ? r.group_ids.split(',') : [],
   }));
   // nach Nachname, dann Vorname (ä wie ae – wie im Telefonbuch)
   const key = (m: Member) => `${foldName(m.lastName)}\u0000${foldName(m.firstName)}`;
   members.sort((a, b) => Number(b.active) - Number(a.active) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
   return c.json(members);
 });
+
+/** Gruppen-IDs prüfen: nur vorhandene Gruppen, ohne Doppelte */
+async function validGroups(c: C, v: unknown): Promise<string[] | null> {
+  if (!Array.isArray(v)) return null;
+  const { results } = await c.env.DB.prepare(`SELECT id FROM groups`).all<{ id: string }>();
+  const known = new Set(results.map(g => g.id));
+  return [...new Set(v.map(x => str(x, 40)))].filter(g => known.has(g));
+}
 
 /** Vorname, Nachname, Feuerwehrpassnummer prüfen und vereinheitlichen; Fehlertext oder Werte */
 function readLogin(b: { firstName?: unknown; lastName?: unknown; passNumber?: unknown }) {
@@ -482,7 +505,7 @@ async function passTakenBy(c: C, pass: string, exceptId = ''): Promise<string | 
 }
 
 app.post('/members', async c => {
-  const b = await body<{ firstName: string; lastName: string; passNumber: string; rank: string }>(c);
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; rank: string; groups: string[] }>(c);
   const login = readLogin(b);
   if (typeof login === 'string') return fail(c, 400, login);
   const taken = await passTakenBy(c, login.passNumber);
@@ -493,6 +516,7 @@ app.post('/members', async c => {
     c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
       .bind(id, `${login.firstName} ${login.lastName}`, str(b.rank, 60) || 'Feuerwehrmann/-frau', Date.now()),
     c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
+    ...((await validGroups(c, b.groups)) ?? []).map(g => c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(id, g)),
   ]);
   return c.json({ id });
 });
@@ -506,6 +530,7 @@ app.post('/members/import', async c => {
     `SELECT l.pass_number, m.name FROM member_login l JOIN members m ON m.id = l.member_id`,
   ).all<{ pass_number: string; name: string }>();
   const holder = new Map(results.map(r => [r.pass_number, r.name]));
+  const knownGroups = new Set((await c.env.DB.prepare(`SELECT id FROM groups`).all<{ id: string }>()).results.map(g => g.id));
   const out: ImportResult = { created: 0, skipped: [] };
   const stmts: D1PreparedStatement[] = [];
   const now = Date.now();
@@ -522,6 +547,8 @@ app.post('/members/import', async c => {
       c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
         .bind(id, full, str(row.rank, 60) || 'Feuerwehrmann/-frau', now),
       c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
+      ...[...new Set(Array.isArray(row.groups) ? row.groups : [])].filter(g => knownGroups.has(g))
+        .map(g => c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(id, g)),
     );
     out.created++;
   });
@@ -533,7 +560,7 @@ app.patch('/members/:id', async c => {
   const id = c.req.param('id');
   const b = await body<{
     firstName: string; lastName: string; passNumber: string; rank: string; role: Role; aiAccess: boolean;
-    quizAccess: string[] | null; active: boolean;
+    quizAccess: string[] | null; active: boolean; groups: string[];
   }>(c);
   const me = c.get('user');
   const sets: string[] = [];
@@ -569,14 +596,22 @@ app.patch('/members/:id', async c => {
     if (id === me.id && !b.active) return fail(c, 400, 'Du kannst dich nicht selbst deaktivieren');
     set('active', b.active ? 1 : 0);
   }
-  if (!sets.length) return fail(c, 400, 'Keine Änderung');
+  const groupIds = b.groups !== undefined ? await validGroups(c, b.groups) : null;
+  if (!sets.length && !groupIds) return fail(c, 400, 'Keine Änderung');
 
-  const stmts = [c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id)];
+  const stmts = sets.length ? [c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id)] : [];
   if (login) {
     stmts.push(c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
       .bind(id, login.firstName, login.lastName, login.passNumber));
   }
-  if (b.active === false) stmts.push(c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id));
+  if (groupIds) {
+    stmts.push(c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ?`).bind(id));
+    for (const g of groupIds) stmts.push(c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(id, g));
+  }
+  if (b.active === false) {
+    stmts.push(c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id));
+    stmts.push(c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(id));
+  }
   await c.env.DB.batch(stmts);
   return c.json({ ok: true });
 });
@@ -585,7 +620,10 @@ app.patch('/members/:id', async c => {
 app.delete('/members/:id/device', async c => {
   const id = c.req.param('id');
   if (id === c.get('user').id) return fail(c, 400, 'Dein eigenes Gerät meldest du unter „Mein Konto“ ab');
-  await c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id).run();
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
+  ]);
   return c.json({ ok: true });
 });
 
@@ -593,6 +631,8 @@ app.delete('/members/:id', async c => {
   const id = c.req.param('id');
   if (id === c.get('user').id) return fail(c, 400, 'Du kannst dich nicht selbst löschen');
   await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM member_login WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
@@ -607,13 +647,13 @@ interface EventRow {
   id: string; title: string; category: string; starts_at: number; ends_at: number | null; all_day: number;
   location: string; description: string; created_by: string; updated_at: number;
 }
-const toEvent = (r: EventRow): EventItem => ({
+const toEvent = (r: EventRow, groups: string[] = []): EventItem => ({
   id: r.id, title: r.title, category: r.category, startsAt: r.starts_at, endsAt: r.ends_at, allDay: !!r.all_day,
-  location: r.location, description: r.description, createdBy: r.created_by, updatedAt: r.updated_at,
+  location: r.location, description: r.description, groups, createdBy: r.created_by, updatedAt: r.updated_at,
 });
 
 /** Prüft und normalisiert die Eingaben eines Termins; Fehlertext oder Werte */
-function readEvent(b: Partial<EventItem>): string | Omit<EventItem, 'id' | 'createdBy' | 'updatedAt'> {
+function readEvent(b: Partial<EventItem>): string | Omit<EventItem, 'id' | 'createdBy' | 'updatedAt' | 'groups'> {
   const title = str(b.title, 120);
   const startsAt = Number(b.startsAt);
   const endsAt = b.endsAt == null || b.endsAt === ('' as unknown) ? null : Number(b.endsAt);
@@ -635,55 +675,214 @@ app.get('/events', async c => {
   const { results } = await c.env.DB.prepare(
     `SELECT * FROM events WHERE COALESCE(ends_at, starts_at) >= ? AND starts_at < ? ORDER BY starts_at LIMIT 1000`,
   ).bind(since, to).all<EventRow>();
-  return c.json(results.map(toEvent));
+  const { results: eg } = await c.env.DB.prepare(
+    `SELECT g.event_id, g.group_id FROM event_groups g JOIN events e ON e.id = g.event_id
+     WHERE COALESCE(e.ends_at, e.starts_at) >= ? AND e.starts_at < ?`,
+  ).bind(since, to).all<{ event_id: string; group_id: string }>();
+  const byEvent = new Map<string, string[]>();
+  for (const x of eg) byEvent.set(x.event_id, [...(byEvent.get(x.event_id) ?? []), x.group_id]);
+  return c.json(results.map(r => toEvent(r, byEvent.get(r.id))));
 });
 
 /** Serie anlegen: gleicher Termin an mehreren Tagen (z. B. Monatsübung jeden 1. Freitag) */
 app.post('/events/series', requireAdmin, async c => {
-  const b = await body<EventItem & { starts: number[] }>(c);
+  const b = await body<EventItem & { starts: number[]; notifyNow?: boolean }>(c);
   const e = readEvent(b);
   if (typeof e === 'string') return fail(c, 400, e);
+  const groups = (await validGroups(c, b.groups)) ?? [];
+  const days = await getRemindDays(c.env.DB);
   const starts = Array.isArray(b.starts) ? [...new Set(b.starts.map(Number))].filter(n => Number.isFinite(n) && n > 0) : [];
   if (!starts.length) return fail(c, 400, 'Keine Termine in der Serie');
   if (starts.length > 120) return fail(c, 400, 'Höchstens 120 Termine auf einmal');
   const duration = e.endsAt === null ? null : e.endsAt - e.startsAt;
   const now = Date.now();
   const by = c.get('user').name;
-  await c.env.DB.batch(starts.map(s =>
+  await c.env.DB.batch(starts.flatMap(s => {
+    const id = randomHex(8);
+    return [
+      c.env.DB.prepare(
+        `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, e.title, e.category, s, duration === null ? null : s + duration, e.allDay ? 1 : 0, e.location, e.description, by, now, now),
+      ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+      markReminder(c.env.DB, id, s, days),
+    ];
+  }));
+  let notified = 0;
+  if (b.notifyNow) {
+    const first = Math.min(...starts);
+    notified = await enqueue(c.env.DB, groups, {
+      title: `Neue Termine: ${e.title}`,
+      body: `${starts.length} Termine ab ${eventLine({ title: '', starts_at: first, all_day: e.allDay ? 1 : 0, location: e.location }).replace(/^ · /, '')}`,
+      url: '/#termine', tag: `series-${now}`,
+    });
+    await processQueue(c.env.DB, new URL(c.req.url).origin);
+  }
+  return c.json({ created: starts.length, notified });
+});
+
+/** „Push sofort versenden“: Termin-Info an die Zielgruppen, erste Portion gleich senden */
+async function notifyEvent(c: C, id: string, e: { title: string; startsAt: number; allDay: boolean; location: string }, groups: string[], changed: boolean) {
+  const n = await enqueue(c.env.DB, groups, {
+    title: changed ? 'Termin geändert' : 'Neuer Termin',
+    body: eventLine({ title: e.title, starts_at: e.startsAt, all_day: e.allDay ? 1 : 0, location: e.location }),
+    url: '/#termine', tag: `event-${id}`,
+  });
+  await processQueue(c.env.DB, new URL(c.req.url).origin);
+  return n;
+}
+
+app.post('/events', requireAdmin, async c => {
+  const b = await body<EventItem & { notifyNow?: boolean }>(c);
+  const e = readEvent(b);
+  if (typeof e === 'string') return fail(c, 400, e);
+  const groups = (await validGroups(c, b.groups)) ?? [];
+  const id = randomHex(8);
+  const now = Date.now();
+  await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(randomHex(8), e.title, e.category, s, duration === null ? null : s + duration, e.allDay ? 1 : 0, e.location, e.description, by, now, now),
-  ));
-  return c.json({ created: starts.length });
-});
-
-app.post('/events', requireAdmin, async c => {
-  const e = readEvent(await body<EventItem>(c));
-  if (typeof e === 'string') return fail(c, 400, e);
-  const id = randomHex(8);
-  const now = Date.now();
-  await c.env.DB.prepare(
-    `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, c.get('user').name, now, now).run();
-  return c.json({ id });
+    ).bind(id, e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, c.get('user').name, now, now),
+    ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+    markReminder(c.env.DB, id, e.startsAt, await getRemindDays(c.env.DB)),
+  ]);
+  const notified = b.notifyNow && e.startsAt > now - DAY ? await notifyEvent(c, id, e, groups, false) : 0;
+  return c.json({ id, notified });
 });
 
 app.put('/events/:id', requireAdmin, async c => {
-  const e = readEvent(await body<EventItem>(c));
+  const b = await body<EventItem & { notifyNow?: boolean }>(c);
+  const e = readEvent(b);
   if (typeof e === 'string') return fail(c, 400, e);
+  const id = c.req.param('id');
+  const groups = await validGroups(c, b.groups);
   const res = await c.env.DB.prepare(
     `UPDATE events SET title = ?, category = ?, starts_at = ?, ends_at = ?, all_day = ?, location = ?, description = ?, updated_at = ?
      WHERE id = ?`,
-  ).bind(e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, Date.now(), c.req.param('id')).run();
+  ).bind(e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, Date.now(), id).run();
   if (!res.meta.changes) return fail(c, 404, 'Termin nicht gefunden');
-  return c.json({ ok: true });
+  await c.env.DB.batch([
+    ...(groups ? [
+      c.env.DB.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
+      ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+    ] : []),
+    markReminder(c.env.DB, id, e.startsAt, await getRemindDays(c.env.DB)),
+  ]);
+  const target = groups ?? (await c.env.DB.prepare(`SELECT group_id FROM event_groups WHERE event_id = ?`).bind(id)
+    .all<{ group_id: string }>()).results.map(x => x.group_id);
+  const notified = b.notifyNow && e.startsAt > Date.now() - DAY ? await notifyEvent(c, id, e, target, true) : 0;
+  return c.json({ ok: true, notified });
 });
 
 app.delete('/events/:id', requireAdmin, async c => {
-  await c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(c.req.param('id')).run();
+  const id = c.req.param('id');
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
+  ]);
   return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Gruppen (Züge, Atemschutz, Maschinisten …)
+
+app.use('/groups', requireUser);
+
+/** Alle Gruppen und die eigenen Zuteilungen (für „Nur meine Termine“) */
+app.get('/groups', async c => {
+  const [{ results: groups }, { results: mine }] = await Promise.all([
+    c.env.DB.prepare(`SELECT id, name FROM groups ORDER BY sort, name`).all<Group>(),
+    c.env.DB.prepare(`SELECT group_id FROM member_groups WHERE member_id = ?`).bind(c.get('user').id).all<{ group_id: string }>(),
+  ]);
+  return c.json({ groups, mine: mine.map(m => m.group_id) });
+});
+
+app.post('/admin/groups', async c => {
+  const name = str((await body<{ name: string }>(c)).name, 40);
+  if (!name) return fail(c, 400, 'Name fehlt');
+  const dup = await c.env.DB.prepare(`SELECT 1 FROM groups WHERE lower(name) = lower(?)`).bind(name).first();
+  if (dup) return fail(c, 409, 'Diese Gruppe gibt es schon');
+  const id = randomHex(4);
+  await c.env.DB.prepare(`INSERT INTO groups (id, name, sort) VALUES (?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM groups))`).bind(id, name).run();
+  return c.json({ id });
+});
+
+app.put('/admin/groups/:id', async c => {
+  const name = str((await body<{ name: string }>(c)).name, 40);
+  if (!name) return fail(c, 400, 'Name fehlt');
+  const res = await c.env.DB.prepare(`UPDATE groups SET name = ? WHERE id = ?`).bind(name, c.req.param('id')).run();
+  if (!res.meta.changes) return fail(c, 404, 'Gruppe nicht gefunden');
+  return c.json({ ok: true });
+});
+
+app.delete('/admin/groups/:id', async c => {
+  const id = c.req.param('id');
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM member_groups WHERE group_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM event_groups WHERE group_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM groups WHERE id = ?`).bind(id),
+  ]);
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Push-Benachrichtigungen
+
+app.use('/push/*', requireUser);
+
+app.get('/push/key', async c => c.json({ publicKey: (await getVapid(c.env.DB)).publicKey }));
+
+app.get('/push/status', async c => {
+  const row = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM push_subs WHERE member_id = ?`).bind(c.get('user').id).first<{ n: number }>();
+  return c.json({ subscribed: (row?.n ?? 0) > 0, remindDays: await getRemindDays(c.env.DB) });
+});
+
+/** Abo dieses Geräts speichern (ein Gerät pro Mitglied → ein Abo pro Mitglied) */
+app.post('/push/subscribe', async c => {
+  const b = await body<{ endpoint: string; keys: { p256dh: string; auth: string } }>(c);
+  const endpoint = str(b.endpoint, 1000);
+  const p256dh = str(b.keys?.p256dh, 200);
+  const auth = str(b.keys?.auth, 100);
+  if (!validEndpoint(endpoint) || !/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,30}$/.test(auth)) return fail(c, 400, 'Ungültiges Abo');
+  const me = c.get('user').id;
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ? OR endpoint = ?`).bind(me, endpoint),
+    c.env.DB.prepare(`INSERT INTO push_subs (id, member_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+      .bind(randomHex(8), me, endpoint, p256dh, auth, Date.now()),
+  ]);
+  return c.json({ ok: true });
+});
+
+app.delete('/push/subscribe', async c => {
+  await c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(c.get('user').id).run();
+  return c.json({ ok: true });
+});
+
+/** Probe-Benachrichtigung an das eigene Gerät */
+app.post('/push/test', async c => {
+  const me = c.get('user');
+  const n = await c.env.DB.prepare(
+    `INSERT INTO push_queue (sub_id, payload, next_at) SELECT id, ?, ? FROM push_subs WHERE member_id = ?`,
+  ).bind(JSON.stringify({ title: 'FF Sirnitz', body: `Benachrichtigungen funktionieren, ${me.name.split(' ')[0]}!`, url: '/#termine', tag: 'test' }), Date.now(), me.id).run();
+  if (!n.meta.changes) return fail(c, 404, 'Dieses Gerät hat Benachrichtigungen noch nicht eingeschaltet');
+  await processQueue(c.env.DB, new URL(c.req.url).origin);
+  return c.json({ ok: true });
+});
+
+app.put('/admin/push-settings', async c => {
+  const days = Number((await body<{ remindDays: number }>(c)).remindDays);
+  if (!Number.isInteger(days) || days < 1 || days > 30) return fail(c, 400, 'Bitte 1 bis 30 Tage angeben');
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('remindDays', ?)`).bind(String(days)).run();
+  return c.json({ remindDays: days });
+});
+
+/** Täglicher Wecker (cron-worker/): Erinnerungen einreihen und eine Portion senden; ruft sich bis zu 10× auf */
+app.post('/cron/run', async c => {
+  const key = c.env.CRON_KEY ?? '';
+  if (key.length < 24 || !safeEqual(c.req.header('x-cron-key') ?? '', key)) return fail(c, 403, 'Kein Zugriff');
+  await queueReminders(c.env.DB);
+  const sent = await processQueue(c.env.DB, new URL(c.req.url).origin);
+  return c.json({ sent, remaining: await queueSize(c.env.DB) });
 });
 
 // ---------------------------------------------------------------- Rettungskarten

@@ -1,0 +1,12 @@
+# Eigener Worker nur für den Wecker – unabhängig von der App (Cloudflare Pages).
+name = "ff-sirnitz-wecker"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+# Zeiten in UTC: 06, 12 und 18 Uhr UTC = 07/13/19 Uhr Winterzeit, 08/14/20 Uhr Sommerzeit
+crons = ["0 6,12,18 * * *"]
+
+[vars]
+APP_URL = "https://ff-sirnitz.pages.dev"
+# Secret CRON_KEY im Cloudflare-Dashboard setzen (gleicher Wert wie beim App-Projekt)

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, ClipboardList, Link2, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, TriangleAlert, UserPlus } from 'lucide-react';
+import {
+  ChevronRight, ClipboardList, Link2, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
+} from 'lucide-react';
 import QRCode from 'qrcode';
 import {
-  foldName, RANKS, type ImportResult, type ImportRow, type Member, type QuizCategory, type Role, type Settings,
+  foldName, RANKS, type Group, type ImportResult, type ImportRow, type Member, type QuizCategory, type Role, type Settings,
 } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -17,6 +19,7 @@ export function AdminPage() {
   const toError = useApiError();
   const [members, setMembers] = useState<Member[] | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
+  const [groupList, setGroupList] = useState<Group[]>([]);
   const [editing, setEditing] = useState<Member | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -25,6 +28,7 @@ export function AdminPage() {
 
   const load = useCallback(() => {
     api.get<Member[]>('/members').then(setMembers).catch(err => setError(toError(err)));
+    api.get<{ groups: Group[] }>('/groups').then(r => setGroupList(r.groups)).catch(() => {});
   }, [toError]);
 
   useEffect(() => {
@@ -63,11 +67,11 @@ export function AdminPage() {
           <input className="input grow" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mitglied suchen" aria-label="Mitglied suchen" />
         </div>
       )}
-      <MemberList members={shown} onSelect={setEditing} />
+      <MemberList members={shown} groups={groupList} onSelect={setEditing} />
       {inactive.length > 0 && (
         <>
           <h3 className="muted" style={{ margin: '8px 0 0' }}>Deaktiviert ({inactive.length})</h3>
-          <MemberList members={inactive} onSelect={setEditing} />
+          <MemberList members={inactive} groups={groupList} onSelect={setEditing} />
         </>
       )}
 
@@ -81,16 +85,18 @@ export function AdminPage() {
       </div>
 
       <QrCard />
+      <GroupsCard groups={groupList} members={active} onChanged={load} />
       <LiveCodeCard />
       <PlateLinkCard />
       <RescueAdminCard />
 
-      {adding && <AddMemberSheet onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}
-      {importing && <ImportSheet onClose={() => setImporting(false)} onSaved={load} />}
+      {adding && <AddMemberSheet groups={groupList} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); load(); }} />}
+      {importing && <ImportSheet groups={groupList} onClose={() => setImporting(false)} onSaved={load} />}
       {editing && (
         <EditMemberSheet
           member={editing}
           categories={categories}
+          groups={groupList}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); load(); }}
         />
@@ -99,7 +105,7 @@ export function AdminPage() {
   );
 }
 
-function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Member) => void }) {
+function MemberList({ members, groups, onSelect }: { members: Member[]; groups: Group[]; onSelect: (m: Member) => void }) {
   if (!members.length) return <div className="empty">Noch keine Mitglieder.</div>;
   return (
     <div className="list">
@@ -110,6 +116,7 @@ function MemberList({ members, onSelect }: { members: Member[]; onSelect: (m: Me
             <div className="sub">
               {[m.rank, m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
             </div>
+            {m.groups.length > 0 && <div className="sub" style={{ fontWeight: 600 }}>{m.groups.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ')}</div>}
             {!m.passNumber && <div className="sub" style={{ color: 'var(--orange)', fontWeight: 600 }}>Feuerwehrpassnummer fehlt</div>}
           </span>
           {m.device ? <Smartphone className="chev" /> : null}
@@ -242,12 +249,13 @@ function LiveCodeCard() {
   );
 }
 
-function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+function AddMemberSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [passNumber, setPassNumber] = useState('');
   const [rank, setRank] = useState<string>('Feuerwehrmann/-frau');
+  const [memberGroups, setMemberGroups] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -255,7 +263,7 @@ function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
     if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) return setError('Vorname, Nachname und Feuerwehrpassnummer angeben.');
     setBusy(true);
     try {
-      await api.post('/members', { firstName, lastName, passNumber, rank });
+      await api.post('/members', { firstName, lastName, passNumber, rank, groups: memberGroups });
       onSaved();
     } catch (err) {
       setError(toError(err));
@@ -274,6 +282,7 @@ function AddMemberSheet({ onClose, onSaved }: { onClose: () => void; onSaved: ()
           <label htmlFor="m-rank">Funktion</label>
           <select id="m-rank" className="input" value={rank} onChange={e => setRank(e.target.value)}>{RANKS.map(r => <option key={r}>{r}</option>)}</select>
         </div>
+        <GroupPicker groups={groups} value={memberGroups} onChange={setMemberGroups} />
         <p className="small muted" style={{ margin: 0 }}>
           Danach öffnet das Mitglied die App und registriert sein Handy mit genau diesen drei Angaben.
           Admin wird jemand, indem du danach die Rolle „Administrator“ vergibst.
@@ -312,13 +321,13 @@ function LoginFields(p: {
 }
 
 /** Mehrere Mitglieder auf einmal: Liste einfügen (z. B. aus Excel), Vorschau prüfen, anlegen */
-function ImportSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+function ImportSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
   const [text, setText] = useState('');
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const rows = parseList(text);
+  const rows = parseList(text, groups);
 
   const save = async () => {
     setBusy(true);
@@ -340,7 +349,7 @@ function ImportSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
       <div className="stack">
         <h2>Mitglieder aus Liste</h2>
         <p className="small muted" style={{ margin: 0 }}>
-          Pro Zeile ein Mitglied: <b>Vorname; Nachname; Feuerwehrpassnummer</b> (optional <b>; Funktion</b>).
+          Pro Zeile ein Mitglied: <b>Vorname; Nachname; Feuerwehrpassnummer</b> (optional <b>; Funktion; Zuteilung</b>, z. B. „1. Zug / Atemschutz“).
           Spalten aus Excel kopieren geht auch. Schon vorhandene Passnummern werden übersprungen.
         </p>
         <textarea className="input" rows={7} value={text} onChange={e => { setText(e.target.value); setResult(null); }}
@@ -352,7 +361,10 @@ function ImportSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
               <div key={i} className="list-item" style={{ cursor: 'default' }}>
                 <span className="grow" style={{ flex: 1, minWidth: 0 }}>
                   <div className="title">{r.firstName} {r.lastName}</div>
-                  <div className="sub">Pass {r.passNumber || '–'}{r.rank ? ` · ${r.rank}` : ''}</div>
+                  <div className="sub">
+                    Pass {r.passNumber || '–'}{r.rank ? ` · ${r.rank}` : ''}
+                    {r.groups?.length ? ` · ${r.groups.map(id => groups.find(g => g.id === id)?.name).join(', ')}` : ''}
+                  </div>
                 </span>
               </div>
             ))}
@@ -377,8 +389,9 @@ function ImportSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
   );
 }
 
-/** Zeilen "Vorname; Nachname; Passnummer[; Funktion]" – getrennt mit Tab, Semikolon oder Komma */
-function parseList(text: string): ImportRow[] {
+/** Zeilen "Vorname; Nachname; Passnummer[; Funktion[; Zuteilung]]" – getrennt mit Tab, Semikolon oder Komma.
+ *  Zuteilung: Gruppennamen, getrennt mit Komma oder Schrägstrich, z. B. "1. Zug / Atemschutz" */
+function parseList(text: string, groups: Group[] = []): ImportRow[] {
   return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).flatMap(line => {
     const sep = line.includes('\t') ? '\t' : line.includes(';') ? ';' : line.includes(',') ? ',' : null;
     let parts = sep ? line.split(sep).map(x => x.trim()) : line.split(/\s+/);
@@ -389,12 +402,16 @@ function parseList(text: string): ImportRow[] {
     }
     // Kopfzeile aus Excel überspringen
     if (/^vorname$/i.test(parts[0] ?? '')) return [];
-    const [firstName = '', lastName = '', passNumber = '', rank = ''] = parts;
-    return [{ firstName, lastName, passNumber, ...(rank ? { rank } : {}) }];
+    const [firstName = '', lastName = '', passNumber = '', rank = '', zuteilung = ''] = parts;
+    const ids = zuteilung.split(/[,/+]/).map(x => foldName(x)).filter(Boolean)
+      .map(n => groups.find(g => foldName(g.name) === n)?.id).filter((x): x is string => !!x);
+    return [{ firstName, lastName, passNumber, ...(rank ? { rank } : {}), ...(ids.length ? { groups: ids } : {}) }];
   });
 }
 
-function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Member; categories: string[]; onClose: () => void; onSaved: () => void }) {
+function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
+  member: Member; categories: string[]; groups: Group[]; onClose: () => void; onSaved: () => void;
+}) {
   const toError = useApiError();
   const { me, refresh } = useAuth();
   const self = me?.id === member.id;
@@ -402,6 +419,7 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
   const [lastName, setLastName] = useState(member.lastName);
   const [passNumber, setPassNumber] = useState(member.passNumber ?? '');
   const [rank, setRank] = useState(member.rank);
+  const [memberGroups, setMemberGroups] = useState<string[]>(member.groups);
   const [role, setRole] = useState<Role>(member.role);
   const [allQuiz, setAllQuiz] = useState(member.quizAccess === null);
   const [quiz, setQuiz] = useState<string[]>(member.quizAccess ?? []);
@@ -420,7 +438,7 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
   const loginChanged = firstName !== member.firstName || lastName !== member.lastName || passNumber !== (member.passNumber ?? '');
   const save = () => void run(() => api.patch(`/members/${member.id}`, {
     ...(loginChanged ? { firstName, lastName, passNumber } : {}),
-    rank, role, quizAccess: allQuiz ? null : quiz,
+    rank, role, quizAccess: allQuiz ? null : quiz, groups: memberGroups,
   }));
 
   const removeDevice = () => {
@@ -478,6 +496,7 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
           </select>
           {self && <span className="small muted">Die eigene Admin-Rolle kann nur ein anderer Admin ändern.</span>}
         </div>
+        <GroupPicker groups={groups} value={memberGroups} onChange={setMemberGroups} />
         <div className="field">
           <label>Ausbildung – freigegebene Kategorien</label>
           <label className="check"><input type="checkbox" checked={allQuiz} onChange={e => setAllQuiz(e.target.checked)} /> Alle Kategorien</label>
@@ -501,5 +520,87 @@ function EditMemberSheet({ member, categories, onClose, onSaved }: { member: Mem
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** Zuteilung eines Mitglieds (mehrere möglich) */
+function GroupPicker({ groups, value, onChange }: { groups: Group[]; value: string[]; onChange: (v: string[]) => void }) {
+  if (!groups.length) return null;
+  return (
+    <div className="field">
+      <label>Zuteilung (für Benachrichtigungen)</label>
+      <div className="chips">
+        {groups.map(g => (
+          <button key={g.id} type="button" className="chip" aria-pressed={value.includes(g.id)}
+            onClick={() => onChange(value.includes(g.id) ? value.filter(x => x !== g.id) : [...value, g.id])}>{g.name}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Gruppen (Züge, Atemschutz, Maschinisten …) und Vorlaufzeit der Termin-Erinnerung */
+function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: Member[]; onChanged: () => void }) {
+  const toError = useApiError();
+  const [name, setName] = useState('');
+  const [days, setDays] = useState<number | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    api.get<{ remindDays: number }>('/push/status').then(r => setDays(r.remindDays)).catch(() => {});
+  }, []);
+
+  const act = async (action: () => Promise<unknown>, ok?: string) => {
+    try {
+      await action();
+      setMsg(ok ? { ok: true, text: ok } : null);
+      onChanged();
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  const add = () => void act(() => api.post('/admin/groups', { name }), 'Gruppe angelegt.').then(() => setName(''));
+  const rename = (g: Group) => {
+    const n = prompt('Neuer Name der Gruppe', g.name);
+    if (n && n.trim() && n !== g.name) void act(() => api.put(`/admin/groups/${g.id}`, { name: n }));
+  };
+  const remove = (g: Group) => {
+    if (confirm(`Gruppe „${g.name}“ löschen? Die Zuteilungen der Mitglieder und Termine zu dieser Gruppe werden entfernt.`)) {
+      void act(() => api.del(`/admin/groups/${g.id}`));
+    }
+  };
+  const saveDays = () => days && void act(() => api.put('/admin/push-settings', { remindDays: days }), 'Gespeichert.');
+
+  return (
+    <div className="card stack">
+      <h3><Users /> Gruppen und Benachrichtigungen</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        Mitglieder antippen und unter „Zuteilung“ die Gruppen wählen. Bei Terminen bestimmt „Für wen?“, wer die
+        Benachrichtigung bekommt (z. B. Atemschutzübung nur an „Atemschutz“, Gesamtübung an alle).
+      </p>
+      <div className="list" style={{ boxShadow: 'none', border: '1px solid var(--line)' }}>
+        {groups.map(g => (
+          <div key={g.id} className="list-item" style={{ cursor: 'default' }}>
+            <span className="grow" style={{ flex: 1 }}>
+              <div className="title">{g.name}</div>
+              <div className="sub">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder</div>
+            </span>
+            <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={16} /></button>
+            <button className="icon-btn" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={16} /></button>
+          </div>
+        ))}
+      </div>
+      <form className="row" onSubmit={e => { e.preventDefault(); if (name.trim()) add(); }}>
+        <input className="input small grow" value={name} onChange={e => setName(e.target.value)} placeholder="Neue Gruppe, z. B. Jugend" aria-label="Neue Gruppe" />
+        <button className="btn small secondary" disabled={!name.trim()}><Plus size={16} /> Anlegen</button>
+      </form>
+      <div className="row" style={{ marginTop: 4 }}>
+        <label className="small grow" htmlFor="remind-days" style={{ fontWeight: 600 }}>Termin-Erinnerung Tage vorher</label>
+        <input id="remind-days" className="input small" style={{ width: 80 }} type="number" min={1} max={30}
+          value={days ?? ''} onChange={e => setDays(Number(e.target.value) || null)} />
+        <button className="btn small secondary" disabled={!days} onClick={saveDays}>Speichern</button>
+      </div>
+      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+    </div>
   );
 }

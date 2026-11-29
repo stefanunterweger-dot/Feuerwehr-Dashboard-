@@ -237,6 +237,113 @@ await step('Abmelden entfernt das eigene Gerät', async () => {
   assert.equal((await admin('GET', '/members')).data.find(m => m.id === annaId).device, null);
 });
 
+let maxNow;
+await step('Rettungskarten: Fahrzeuge ergänzen (nur Admin), Abruf nur von freigegebenen Quellen', async () => {
+  await admin('DELETE', '/members/' + maxId + '/device');
+  maxNow = device();
+  assert.equal((await maxNow('POST', '/register', MAX)).status, 200);
+  const entry = { make: 'Testmarke', model: 'Testmodell', from: 2020, drives: ['E'], url: 'https://example.org/rk/test.pdf' };
+  assert.equal((await maxNow('POST', '/rk/custom', entry)).status, 403, 'Mitglied darf nicht ergänzen');
+  assert.equal((await admin('POST', '/rk/custom', { ...entry, url: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await admin('POST', '/rk/custom', { ...entry, from: 2022, to: 2020 })).status, 400);
+  const created = await admin('POST', '/rk/custom', entry);
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  const list = (await maxNow('GET', '/rk/custom')).data;
+  assert.equal(list.length, 1);
+  assert.deepEqual(list[0].drives, ['E']);
+  assert.equal(list[0].custom, true);
+  assert.equal((await anon('GET', '/rk/pdf?u=' + encodeURIComponent(entry.url))).status, 401, 'ohne Gerät kein Abruf');
+  assert.equal((await maxNow('GET', '/rk/pdf?u=' + encodeURIComponent('https://evil.example/x.pdf'))).status, 403, 'fremde Quelle');
+  assert.equal((await maxNow('GET', '/rk/pdf?u=' + encodeURIComponent('http://127.0.0.1/x.pdf'))).status, 400, 'IP-Adressen nie');
+  assert.equal((await admin('PUT', '/rk/custom/' + created.data.id, { ...entry, model: 'Neu' })).status, 200);
+  assert.equal((await maxNow('GET', '/rk/custom')).data[0].model, 'Neu');
+  assert.equal((await admin('DELETE', '/rk/custom/' + created.data.id)).status, 200);
+  assert.equal((await maxNow('GET', '/rk/custom')).data.length, 0);
+});
+
+await step('Rettungskarten: Offline nur nach Freigabe durch einen Admin', async () => {
+  assert.equal((await maxNow('GET', '/rk/pack')).data.offline, false, 'standardmäßig aus');
+  assert.equal((await maxNow('PUT', '/admin/rk-pack', { offline: true })).status, 403);
+  const r = await admin('PUT', '/admin/rk-pack', { offline: true, drives: ['E', 'X'], makes: ['vw'], from: 2010 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data, { offline: true, drives: ['E'], makes: ['vw'], from: 2010 });
+  assert.equal((await maxNow('GET', '/rk/pack')).data.offline, true);
+});
+
+await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Geräte, mit Protokoll', async () => {
+  assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false);
+  assert.equal((await maxNow('POST', '/rk/plate/open', {})).status, 404);
+  assert.equal((await maxNow('PUT', '/admin/plate', { url: 'https://www.feuerwehrapp.at/t/abc' })).status, 403);
+  assert.equal((await admin('PUT', '/admin/plate', { url: 'https://evil.example/feuerwehrapp.at' })).status, 400);
+  assert.equal((await admin('PUT', '/admin/plate', { url: 'http://www.feuerwehrapp.at/t/abc' })).status, 400, 'nur https');
+  assert.equal((await admin('PUT', '/admin/plate', { url: 'https://www.feuerwehrapp.at/t/abc123', owner: 'Kommandant Test' })).status, 200);
+  const info = (await maxNow('GET', '/rk/plate')).data;
+  assert.deepEqual(info, { configured: true, owner: 'Kommandant Test' }, 'Link selbst wird nicht vorab ausgegeben');
+  assert.equal((await anon('POST', '/rk/plate/open', {})).status, 401);
+  assert.equal((await maxNow('POST', '/rk/plate/open', {})).data.url, 'https://www.feuerwehrapp.at/t/abc123');
+  const log = (await admin('GET', '/admin/plate')).data.log;
+  assert.equal(log[0].name, 'Max Muster');
+  assert.equal((await maxNow('GET', '/admin/plate')).status, 403, 'Protokoll nur für Admins');
+  assert.equal((await admin('DELETE', '/admin/plate')).status, 200);
+  assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false);
+});
+
+await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', async () => {
+  const g = (await maxNow('GET', '/groups')).data;
+  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten']);
+  assert.deepEqual(g.mine, []);
+  assert.equal((await maxNow('POST', '/admin/groups', { name: 'Jugend' })).status, 403);
+  const jugend = (await admin('POST', '/admin/groups', { name: 'Jugend' })).data.id;
+  assert.equal((await admin('POST', '/admin/groups', { name: 'jugend' })).status, 409, 'doppelt');
+  assert.equal((await admin('PUT', '/admin/groups/' + jugend, { name: 'Feuerwehrjugend' })).status, 200);
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: ['zug1', 'atemschutz', 'gibtsnicht'] })).status, 200);
+  assert.deepEqual((await maxNow('GET', '/groups')).data.mine.sort(), ['atemschutz', 'zug1']);
+  assert.deepEqual((await admin('GET', '/members')).data.find(m => m.id === maxId).groups.sort(), ['atemschutz', 'zug1']);
+  assert.equal((await admin('DELETE', '/admin/groups/' + jugend)).status, 200);
+  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 4);
+});
+
+await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit einstellbar', async () => {
+  const key = (await maxNow('GET', '/push/key')).data.publicKey;
+  assert.match(key, /^[A-Za-z0-9_-]{87}$/, 'VAPID-Schlüssel (65 Byte)');
+  assert.equal((await maxNow('GET', '/push/key')).data.publicKey, key, 'Schlüssel bleibt gleich');
+  assert.equal((await anon('GET', '/push/key')).status, 401);
+  assert.equal((await maxNow('POST', '/push/test', {})).status, 404, 'ohne Abo keine Probe');
+  const fakeKeys = { p256dh: 'B'.repeat(87), auth: 'C'.repeat(22) };
+  assert.equal((await maxNow('POST', '/push/subscribe', { endpoint: 'http://127.0.0.1/x', keys: fakeKeys })).status, 400);
+  assert.equal((await maxNow('POST', '/push/subscribe', { endpoint: 'https://push.example.org/max', keys: fakeKeys })).status, 200);
+  assert.equal((await admin('POST', '/push/subscribe', { endpoint: 'https://push.example.org/admin', keys: fakeKeys })).status, 200);
+  assert.equal((await maxNow('GET', '/push/status')).data.subscribed, true);
+
+  const soon = Date.now() + 2 * 86400000;
+  const later = Date.now() + 30 * 86400000;
+  const as = await admin('POST', '/events', { title: 'Atemschutzübung', category: 'Übung', startsAt: soon, groups: ['atemschutz'], notifyNow: true });
+  assert.equal(as.status, 200, JSON.stringify(as.data));
+  assert.equal(as.data.notified, 1, 'nur Max ist beim Atemschutz');
+  const all = await admin('POST', '/events', { title: 'Gesamtübung', category: 'Übung', startsAt: soon, notifyNow: true });
+  assert.equal(all.data.notified, 2, 'an alle mit Abo');
+  const quiet = await admin('POST', '/events', { title: 'Ohne Push', startsAt: later });
+  assert.equal(quiet.data.notified, 0);
+  const ev = (await maxNow('GET', '/events')).data.find(e => e.id === as.data.id);
+  assert.deepEqual(ev.groups, ['atemschutz']);
+  const z2 = await admin('PUT', '/events/' + as.data.id, { title: 'Übung 2. Zug', startsAt: soon, groups: ['zug2'], notifyNow: true });
+  assert.equal(z2.data.notified, 0, 'niemand mit Abo im 2. Zug');
+  const series = await admin('POST', '/events/series', { title: 'Monatsübung', startsAt: later, starts: [later, later + 7 * 86400000], groups: ['zug1'], notifyNow: true });
+  assert.equal(series.data.created, 2);
+  assert.equal(series.data.notified, 1, 'eine Nachricht für die ganze Serie');
+
+  assert.equal((await maxNow('PUT', '/admin/push-settings', { remindDays: 3 })).status, 403);
+  assert.equal((await admin('PUT', '/admin/push-settings', { remindDays: 0 })).status, 400);
+  assert.equal((await admin('PUT', '/admin/push-settings', { remindDays: 3 })).status, 200);
+  assert.equal((await maxNow('GET', '/push/status')).data.remindDays, 3);
+  await admin('PUT', '/admin/push-settings', { remindDays: 7 });
+
+  assert.equal((await anon('POST', '/cron/run', {})).status, 403, 'Wecker nur mit Schlüssel');
+  assert.equal((await maxNow('DELETE', '/push/subscribe')).status, 200);
+  assert.equal((await maxNow('GET', '/push/status')).data.subscribed, false);
+  for (const id of [as.data.id, all.data.id, quiet.data.id]) assert.equal((await admin('DELETE', '/events/' + id)).status, 200);
+});
+
 await step('Fremde Webseite (CSRF) wird mit 403 abgewiesen, nicht mit 500', async () => {
   const res = await fetch(BASE + '/api/logout', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example' }, body: 'x=1' });
   assert.equal(res.status, 403);

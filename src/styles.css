@@ -270,9 +270,11 @@ iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
 .badge.cat-3 { background: var(--green-soft); color: var(--green); }      /* Veranstaltung */
 .badge.cat-4 { background: var(--orange-soft); color: var(--orange); }    /* Bewerb */
 .badge.cat-5 { background: var(--bg); color: var(--text-3); }             /* Sonstiges */
+.badge.cat-6 { background: #fef9c3; color: #854d0e; }                      /* Ausrückung */
 @media (prefers-color-scheme: dark) {
   .badge.cat-1 { background: #172554; color: #93c5fd; }
   .badge.cat-2 { background: #2e1065; color: #c4b5fd; }
+  .badge.cat-6 { background: #422006; color: #fde68a; }
 }
 .kv .k svg { vertical-align: -2px; }
 textarea.input { min-height: 90px; resize: vertical; }

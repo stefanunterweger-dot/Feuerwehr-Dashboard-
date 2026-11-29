@@ -98,3 +98,37 @@ self.addEventListener('fetch', event => {
     return res;
   })());
 });
+
+// ---------- Benachrichtigungen (Termin-Erinnerungen, Termin-Infos)
+self.addEventListener('push', event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'FF Sirnitz', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'FF Sirnitz', {
+    body: data.body || '',
+    icon: '/icon-192.png', // Wappen + Feuerwehr-Logo
+    badge: '/badge-96.png', // einfarbige Flamme für die Statusleiste (Android)
+    tag: data.tag || undefined,
+    data: { url: data.url || '/' },
+    lang: 'de-AT',
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of all) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.focus();
+        if ('navigate' in client) await client.navigate(target).catch(() => {});
+        return;
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
