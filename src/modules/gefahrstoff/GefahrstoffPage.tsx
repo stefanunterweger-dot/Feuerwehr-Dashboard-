@@ -1,24 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Droplets, ExternalLink, Info, Search, TriangleAlert, X } from 'lucide-react';
 import { Sheet } from '../../components/Sheet';
+import { AdrLabel, hasAdrLabel } from './AdrLabel';
 import { cardFor, COMMON_UN, ericardUrl, GESTIS_URL, loadGefahrgut, search, type AdrItem, type GefahrgutData } from './data';
 import { explainHin } from './hin';
 
+// \u00AD = weiches Trennzeichen: bricht in den schmalen Kacheln sauber um
 const GAMS = [
   ['G', 'Gefahr erkennen'],
   ['A', 'Absperren'],
-  ['M', 'Menschenrettung'],
-  ['S', 'Spezialkräfte alarmieren'],
+  ['M', 'Menschen\u00ADrettung'],
+  ['S', 'Spezial\u00ADkräfte alarmieren'],
 ];
+
+function Gams() {
+  return (
+    <div className="gams">
+      {GAMS.map(([l, t]) => <div key={l}><b>{l}</b><span>{t}</span></div>)}
+    </div>
+  );
+}
 
 const MAX_RESULTS = 60;
 
 export function GefahrstoffPage() {
   const [data, setData] = useState<GefahrgutData | null>(null);
   const [error, setError] = useState('');
-  const [hin, setHin] = useState('');
-  // Direktaufruf mit UN-Nummer, z. B. aus dem Alarmtext: #gefahrstoff?un=1203
-  const [un, setUn] = useState(() => new URLSearchParams(location.hash.split('?')[1] ?? '').get('un')?.replace(/\D/g, '').slice(0, 4) ?? '');
+  const [hin, setHin] = useState(() => hashParam('hin').toUpperCase().replace(/[^0-9X]/g, '').slice(0, 4));
+  // Direktaufruf mit Warntafel, z. B. aus dem Alarmtext: #gefahrstoff?un=1203&hin=33
+  const [un, setUn] = useState(() => hashParam('un').replace(/\D/g, '').slice(0, 4));
   const [name, setName] = useState('');
   const [selected, setSelected] = useState<AdrItem | null>(null);
   const [showTerms, setShowTerms] = useState(false);
@@ -35,48 +45,55 @@ export function GefahrstoffPage() {
   const searching = !!(un.trim() || hin.trim() || name.trim());
   const list = searching ? results : common;
 
+  const gamsCard = (
+    <div className="card red gams-card">
+      <h3>GAMS-Regel <span className="aside">Erstmaßnahmen</span></h3>
+      <Gams />
+    </div>
+  );
+
   return (
     <div className="stack">
       <h2 className="page-title">Gefahrgut</h2>
 
-      <div className="card red">
-        <div className="display" style={{ fontSize: 24, marginBottom: 8 }}>GAMS-Regel</div>
-        <div className="gams">
-          {GAMS.map(([l, t]) => <div key={l}><b>{l}</b><span>{t}</span></div>)}
-        </div>
-      </div>
-
-      <div className="card stack">
-        <div className="small muted" style={{ fontWeight: 600 }}>Warntafel eingeben – oder Stoffname suchen</div>
-        <div className="row" style={{ alignItems: 'stretch', gap: 12 }}>
+      <div className="card stack gg-search">
+        <h3><TriangleAlert /> Warntafel oder Stoffname</h3>
+        <div className="gg-plate-row">
           <div className="plate" aria-label="Warntafel">
             <input aria-label="Gefahrnummer (oben)" placeholder="33" inputMode="text" maxLength={4} autoCapitalize="characters"
               value={hin} onChange={e => setHin(e.target.value.toUpperCase().replace(/[^0-9X]/g, ''))} />
             <input aria-label="UN-Nummer (unten)" placeholder="1203" inputMode="numeric" maxLength={4}
               value={un} onChange={e => setUn(e.target.value.replace(/\D/g, ''))} />
           </div>
-          <div className="stack grow" style={{ gap: 8, justifyContent: 'center' }}>
-            <div className="row">
-              <Search size={18} className="muted" />
-              <input className="input grow" type="search" placeholder="Name, z. B. Chlor" value={name}
-                onChange={e => setName(e.target.value)} aria-label="Stoffname" />
-            </div>
-            {searching && (
-              <button className="btn ghost small" onClick={() => { setUn(''); setHin(''); setName(''); }}><X /> Eingabe löschen</button>
-            )}
+          <div className="gg-plate-help" aria-hidden="true">
+            <div><b>Gefahrnummer</b><span>obere Zahl</span></div>
+            <div><b>UN-Nummer</b><span>untere Zahl</span></div>
           </div>
         </div>
+        <div className="search">
+          <Search aria-hidden="true" />
+          <input className="input" type="search" placeholder="Stoffname, z. B. Chlor" value={name}
+            onChange={e => setName(e.target.value)} aria-label="Stoffname" enterKeyHint="search" />
+        </div>
+        {searching && (
+          <button className="btn ghost small gg-clear" onClick={() => { setUn(''); setHin(''); setName(''); }}><X /> Eingabe löschen</button>
+        )}
       </div>
+
+      {!searching && gamsCard}
 
       {error && <div className="banner red">{error} – bitte einmal mit Internet öffnen, danach geht es auch offline.</div>}
       {!data && !error && <div className="empty">Lade Gefahrgut-Daten …</div>}
 
       {data && (
         <>
-          <h3 className="small muted" style={{ margin: 0 }}>
-            {searching
-              ? `${results.length} Treffer${results.length > MAX_RESULTS ? ` – die ersten ${MAX_RESULTS} werden angezeigt` : ''}`
-              : 'Häufige Stoffe'}
+          <h3 className="section-head">
+            {searching ? 'Treffer' : 'Häufige Stoffe'}
+            {searching && (
+              <span className="count">
+                {results.length > MAX_RESULTS ? `die ersten ${MAX_RESULTS} von ${results.length}` : results.length}
+              </span>
+            )}
           </h3>
           <div className="list">
             {list.slice(0, MAX_RESULTS).map((h, i) => (
@@ -85,7 +102,7 @@ export function GefahrstoffPage() {
                 <span className="grow" style={{ flex: 1, minWidth: 0 }}>
                   <div className="title">{h.name}</div>
                   <div className="sub">
-                    {h.spec && `${h.spec} · `}Klasse {h.hazardClass}{h.eric ? ` · ERICard ${h.eric}` : ''}
+                    {h.spec && `${h.spec} · `}Klasse&nbsp;{h.hazardClass}{h.eric ? ` · ERICard\u00a0${h.eric}` : ''}
                     {h.eric && h.ericExact === false ? ' ⚠' : ''}
                   </div>
                 </span>
@@ -94,10 +111,11 @@ export function GefahrstoffPage() {
             ))}
             {searching && !results.length && <div className="empty">Keine Treffer – UN-Nummer und Gefahrnummer prüfen.</div>}
           </div>
-
-          <SourceNote data={data} onTerms={() => setShowTerms(true)} />
         </>
       )}
+
+      {searching && gamsCard}
+      {data && <SourceNote data={data} onTerms={() => setShowTerms(true)} />}
 
       {selected && data && (
         <DetailSheet item={selected} data={data} onClose={() => setSelected(null)} onTerms={() => setShowTerms(true)} />
@@ -106,6 +124,8 @@ export function GefahrstoffPage() {
     </div>
   );
 }
+
+const hashParam = (key: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(key) ?? '';
 
 function MiniPlate({ hin, un }: { hin: string; un: string }) {
   return (
@@ -120,20 +140,32 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
   const found = cardFor(data, item);
   const card = found?.card;
   const hinInfo = explainHin(item.hin);
+  const drawn = item.labels.filter(hasAdrLabel);
   return (
     <Sheet onClose={onClose}>
       <div className="stack">
-        <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-          <MiniPlate hin={item.hin} un={item.un} />
-          <div className="grow" style={{ flex: 1, minWidth: 0 }}>
-            <h2 style={{ fontSize: 19 }}>{item.name}</h2>
-            {item.spec && <div className="small muted">{item.spec}</div>}
-          </div>
+        {/* Wie am Fahrzeug: Warntafel und Gefahrzettel nebeneinander, darunter der Name in voller Breite */}
+        <div className="gg-sheet-head">
+          <span className="plate mid" aria-label={`Warntafel: Gefahrnummer ${item.hin || 'keine'}, UN ${item.un}`}>
+            <span>{item.hin || '–'}</span>
+            <span>{item.un}</span>
+          </span>
+          {drawn.length > 0 && <div className="adr-labels">{drawn.map(l => <AdrLabel key={l} code={l} />)}</div>}
+        </div>
+        <div className="gg-sheet-name">
+          <div className="overline">UN {item.un} · Klasse {item.hazardClass}</div>
+          <h2>{item.name}</h2>
+          {item.spec && <div className="small muted">{item.spec}</div>}
+          {(item.eric || item.tunnel) && (
+            <div className="small muted">
+              {[item.eric && `ERICard\u00a0${item.eric}`, item.tunnel && `Tunnel\u00a0${item.tunnel}`].filter(Boolean).join(' · ')}
+            </div>
+          )}
         </div>
 
         <div className="chips">
           <span className="badge grey">Klasse {item.hazardClass}</span>
-          {item.labels.map(l => <span key={l} className="badge">Gefahrzettel {l}</span>)}
+          {item.labels.length > 0 && <span className="badge">Gefahrzettel {item.labels.join(' + ')}</span>}
           {item.packingGroup && <span className="badge grey">Verpackungsgruppe {item.packingGroup}</span>}
         </div>
 
@@ -144,12 +176,17 @@ function DetailSheet({ item, data, onClose, onTerms }: { item: AdrItem; data: Ge
           </div>
         )}
         {hinInfo?.waterWarning && (
-          <div className="banner red"><Droplets size={16} style={{ verticalAlign: '-3px' }} /> {hinInfo.waterWarning}</div>
+          <div className="banner red"><Droplets /> {hinInfo.waterWarning}</div>
         )}
+
+        <div className="stack" style={{ gap: 8 }}>
+          <h3 className="section-head">Erstmaßnahmen nach GAMS</h3>
+          <Gams />
+        </div>
 
         {card && item.ericExact === false && (
           <div className="banner orange">
-            <TriangleAlert size={16} style={{ verticalAlign: '-3px' }} /> Achtung: Diese ERICard gilt für die Einstufung mit
+            <TriangleAlert /> Achtung: Diese ERICard gilt für die Einstufung mit
             Gefahrnummer <b>{item.ericHin || '–'}</b> ({item.ericName}). Die Warntafel nennt <b>{item.hin || '–'}</b> –
             es können zusätzliche Gefahren bestehen. Fachberater bzw. Schadstoffzug hinzuziehen.
           </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronRight, ClipboardList, Link2, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
+  ChevronRight, ClipboardList, Link2, Mail, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import {
@@ -52,27 +52,33 @@ export function AdminPage() {
       <ResetRequestsCard onChanged={load} />
 
       <div className="row">
-        <h3 className="grow" style={{ margin: 0 }}>Mitglieder ({active.length})</h3>
+        <h3 className="grow" style={{ margin: 0 }}>Mitglieder <span className="num">({active.length})</span></h3>
         <button className="btn small secondary" onClick={() => setImporting(true)}><ClipboardList /> Liste</button>
         <button className="btn small" onClick={() => setAdding(true)}><UserPlus /> Neu</button>
       </div>
-      {members && <div className="small muted">{withDevice} von {active.length} haben ein Gerät registriert.</div>}
+      {members && (
+        <div className="member-stats">
+          <span><i className="dot device" aria-hidden="true" /><b className="num">{withDevice}</b> mit Gerät</span>
+          <span><i className="dot" aria-hidden="true" /><b className="num">{active.length - withDevice}</b> ohne Gerät</span>
+          {missingPass > 0 && <span><i className="dot warn" aria-hidden="true" /><b className="num">{missingPass}</b> ohne Passnummer</span>}
+        </div>
+      )}
       {missingPass > 0 && (
         <div className="banner orange">
-          <TriangleAlert size={16} style={{ verticalAlign: '-3px' }} /> Bei {missingPass === 1 ? '1 Mitglied' : `${missingPass} Mitgliedern`} fehlt
+          <TriangleAlert /> Bei {missingPass === 1 ? '1 Mitglied' : `${missingPass} Mitgliedern`} fehlt
           die Feuerwehrpassnummer – ohne sie ist keine Registrierung möglich.
         </div>
       )}
       {active.length > 8 && (
-        <div className="row">
-          <Search size={18} className="muted" />
-          <input className="input grow" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mitglied suchen" aria-label="Mitglied suchen" />
+        <div className="search">
+          <Search aria-hidden="true" />
+          <input className="input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mitglied suchen" aria-label="Mitglied suchen" />
         </div>
       )}
-      <MemberList members={shown} groups={groupList} onSelect={setEditing} />
+      <MemberList members={shown} groups={groupList} onSelect={setEditing} empty={q ? 'Kein Mitglied gefunden.' : undefined} />
       {inactive.length > 0 && (
         <>
-          <h3 className="muted" style={{ margin: '8px 0 0' }}>Deaktiviert ({inactive.length})</h3>
+          <h3 className="section-head">Deaktiviert <span className="count">{inactive.length}</span></h3>
           <MemberList members={inactive} groups={groupList} onSelect={setEditing} />
         </>
       )}
@@ -108,21 +114,34 @@ export function AdminPage() {
   );
 }
 
-function MemberList({ members, groups, onSelect }: { members: Member[]; groups: Group[]; onSelect: (m: Member) => void }) {
-  if (!members.length) return <div className="empty">Noch keine Mitglieder.</div>;
+/** Initialen für den Avatar: „Max Mustermann“ → „MM“ */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (first + last).toUpperCase() || '?';
+}
+
+/** Avatar mit Status-Punkt: grün = Gerät registriert, orange = Passnummer fehlt, grau = kein Gerät */
+function MemberAvatar({ m }: { m: Member }) {
+  return <span className={`avatar${m.device ? ' device' : ''}${!m.passNumber ? ' warn' : ''}`} aria-hidden="true">{initials(m.name)}</span>;
+}
+
+function MemberList({ members, groups, onSelect, empty }: { members: Member[]; groups: Group[]; onSelect: (m: Member) => void; empty?: string }) {
+  if (!members.length) return <div className="empty">{empty ?? 'Noch keine Mitglieder.'}</div>;
   return (
     <div className="list">
       {members.map(m => (
         <button key={m.id} className="list-item" onClick={() => onSelect(m)}>
+          <MemberAvatar m={m} />
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
             <div className="title">{m.name} {m.role === 'admin' && <span className="badge">Admin</span>}</div>
             <div className="sub">
               {[m.rank, m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
             </div>
             {m.groups.length > 0 && <div className="sub" style={{ fontWeight: 600 }}>{m.groups.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ')}</div>}
-            {!m.passNumber && <div className="sub" style={{ color: 'var(--orange)', fontWeight: 600 }}>Feuerwehrpassnummer fehlt</div>}
+            {!m.passNumber && <div className="sub warn"><TriangleAlert aria-hidden="true" /> Feuerwehrpassnummer fehlt</div>}
           </span>
-          {m.device ? <Smartphone className="chev" /> : null}
           <ChevronRight className="chev" />
         </button>
       ))}
@@ -177,7 +196,7 @@ function QrCard() {
         </div>
       )}
       <div className="btn-row">
-        <button className="btn secondary" disabled={!codes} onClick={() => setPrinting(true)}><Printer /> Aushang drucken</button>
+        <button className="btn secondary" disabled={!codes} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
         <button className="btn secondary" onClick={() => void share()}><Share2 /> Links teilen</button>
       </div>
       {msg && <div className="msg ok">{msg}</div>}
@@ -240,13 +259,15 @@ function LiveCodeCard() {
         Login-Code für die Einsatzkarte im Live-Tab. Gilt für alle Kameraden – niemand muss ihn selbst eingeben.
         Du kannst auch den ganzen Link einfügen (https://feuerwehr.einsatz.or.at/l/…).
       </p>
-      <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void save(); }}>
-        <label className="small" htmlFor="live-code" style={{ fontWeight: 600 }}>Login-Code</label>
-        <input id="live-code" className="input" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }}
-          autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="Login-Code von Einsatz Info" />
+      <form className="stack" style={{ gap: 10 }} onSubmit={e => { e.preventDefault(); void save(); }}>
+        <div className="field">
+          <label htmlFor="live-code">Login-Code</label>
+          <input id="live-code" className="input" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }}
+            autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="Login-Code von Einsatz Info" />
+          <span className="small muted">Groß-/Kleinschreibung beachten.</span>
+        </div>
         <button className="btn secondary" disabled={!code.trim() || code.trim() === current}>Speichern</button>
       </form>
-      <div className="small muted">Groß-/Kleinschreibung beachten.</div>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>
   );
@@ -305,19 +326,19 @@ function LoginFields(p: {
 }) {
   return (
     <>
-      <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
-        <div className="field grow">
+      <div className="field-row">
+        <div className="field">
           <label htmlFor="m-first">Vorname</label>
           <input id="m-first" className="input" value={p.firstName} onChange={e => p.setFirstName(e.target.value)} autoComplete="off" />
         </div>
-        <div className="field grow">
+        <div className="field">
           <label htmlFor="m-last">Nachname</label>
           <input id="m-last" className="input" value={p.lastName} onChange={e => p.setLastName(e.target.value)} autoComplete="off" />
         </div>
       </div>
       <div className="field">
         <label htmlFor="m-pass">Feuerwehrpassnummer</label>
-        <input id="m-pass" className="input" value={p.passNumber} onChange={e => p.setPassNumber(e.target.value)}
+        <input id="m-pass" className="input num" value={p.passNumber} onChange={e => p.setPassNumber(e.target.value)}
           autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         <span className="small muted">Bitte genau wie im Feuerwehrpass. Leerzeichen und Bindestriche sind egal.</span>
       </div>
@@ -464,10 +485,15 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
   return (
     <Sheet onClose={onClose}>
       <div className="stack">
-        <h2>{member.name}</h2>
-        <div className="small muted">Angelegt {formatDateTime(member.createdAt)} · {member.quizCount} Quiz-Durchgänge</div>
+        <div className="sheet-head">
+          <MemberAvatar m={member} />
+          <div className="grow">
+            <h2>{member.name}</h2>
+            <div className="small muted">Angelegt {formatDateTime(member.createdAt)} · {member.quizCount} Quiz-Durchgänge</div>
+          </div>
+        </div>
 
-        <div className="card stack" style={{ background: 'var(--bg)' }}>
+        <div className="card inset stack">
           <h3><Smartphone /> Gerät</h3>
           {member.device ? (
             <>
@@ -476,7 +502,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
               <div className="kv"><span className="k">Zuletzt aktiv</span><span className="v">{formatDateTime(member.device.lastSeen)}</span></div>
               {self
                 ? <div className="small muted">Dein eigenes Gerät meldest du unter „Mein Konto“ ab.</div>
-                : <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={removeDevice}>Gerät entfernen</button>}
+                : <button className="btn danger" onClick={removeDevice}><Trash2 /> Gerät entfernen</button>}
             </>
           ) : (
             <div className="small muted">
@@ -485,7 +511,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
           )}
         </div>
 
-        {!member.passNumber && <div className="banner orange">Feuerwehrpassnummer fehlt – bitte eintragen, sonst ist keine Registrierung möglich.</div>}
+        {!member.passNumber && <div className="banner orange"><TriangleAlert /> Feuerwehrpassnummer fehlt – bitte eintragen, sonst ist keine Registrierung möglich.</div>}
         <LoginFields firstName={firstName} lastName={lastName} passNumber={passNumber}
           setFirstName={setFirstName} setLastName={setLastName} setPassNumber={setPassNumber} />
         <div className="field">
@@ -523,7 +549,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
             <button className="btn ghost" onClick={() => void run(() => api.patch(`/members/${member.id}`, { active: !member.active }))}>
               {member.active ? 'Deaktivieren' : 'Wieder aktivieren'}
             </button>
-            <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={remove}>Löschen</button>
+            <button className="btn danger" onClick={remove}><Trash2 /> Löschen</button>
           </div>
         )}
       </div>
@@ -584,29 +610,31 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
       <h3><Users /> Gruppen und Benachrichtigungen</h3>
       <p className="small muted" style={{ margin: 0 }}>
         Mitglieder antippen und unter „Zuteilung“ die Gruppen wählen. Bei Terminen bestimmt „Für wen?“, wer die
-        Benachrichtigung bekommt (z. B. Atemschutzübung nur an „Atemschutz“, Gesamtübung an alle).
+        Benachrichtigung bekommt (z. B. Atemschutzübung nur an „Atemschutz“, Gesamtübung an alle). Neue Gruppen z. B. „Jugend“ oder „Einsatzleitung“.
       </p>
-      <div className="list" style={{ boxShadow: 'none', border: '1px solid var(--line)' }}>
+      <div className="list">
         {groups.map(g => (
           <div key={g.id} className="list-item" style={{ cursor: 'default' }}>
             <span className="grow" style={{ flex: 1 }}>
               <div className="title">{g.name}</div>
-              <div className="sub">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder</div>
+              <div className="sub num">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder</div>
             </span>
-            <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={16} /></button>
-            <button className="icon-btn" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={16} /></button>
+            <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={18} /></button>
+            <button className="icon-btn danger" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={18} /></button>
           </div>
         ))}
       </div>
       <form className="row" onSubmit={e => { e.preventDefault(); if (name.trim()) add(); }}>
-        <input className="input small grow" value={name} onChange={e => setName(e.target.value)} placeholder="Neue Gruppe, z. B. Jugend" aria-label="Neue Gruppe" />
+        <input className="input small grow" value={name} onChange={e => setName(e.target.value)} placeholder="Neue Gruppe" aria-label="Neue Gruppe" />
         <button className="btn small secondary" disabled={!name.trim()}><Plus size={16} /> Anlegen</button>
       </form>
-      <div className="row" style={{ marginTop: 4 }}>
-        <label className="small grow" htmlFor="remind-days" style={{ fontWeight: 600 }}>Termin-Erinnerung Tage vorher</label>
-        <input id="remind-days" className="input small" style={{ width: 80 }} type="number" min={1} max={30}
-          value={days ?? ''} onChange={e => setDays(Number(e.target.value) || null)} />
-        <button className="btn small secondary" disabled={!days} onClick={saveDays}>Speichern</button>
+      <div className="field" style={{ marginTop: 4 }}>
+        <label htmlFor="remind-days">Termin-Erinnerung (Tage vorher)</label>
+        <div className="row">
+          <input id="remind-days" className="input small num" style={{ width: 88 }} type="number" min={1} max={30}
+            value={days ?? ''} onChange={e => setDays(Number(e.target.value) || null)} />
+          <button className="btn small secondary" disabled={!days} onClick={saveDays}>Speichern</button>
+        </div>
       </div>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>
@@ -653,21 +681,21 @@ function ResetRequestsCard({ onChanged }: { onChanged: () => void }) {
   const open = list.filter(r => r.status === 'open');
   if (!open.length) return null;
   return (
-    <div className="card stack" style={{ borderLeft: '4px solid var(--orange)' }}>
+    <div className="card stack attention">
       <h3><TriangleAlert /> Offene Anfragen auf Zurücksetzung ({open.length})</h3>
       {open.map(r => (
-        <div key={r.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-          <div style={{ fontWeight: 700 }}>{r.name}</div>
+        <div key={r.id} className="stack request" style={{ gap: 6 }}>
+          <div className="subhead">{r.name}</div>
           <div className="small muted">
             {formatDateTime(r.createdAt)} · Anfrage von: {r.deviceLabel || 'unbekannt'} · registriert: {r.currentDevice ?? 'kein Gerät'}
           </div>
           {r.message && <div className="small">„{r.message}“</div>}
           <div className="small muted">Name und Telefonnummer stimmen. Tipp: kurz zurückrufen und nachfragen.</div>
-          <div className="btn-row">
+          <div className="stack" style={{ gap: 8 }}>
             {r.currentDevice
-              ? <button className="btn small" onClick={() => void done(r, true)}>Altes Gerät entfernen & erledigt</button>
-              : <button className="btn small" onClick={() => void done(r, false)}>Erledigt</button>}
-            {r.currentDevice && <button className="btn small ghost" onClick={() => void done(r, false)}>Nur erledigt</button>}
+              ? <button className="btn" onClick={() => void done(r, true)}><Trash2 /> Altes Gerät entfernen & erledigt</button>
+              : <button className="btn" onClick={() => void done(r, false)}>Erledigt</button>}
+            {r.currentDevice && <button className="btn ghost" onClick={() => void done(r, false)}>Nur erledigt</button>}
           </div>
         </div>
       ))}
@@ -705,7 +733,7 @@ function NotifyMailCard() {
   };
   return (
     <div className="card stack">
-      <h3><Share2 /> E-Mail an die Admins</h3>
+      <h3><Mail /> E-Mail an die Admins</h3>
       <p className="small muted" style={{ margin: 0 }}>
         An diese Adresse(n) geht z. B. „Zurücksetzung beantragt“. Mehrere Adressen mit Komma trennen.
         {configured === false && ' Noch nicht aktiv: dafür in Cloudflare das Secret RESEND_API_KEY hinterlegen (Anleitung: docs/BENACHRICHTIGUNGEN.md). Bis dahin informiert die App die Admins per Push und hier in der Liste.'}

@@ -1,9 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/bebas-neue/400.css';
-import '@fontsource/dm-sans/400.css';
-import '@fontsource/dm-sans/600.css';
-import '@fontsource/dm-sans/700.css';
+// Schriften lokal gebündelt (offline, CSP-konform), nur Latin – enthält ä ö ü ß „ “ – · × °
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import './styles.css';
 import { AuthProvider } from './auth';
 import { App } from './App';

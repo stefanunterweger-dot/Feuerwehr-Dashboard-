@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import type { Place } from './lib/geo';
 import { RegisterScreen } from './screens/RegisterScreen';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LoginLogos } from './components/LoginLogos';
+import { HeaderLogos, LoginLogos } from './components/LoginLogos';
 import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
 
@@ -51,6 +51,8 @@ interface Tab {
   adminOnly?: boolean;
   /** Platz in der Leiste unten; sonst unter „Mehr“ */
   primary?: boolean;
+  /** Kurzname im fünften Reiter, solange dieser „Mehr“-Bereich offen ist (muss bei 360 px passen) */
+  short?: string;
   /** Beschreibung im „Mehr“-Menü */
   hint?: string;
 }
@@ -62,11 +64,11 @@ const TABS: Tab[] = [
   { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage, primary: true },
   { id: 'rettungskarten', label: 'Rettungskarten', icon: CarFront, page: RettungskartenPage, primary: true },
   { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage, primary: true },
-  { id: 'uebungsplan', label: 'Übungsplan', icon: ClipboardList, page: UebungsplanPage, hint: 'Übungsplan des Jahres (PDF)' },
-  { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage, hint: 'Karte, Route zum Einsatzort' },
-  { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage, hint: 'Wetter am Gerätehaus, Wind, Warnungen' },
-  { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage, hint: 'Wissenstest und Quiz' },
-  { id: 'admin', label: 'Administration', icon: ShieldCheck, page: AdminPage, adminOnly: true, hint: 'Mitglieder, Geräte, Einstellungen' },
+  { id: 'uebungsplan', label: 'Übungsplan', short: 'Übungsplan', icon: ClipboardList, page: UebungsplanPage, hint: 'Übungsplan des Jahres (PDF)' },
+  { id: 'navi', label: 'Navi', short: 'Navi', icon: MapPin, page: NaviPage, hint: 'Karte, Route zum Einsatzort' },
+  { id: 'wetter', label: 'Wetter', short: 'Wetter', icon: CloudSun, page: WetterPage, hint: 'Wetter am Feuerwehrhaus, Wind, Warnungen' },
+  { id: 'ausbildung', label: 'Ausbildung', short: 'Quiz', icon: BookOpen, page: AusbildungPage, hint: 'Wissenstest und Quiz' },
+  { id: 'admin', label: 'Administration', short: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true, hint: 'Mitglieder, Geräte, Einstellungen' },
 ];
 
 // Adresse: #tab oder #tab?parameter (z. B. #gefahrstoff?un=1203)
@@ -74,7 +76,7 @@ const tabFromHash = () => location.hash.replace('#', '').split('?')[0] || 'live'
 
 export function App() {
   const { phase } = useAuth();
-  if (phase === 'loading') return <div className="login"><LoginLogos /></div>;
+  if (phase === 'loading') return <div className="login splash" aria-busy="true"><LoginLogos /></div>;
   if (phase === 'setup') return <SetupScreen />;
   if (phase === 'register') return <RegisterScreen />;
   return <MainApp />;
@@ -114,21 +116,25 @@ function MainApp() {
   const clearNavTarget = useCallback(() => setNavTarget(null), []);
 
   const Page = tab.page;
+  // Fünfter Reiter: „Mehr“ – oder, solange ein Mehr-Bereich offen ist, dessen Icon und Kurzname
+  const MoreIcon = inMore ? tab.icon : Ellipsis;
+  const moreLabel = inMore ? (tab.short ?? tab.label) : 'Mehr';
   return (
     <div className="shell">
       <header className="header">
-        <div className="logo">FF</div>
-        <div className="grow" style={{ flex: 1, minWidth: 0 }}>
+        <HeaderLogos />
+        {/* Nur der Name: Funktion/Dienstgrad steht im Konto-Sheet („Name · Funktion“ würde bei 390 px abgeschnitten) */}
+        <div className="grow">
           <h1>FF Sirnitz</h1>
-          <small>{[me?.rank, me?.name].filter(Boolean).join(' · ')}</small>
+          {me?.name && <small>{me.name}</small>}
         </div>
         {me?.role === 'admin' && (
           <button className="header-btn" aria-label="Administration" aria-current={tab.id === 'admin' ? 'page' : undefined} onClick={() => go('admin')}>
-            <ShieldCheck size={20} />
+            <ShieldCheck size={22} />
           </button>
         )}
         <button className="header-btn" aria-label="Mein Konto" onClick={() => setAccountOpen(true)}>
-          <UserRound size={20} />
+          <UserRound size={22} />
         </button>
       </header>
       {offline && <div className="offline-bar">Offline – angezeigt wird der zuletzt geladene Stand</div>}
@@ -143,28 +149,32 @@ function MainApp() {
         {tabs.filter(t => t.primary).map(t => (
           <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.icon />
-            {t.label}
+            <span>{t.label}</span>
           </button>
         ))}
-        <button aria-current={inMore ? 'page' : undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
-          <Ellipsis />
-          {inMore ? tab.label : 'Mehr'}
+        <button aria-current={inMore ? 'page' : undefined} aria-haspopup="dialog"
+          aria-label={inMore ? `Mehr – ${moreLabel}` : undefined} onClick={() => setMoreOpen(true)}>
+          <MoreIcon />
+          <span>{moreLabel}</span>
         </button>
       </nav>
       {moreOpen && (
         <Sheet onClose={() => setMoreOpen(false)}>
-          <h2>Mehr</h2>
-          <div className="list" style={{ boxShadow: 'none' }}>
-            {tabs.filter(t => !t.primary).map(t => (
-              <button key={t.id} className="list-item" aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
-                <t.icon size={22} />
-                <span className="grow" style={{ flex: 1, minWidth: 0 }}>
-                  <div className="title">{t.label}</div>
-                  {t.hint && <div className="sub">{t.hint}</div>}
-                </span>
-                <ChevronRight className="chev" />
-              </button>
-            ))}
+          <div className="stack">
+            <h2>Mehr</h2>
+            <div className="list">
+              {tabs.filter(t => !t.primary).map(t => (
+                <button key={t.id} className="list-item" aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
+                  <t.icon size={22} />
+                  <span className="grow">
+                    <div className="title">{t.label}</div>
+                    {t.hint && <div className="sub">{t.hint}</div>}
+                  </span>
+                  <ChevronRight className="chev" />
+                </button>
+              ))}
+            </div>
+            <button className="btn ghost" onClick={() => setMoreOpen(false)}>Schließen</button>
           </div>
         </Sheet>
       )}

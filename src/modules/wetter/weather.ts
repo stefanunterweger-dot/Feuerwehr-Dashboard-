@@ -13,7 +13,7 @@ export interface Weather {
   fetchedAt: number;
 }
 
-/** Aktuelles Wetter am Gerätehaus von Open-Meteo (frei für nicht-kommerzielle Nutzung) */
+/** Aktuelles Wetter am Feuerwehrhaus von Open-Meteo (frei für nicht-kommerzielle Nutzung) */
 export async function fetchWeather(): Promise<Weather> {
   const params = new URLSearchParams({
     latitude: String(HQ.lat),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
 import { getCached } from '../../lib/api';
@@ -10,52 +10,75 @@ import { EinsatzCard } from './EinsatzCard';
 export function LivePage({ navigateTo }: PageProps) {
   const toError = useApiError();
   const [liveUrl, setLiveUrl] = useState('');
+  const [liveError, setLiveError] = useState('');
   const [frameKey, setFrameKey] = useState(0);
   const [address, setAddress] = useState('');
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [alarmActive, setAlarmActive] = useState(false);
 
   useEffect(() => {
     getCached<Settings>('/settings')
       .then(r => setLiveUrl(r.data.liveUrl))
-      .catch(err => setMsg(toError(err)));
+      .catch(err => setLiveError(toError(err)));
   }, [toError]);
 
   const startNavigation = async (inApp: boolean) => {
     const query = address.trim();
-    if (!query) return setMsg('Bitte zuerst die Einsatzadresse eingeben.');
-    setMsg('Suche Adresse …');
+    if (!query) return setMsg({ text: 'Bitte zuerst die Einsatzadresse eingeben.', error: true });
+    setMsg({ text: 'Suche Adresse …' });
     try {
       const place = await geocode(query);
       if (!place) {
-        if (inApp) return setMsg('Adresse nicht gefunden.');
-        setMsg('');
+        if (inApp) return setMsg({ text: 'Adresse nicht gefunden.', error: true });
+        setMsg(null);
         return openNavigation(query); // Karten-App sucht selbst
       }
-      setMsg('');
+      setMsg(null);
       if (inApp) navigateTo(place);
       else openNavigation(place);
     } catch {
-      if (inApp) return setMsg('Adresssuche nicht erreichbar.');
+      if (inApp) return setMsg({ text: 'Adresssuche nicht erreichbar.', error: true });
       openNavigation(query);
     }
   };
 
+  // Navigation zu einer Adresse, die man z. B. in der Einsatzkarte sieht.
+  // Weiß und – solange ein Einsatz läuft – zugeklappt: unter der Alarmkarte konkurriert keine zweite rote Fläche.
+  const navForm: ReactNode = (
+    <form className="stack" onSubmit={e => { e.preventDefault(); void startNavigation(false); }}>
+      <input className="input" placeholder="Einsatzadresse eingeben" aria-label="Einsatzadresse" value={address}
+        onChange={e => setAddress(e.target.value)} enterKeyHint="go" autoComplete="street-address" />
+      <div className="btn-row">
+        <button className="btn" type="submit"><Navigation /> Navigation</button>
+        <button className="btn secondary" type="button" onClick={() => void startNavigation(true)}><MapPin /> In der App</button>
+      </div>
+      {msg ? <div className={`msg${msg.error ? ' error' : ''}`} role="status">{msg.text}</div>
+        : <div className="small muted">Adresse z. B. aus der Einsatzkarte unten übernehmen.</div>}
+    </form>
+  );
+
   return (
     <div className="stack">
-      <h2 className="page-title">Einsatzlage – Live</h2>
+      <div className="page-head">
+        <h2 className="page-title">Einsatzlage</h2>
+        <span className="live-pill">Live</span>
+      </div>
 
-      <EinsatzCard navigateTo={navigateTo} />
+      <EinsatzCard navigateTo={navigateTo} onActiveChange={setAlarmActive} />
 
-      <form className="card red stack" onSubmit={e => { e.preventDefault(); void startNavigation(false); }}>
-        <div className="small" style={{ fontWeight: 700, letterSpacing: '0.04em', opacity: 0.9 }}>EINSATZADRESSE NAVIGIEREN</div>
-        <input className="input on-red" placeholder="Adresse aus der Karte eingeben …" value={address} onChange={e => setAddress(e.target.value)} enterKeyHint="go" />
-        <div className="btn-row">
-          <button className="btn white" type="submit"><Navigation /> Navigation</button>
-          <button className="btn on-red" type="button" onClick={() => void startNavigation(true)}><MapPin /> In der App</button>
+      {alarmActive ? (
+        <details className="card">
+          <summary><Navigation /> Andere Adresse navigieren</summary>
+          {navForm}
+        </details>
+      ) : (
+        <div className="card stack">
+          <h3><Navigation /> Einsatzadresse navigieren</h3>
+          {navForm}
         </div>
-        {msg && <div className="small">{msg}</div>}
-      </form>
+      )}
 
+      {liveError && !liveUrl && <div className="banner orange">{liveError}</div>}
       <div className="card flush">
         {liveUrl ? (
           <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={liveUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />

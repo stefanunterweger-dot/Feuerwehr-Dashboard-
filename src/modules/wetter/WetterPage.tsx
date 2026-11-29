@@ -1,9 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, RefreshCw, Wind } from 'lucide-react';
+import {
+  Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudOff, CloudRain, CloudSnow, CloudSun, ExternalLink, RefreshCw,
+  ShieldCheck, Sun, TriangleAlert, Wind, type LucideIcon,
+} from 'lucide-react';
 import { readCache, writeCache } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { HQ } from '../../lib/geo';
 import { compass, describeCode, fetchWeather, fireRiskEstimate, situation, type Weather } from './weather';
+
+/** Symbol zum WMO-Wettercode (Open-Meteo) */
+const iconFor = (code: number): LucideIcon =>
+  code <= 1 ? Sun : code === 2 ? CloudSun : code === 3 ? Cloud : code < 50 ? CloudFog : code < 60 ? CloudDrizzle
+    : code < 70 || (code >= 80 && code < 85) ? CloudRain : code < 90 ? CloudSnow : CloudLightning;
 
 const fmt = (n: number, digits = 0) => n.toLocaleString('de-AT', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -31,19 +39,23 @@ export function WetterPage() {
   }, []);
 
   const s = weather && situation(weather);
+  const WeatherIcon = iconFor(weather?.weatherCode ?? 0);
   const risk = weather && fireRiskEstimate(weather);
   const windy = `https://embed.windy.com/embed2.html?lat=${HQ.lat}&lon=${HQ.lng}&zoom=10&level=surface&overlay=wind&marker=true&metricWind=km%2Fh&metricTemp=%C2%B0C`;
 
   return (
     <div className="stack">
       <h2 className="page-title">Wetter &amp; Lage</h2>
-      {error && <div className="banner orange">{error}{weather ? ' – letzter Stand wird angezeigt' : ''}</div>}
-      {s && <div className={`banner ${s.tone}`}>{s.text}</div>}
+      {error && <div className="banner orange"><CloudOff /> {error}{weather ? ' – letzter Stand wird angezeigt' : ''}</div>}
+      {s && <div className={`banner ${s.tone}`}>{s.tone === 'green' ? <ShieldCheck /> : <TriangleAlert />} {s.text}</div>}
 
       {weather && (
         <>
           <div className="card">
-            <h3>{describeCode(weather.weatherCode)} · Gerätehaus</h3>
+            <h3>
+              <WeatherIcon /> {describeCode(weather.weatherCode)}
+              <span className="aside">am Feuerwehrhaus</span>
+            </h3>
             <div className="stats">
               <div className="stat"><div className="v">{fmt(weather.temperature)}°</div><div className="l">Temperatur (gefühlt {fmt(weather.feelsLike)}°)</div></div>
               <div className="stat"><div className="v">{fmt(weather.humidity)}%</div><div className="l">Luftfeuchte</div></div>
@@ -70,6 +82,7 @@ export function WetterPage() {
         <a className="btn secondary" href="https://uwz.at/de/r" target="_blank" rel="noopener"><ExternalLink /> Warnungen</a>
       </div>
 
+      <h3 className="section-head">Windkarte <span className="count">Windy</span></h3>
       <div className="card flush">
         <iframe className="embed" style={{ height: 420 }} src={windy} title="Windy – Windkarte" loading="lazy" />
       </div>

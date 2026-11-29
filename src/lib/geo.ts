@@ -4,8 +4,8 @@ export interface Place {
   label: string;
 }
 
-/** Gerätehaus FF Sirnitz */
-export const HQ: Place = { lat: 46.821933, lng: 14.059696, label: 'Gerätehaus FF Sirnitz, Sirnitz 8, 9571 Sirnitz' };
+/** Feuerwehrhaus FF Sirnitz */
+export const HQ: Place = { lat: 46.821933, lng: 14.059696, label: 'Feuerwehrhaus FF Sirnitz, Sirnitz 8, 9571 Sirnitz' };
 
 export function distanceKm(a: Place, b: Place): number {
   const R = 6371;
@@ -34,7 +34,7 @@ export const isApple = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAge
 
 /**
  * Navigations-Link zum Ziel (Koordinaten oder Adresstext).
- * fromHq=true: Route ab Gerätehaus (Einsatz); false: ab dem aktuellen Standort (z. B. zu einem Termin).
+ * fromHq=true: Route ab Feuerwehrhaus (Einsatz); false: ab dem aktuellen Standort (z. B. zu einem Termin).
  */
 export function appleMapsUrl(target: Place | string, fromHq = true): string {
   const daddr = typeof target === 'string' ? encodeURIComponent(target) : `${target.lat},${target.lng}`;

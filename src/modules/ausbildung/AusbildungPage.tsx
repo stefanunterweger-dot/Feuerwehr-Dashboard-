@@ -1,18 +1,34 @@
 import { useEffect, useState } from 'react';
-import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  BarChart3, Biohazard, BookOpen, Check, ChevronLeft, ChevronRight, Droplet, Droplets, FireExtinguisher, Flag, Flame, HeartPulse, LifeBuoy,
+  RadioTower, RotateCcw, Truck, Wind, Wrench, X, type LucideIcon,
+} from 'lucide-react';
 import type { QuizCategory, QuizQuestion, QuizStatsMember } from '../../../shared/types';
 import { api, getCached } from '../../lib/api';
 import { useApiError, useAuth } from '../../auth';
 
-type View = { kind: 'home' } | { kind: 'quiz'; category: string } | { kind: 'stats' };
+/** Passendes Symbol je Kategorie (nach Stichwort), sonst ein Buch */
+const CATEGORY_ICONS: [RegExp, LucideIcon][] = [
+  [/brandlehre|brand(?!schutz)/i, Flame], [/löschmittel/i, Droplets], [/atemschutz/i, Wind], [/fahrzeug/i, Truck],
+  [/gerät/i, Wrench], [/technische|rettung/i, LifeBuoy], [/führung/i, Flag], [/abc|gefahr/i, Biohazard],
+  [/erste hilfe|sanität/i, HeartPulse], [/funk/i, RadioTower], [/wasser/i, Droplet], [/brandschutz/i, FireExtinguisher],
+];
+const categoryIcon = (name: string) => CATEGORY_ICONS.find(([re]) => re.test(name))?.[1] ?? BookOpen;
+
+type View = { kind: 'home' } | { kind: 'quiz'; category: string; run: number } | { kind: 'stats' };
 
 export function AusbildungPage() {
   const { me } = useAuth();
   const [view, setView] = useState<View>({ kind: 'home' });
 
-  if (view.kind === 'quiz') return <Quiz category={view.category} onBack={() => setView({ kind: 'home' })} />;
+  if (view.kind === 'quiz') {
+    return (
+      <Quiz key={view.run} category={view.category} onBack={() => setView({ kind: 'home' })}
+        onRestart={() => setView({ ...view, run: view.run + 1 })} />
+    );
+  }
   if (view.kind === 'stats') return <Stats onBack={() => setView({ kind: 'home' })} />;
-  return <Categories isAdmin={me?.role === 'admin'} onStart={c => setView({ kind: 'quiz', category: c })} onStats={() => setView({ kind: 'stats' })} />;
+  return <Categories isAdmin={me?.role === 'admin'} onStart={c => setView({ kind: 'quiz', category: c, run: 0 })} onStats={() => setView({ kind: 'stats' })} />;
 }
 
 function Categories({ isAdmin, onStart, onStats }: { isAdmin: boolean; onStart: (c: string) => void; onStats: () => void }) {
@@ -28,22 +44,30 @@ function Categories({ isAdmin, onStart, onStats }: { isAdmin: boolean; onStart: 
     <div className="stack">
       <h2 className="page-title">Ausbildung</h2>
       <div className="card">
-        <h3>Wissenstest</h3>
-        <p className="small muted" style={{ margin: 0 }}>Kategorie wählen – die Fragen kommen in zufälliger Reihenfolge.</p>
+        <h3><BookOpen /> Wissenstest</h3>
+        <p className="small muted" style={{ margin: 0 }}>Kategorie wählen – die Fragen und Antworten kommen in zufälliger Reihenfolge.</p>
       </div>
       {error && <div className="banner red">{error}</div>}
+      {!cats && !error && <div className="empty">Kategorien werden geladen …</div>}
       {cats && !cats.length && <div className="empty">Für dich sind noch keine Kategorien freigegeben.</div>}
       {cats && cats.length > 0 && (
-        <div className="list">
-          {cats.map(c => (
-            <button key={c.name} className="list-item" onClick={() => onStart(c.name)}>
-              <span className="grow" style={{ flex: 1 }}>
-                <div className="title">{c.name}</div>
-                <div className="sub">{c.count} Fragen</div>
-              </span>
-              <ChevronRight className="chev" />
-            </button>
-          ))}
+        <div className="stack" style={{ gap: 8 }}>
+          <h3 className="section-head">Kategorien <span className="count">{cats.length}</span></h3>
+          <div className="list">
+            {cats.map(c => {
+              const Icon = categoryIcon(c.name);
+              return (
+                <button key={c.name} className="list-item" onClick={() => onStart(c.name)}>
+                  <Icon aria-hidden="true" />
+                  <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+                    <div className="title">{c.name}</div>
+                    <div className="sub num">{c.count} {c.count === 1 ? 'Frage' : 'Fragen'}</div>
+                  </span>
+                  <ChevronRight className="chev" />
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
       {isAdmin && <button className="btn secondary" onClick={onStats}><BarChart3 /> Auswertung Kameraden</button>}
@@ -66,7 +90,7 @@ function shuffleAnswers(q: QuizQuestion): QuizQuestion {
   return { ...q, answers: order.map(i => q.answers[i]), correct: order.indexOf(q.correct) };
 }
 
-function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
+function Quiz({ category, onBack, onRestart }: { category: string; onBack: () => void; onRestart: () => void }) {
   const toError = useApiError();
   const [questions, setQuestions] = useState<QuizQuestion[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -108,7 +132,11 @@ function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
   };
 
   const header = (
-    <button className="btn ghost small" onClick={leave} style={{ alignSelf: 'flex-start' }}><ChevronLeft /> Zurück</button>
+    <div className="row">
+      <button className="btn ghost small" onClick={leave}><ChevronLeft /> Zurück</button>
+      <span className="grow" />
+      {questions && !done && <span className="quiz-step num">Frage <b>{index + 1}</b> / {questions.length}</span>}
+    </div>
   );
 
   if (error && !questions) return <div className="stack">{header}<div className="banner red">{error}</div></div>;
@@ -118,13 +146,19 @@ function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
     const pct = Math.round((score / questions.length) * 100);
     return (
       <div className="stack">
-        <div className="card center stack" style={{ padding: 24 }}>
-          <div className="display" style={{ fontSize: 56, color: 'var(--red-ink)', lineHeight: 1 }}>{pct} %</div>
-          <div>{score} von {questions.length} richtig · {category}</div>
+        <h2 className="page-title">Ergebnis</h2>
+        <div className="card quiz-result">
+          <div className="overline">{category}</div>
+          <div className="quiz-pct num">{pct}&nbsp;%</div>
+          <div className="progress"><div style={{ width: `${pct}%` }} /></div>
+          <div className="quiz-score"><b className="num">{score}</b> von <b className="num">{questions.length}</b> richtig</div>
           <div className="muted small">{pct >= 80 ? 'Sehr gut!' : pct >= 50 ? 'Gut – dranbleiben.' : 'Da geht noch was – gleich nochmal?'}</div>
         </div>
         {error && <div className="banner orange">{error}</div>}
-        <button className="btn" onClick={onBack}>Zur Übersicht</button>
+        <div className="btn-row">
+          <button className="btn secondary" onClick={onRestart}><RotateCcw /> Nochmal</button>
+          <button className="btn" onClick={onBack}>Zur Übersicht</button>
+        </div>
       </div>
     );
   }
@@ -133,14 +167,26 @@ function Quiz({ category, onBack }: { category: string; onBack: () => void }) {
   return (
     <div className="stack">
       {header}
-      <div className="progress"><div style={{ width: `${(index / questions.length) * 100}%` }} /></div>
+      <div className="progress" role="progressbar" aria-label="Fortschritt" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index + (picked !== null ? 1 : 0)}>
+        <div style={{ width: `${((index + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
+      </div>
       <div className="card stack">
-        <div className="small muted" style={{ fontWeight: 600 }}>Frage {index + 1} / {questions.length} · {category}</div>
+        <div className="overline">{category}</div>
         <div className="quiz-q">{q.question}</div>
         {q.answers.map((a, i) => {
-          const cls = picked === null ? '' : i === q.correct ? 'correct' : i === picked ? 'wrong' : '';
-          return <button key={i} className={`answer ${cls}`} disabled={picked !== null} onClick={() => answer(i)}>{a}</button>;
+          const cls = picked === null ? '' : i === q.correct ? 'correct' : i === picked ? 'wrong' : 'other';
+          return (
+            <button key={i} className={`answer ${cls}`} disabled={picked !== null} onClick={() => answer(i)}>
+              <span className="answer-key" aria-hidden="true">{cls === 'correct' ? <Check /> : cls === 'wrong' ? <X /> : String.fromCharCode(65 + i)}</span>
+              <span className="grow">{a}</span>
+            </button>
+          );
         })}
+        {picked !== null && (
+          <div className={`msg ${picked === q.correct ? 'ok' : 'error'}`} role="status">
+            {picked === q.correct ? 'Richtig!' : 'Leider falsch – die richtige Antwort ist grün markiert.'}
+          </div>
+        )}
         {picked !== null && (
           <>
             {q.explanation && <div className="explain">{q.explanation}</div>}
@@ -164,21 +210,24 @@ function Stats({ onBack }: { onBack: () => void }) {
   return (
     <div className="stack">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><ChevronLeft /> Zurück</button>
-      <h2 className="page-title">Auswertung Kameraden</h2>
+      <h2 className="page-title">Auswertung</h2>
+      {!stats && !error && <div className="empty">Wird geladen …</div>}
       {error && <div className="banner red">{error}</div>}
       {stats && !stats.length && <div className="empty">Noch keine Ergebnisse.</div>}
       {stats?.map(m => (
         <div key={m.memberId} className="card stack">
           <div className="row">
-            <h3 className="grow" style={{ margin: 0 }}>{m.name}</h3>
-            <span className="badge">Ø {m.average} %</span>
+            <span className="grow">
+              <div className="subhead">{m.name}</div>
+              <div className="small muted num">{m.quizCount} {m.quizCount === 1 ? 'Durchgang' : 'Durchgänge'}</div>
+            </span>
+            <span className="badge num">Ø {m.average} %</span>
           </div>
-          <div className="small muted">{m.quizCount} Durchgänge</div>
           {m.categories.map(c => (
             <div key={c.category} className="bar">
               <span className="small">{c.category}</span>
               <div className="track"><div className="fill" style={{ width: `${c.average}%` }} /></div>
-              <span className="small" style={{ fontWeight: 700 }}>{c.average} %</span>
+              <span className="small num" style={{ fontWeight: 700 }}>{c.average} %</span>
             </div>
           ))}
         </div>

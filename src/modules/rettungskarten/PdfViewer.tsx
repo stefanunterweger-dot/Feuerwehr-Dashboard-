@@ -122,7 +122,8 @@ export function PdfViewer({ title, subtitle, data, fromDevice = false, pinned = 
       <div className="pdf-bar">
         {onClose && <button className="icon-btn" onClick={onClose} aria-label="Zurück"><ArrowLeft /></button>}
         <div className="pdf-title">
-          <div className="t">{title}</div>
+          {/* eingebettet steht der Titel schon als Seitentitel darüber – hier nur der Stand */}
+          {!inline && <div className="t">{title}</div>}
           <div className="s">{subtitle ?? (fromDevice ? 'Offline vom Gerät' : 'Offizielle Rettungskarte des Herstellers')}</div>
         </div>
         {canPin && (
@@ -133,8 +134,8 @@ export function PdfViewer({ title, subtitle, data, fromDevice = false, pinned = 
         )}
       </div>
       <div className="pdf-scroll" ref={scroller}>
-        {error ? <div className="empty" style={{ color: '#fff' }}>{error}</div>
-          : !doc ? <div className="empty" style={{ color: '#fff' }}>Rettungskarte wird geladen …</div>
+        {error ? <div className="empty" style={inline ? undefined : { color: '#fff' }}>{error}</div>
+          : !doc ? <div className="empty" style={inline ? undefined : { color: '#fff' }}>{inline ? 'Wird geladen …' : 'Rettungskarte wird geladen …'}</div>
             : (
               <div ref={pages} className="pdf-pages" style={{ transform: gesture !== 1 ? `scale(${gesture})` : undefined }}>
                 {Array.from({ length: doc.numPages }, (_, i) => (

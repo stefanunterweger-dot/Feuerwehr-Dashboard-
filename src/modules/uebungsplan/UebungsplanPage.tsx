@@ -69,10 +69,6 @@ export function UebungsplanPage(_props: PageProps) {
     <div className="stack">
       <h2 className="page-title">Übungsplan {year}</h2>
 
-      {admin && (
-        <AdminPanel list={list} year={year ?? list.currentYear} onYear={setYear} onChanged={reload} />
-      )}
-
       {admin && doc && !isCurrent && (
         <div className="banner orange">Vorschau für Admins – die Kameraden sehen diesen Plan erst ab 1. Jänner {year}.</div>
       )}
@@ -82,7 +78,7 @@ export function UebungsplanPage(_props: PageProps) {
       {!doc && (
         <div className="empty">
           Für {year} ist noch kein Übungsplan veröffentlicht.
-          {admin ? ' Oben als PDF hochladen und dem Jahr zuordnen.' : ''}
+          {admin ? ' Unten unter „Übungsplan verwalten“ als PDF hochladen.' : ''}
         </div>
       )}
 
@@ -94,6 +90,11 @@ export function UebungsplanPage(_props: PageProps) {
             <PdfViewer inline title={`Übungsplan ${doc.year}`} subtitle={`Stand ${formatDateTime(doc.uploadedAt)}`} data={data} />
           </Suspense>
         </ErrorBoundary>
+      )}
+
+      {/* Verwaltung unter dem Plan: zuerst sieht man den Plan, Admins scrollen zum Hochladen */}
+      {admin && (
+        <AdminPanel list={list} year={year ?? list.currentYear} onYear={setYear} onChanged={reload} />
       )}
     </div>
   );
@@ -139,9 +140,9 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
   return (
     <div className="card stack">
       <h3><FileUp /> Übungsplan verwalten</h3>
-      <div className="row">
-        <label className="small" htmlFor="up-year" style={{ fontWeight: 600 }}>Jahr</label>
-        <select id="up-year" className="input small grow" value={year} onChange={e => onYear(Number(e.target.value))}>
+      <div className="field">
+        <label htmlFor="up-year">Jahr</label>
+        <select id="up-year" className="input small" value={year} onChange={e => onYear(Number(e.target.value))}>
           {years.map(y => <option key={y} value={y}>{y}{list.docs.some(d => d.year === y) ? ' – hochgeladen' : ''}</option>)}
         </select>
       </div>
@@ -153,7 +154,7 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
       <input className="input small" type="file" accept="application/pdf,.pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} aria-label="PDF-Datei wählen" />
       <div className="btn-row">
         <button className="btn secondary" disabled={!file || busy} onClick={() => void upload()}>{busy ? 'Lädt hoch …' : existing ? 'Ersetzen' : 'Hochladen'}</button>
-        {existing && <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>}
+        {existing && <button className="btn danger" onClick={() => void remove()}><Trash2 /> Löschen</button>}
       </div>
       <p className="small muted" style={{ margin: 0 }}>Die Kameraden sehen immer nur den Plan des aktuellen Jahres ({list.currentYear}).</p>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}

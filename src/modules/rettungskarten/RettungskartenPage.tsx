@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BatteryCharging, CarFront, ChevronRight, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, Search, Star, Trash2, X, Zap,
+  BatteryCharging, CarFront, ChevronRight, CircleHelp, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, Search, Star, Trash2, X, Zap,
 } from 'lucide-react';
 import { DRIVES, HAZARD_DRIVES, type Drive, type PlateLinkInfo, type RescuePack, type RescueSheet } from '../../../shared/types';
 import { api, errorText, getCached } from '../../lib/api';
@@ -27,7 +27,7 @@ export function DriveBadges({ drives }: { drives: Drive[] }) {
     <span className="drive-badges">
       {drives.filter(d => d !== 'V').map(d => (
         <span key={d} className={`drive drive-${d}`} title={DRIVES[d]}>
-          {d === 'E' || d === 'P' || d === 'H' ? <Zap size={12} /> : <Fuel size={12} />} {DRIVES[d]}
+          {d === 'E' || d === 'P' || d === 'H' ? <Zap aria-hidden="true" /> : <Fuel aria-hidden="true" />} {DRIVES[d]}
         </span>
       ))}
     </span>
@@ -129,19 +129,22 @@ export function RettungskartenPage(_props: PageProps) {
       </div>
 
       <div className="card stack">
-        <div className="row">
-          <Search size={18} className="muted" />
-          <input className="input grow" type="search" value={query} onChange={e => setQuery(e.target.value)}
-            placeholder="Marke oder Modell, z. B. Golf, Model 3" aria-label="Marke oder Modell" enterKeyHint="search" />
+        <div className="field">
+          <div className="search">
+            <Search aria-hidden="true" />
+            <input className="input" type="search" value={query} onChange={e => setQuery(e.target.value)}
+              placeholder="Marke oder Modell" aria-label="Marke oder Modell" aria-describedby="rk-hint" enterKeyHint="search" />
+          </div>
+          <span id="rk-hint" className="small muted">z. B. Golf, Model 3 oder ID.3</span>
         </div>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
-          <input className="input small" style={{ width: 110 }} inputMode="numeric" maxLength={4} value={year}
+        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <input className="input small num" style={{ width: 110 }} inputMode="numeric" maxLength={4} value={year}
             onChange={e => setYear(e.target.value.replace(/\D/g, ''))} placeholder="Baujahr" aria-label="Baujahr" />
           {make && makeInfo && (
-            <button className="chip" aria-pressed onClick={() => setMake(null)}>{makeInfo.name} <X size={12} /></button>
+            <button className="chip" aria-pressed onClick={() => setMake(null)} aria-label={`Filter ${makeInfo.name} entfernen`}>{makeInfo.name} <X /></button>
           )}
         </div>
-        <div className="chips">
+        <div className="chips" role="group" aria-label="Antrieb">
           {HAZARD_DRIVES.map(d => (
             <button key={d} className="chip" aria-pressed={drives.includes(d)} onClick={() => toggleDrive(d)}>{DRIVES[d]}</button>
           ))}
@@ -160,7 +163,9 @@ export function RettungskartenPage(_props: PageProps) {
 
       {data && filtering && (
         <>
-          <div className="small muted">{results.length ? `${results.length} Rettungskarte${results.length === 1 ? '' : 'n'}` : 'Keine Rettungskarte gefunden'}</div>
+          {results.length > 0
+            ? <h3 className="section-head">Treffer <span className="count">{results.length} Rettungskarte{results.length === 1 ? '' : 'n'}</span></h3>
+            : <div className="empty">Keine Rettungskarte gefunden. Weniger eingeben oder Filter entfernen.</div>}
           {results.length > 0 && (
             <div className="list">
               {results.slice(0, limit).map(s => (
@@ -176,7 +181,7 @@ export function RettungskartenPage(_props: PageProps) {
       {data && !filtering && (
         <>
           <OfflineList data={data} stored={stored} onOpen={openSheet} />
-          <h3 style={{ margin: '4px 0 0' }}>Hersteller</h3>
+          <h3 className="section-head">Hersteller <span className="count">{data.makes.length}</span></h3>
           <div className="make-grid">
             {data.makes.map(m => (
               <button key={m.id} className="make-tile" onClick={() => setMake(m.id)}>{m.name}</button>
@@ -239,13 +244,13 @@ function SheetRow({ data, sheet, busy, saved, external, onOpen }: {
   return (
     <button className="list-item" onClick={onOpen} disabled={busy}>
       <span className="grow" style={{ flex: 1, minWidth: 0 }}>
-        <div className="title">{make} {sheet.model} {sheet.variant && <span className="muted" style={{ fontWeight: 500 }}>{sheet.variant}</span>}</div>
-        <div className="sub">
+        <div className="title">{make} {sheet.model} {sheet.variant && <span className="variant">{sheet.variant}</span>}</div>
+        <div className="sub num">
           {[years, sheet.custom ? 'von Admin ergänzt' : ''].filter(Boolean).join(' · ')}
           {sheet.drives.some(d => d !== 'V') && <> <DriveBadges drives={sheet.drives} /></>}
         </div>
       </span>
-      {saved && <Star size={16} className="muted" aria-label="offline gespeichert" />}
+      {saved && <Star className="saved" fill="currentColor" aria-label="offline gespeichert" />}
       {busy ? <span className="small muted">lädt …</span> : external ? <ExternalLink className="chev" aria-label="öffnet beim Hersteller" /> : <ChevronRight className="chev" />}
     </button>
   );
@@ -257,15 +262,16 @@ function OfflineList({ data, stored, onOpen }: { data: RescueData; stored: Retur
   const byUrl = new Map(data.sheets.map(s => [s.url, s]));
   return (
     <>
-      <h3 style={{ margin: '4px 0 0' }}><Star size={16} style={{ verticalAlign: '-2px' }} /> Offline gemerkt</h3>
+      <h3 className="section-head">Offline gemerkt <span className="count">{pinned.length}</span></h3>
       <div className="list">
         {pinned.map(([url, e]) => {
           const sheet = byUrl.get(url) ?? { id: url, make: 'qr', model: e.title, drives: [], url };
           return (
             <button key={url} className="list-item" onClick={() => onOpen(sheet)}>
+              <Star aria-hidden="true" />
               <span className="grow" style={{ flex: 1, minWidth: 0 }}>
                 <div className="title">{e.title}</div>
-                <div className="sub">{formatBytes(e.size)}</div>
+                <div className="sub num">{formatBytes(e.size)} · am Gerät gespeichert</div>
               </span>
               <ChevronRight className="chev" />
             </button>
@@ -279,8 +285,8 @@ function OfflineList({ data, stored, onOpen }: { data: RescueData; stored: Retur
 function NotFoundHelp({ portal, makeName, admin }: { portal?: string; makeName?: string; admin: boolean }) {
   return (
     <div className="card stack" style={{ gap: 10 }}>
-      <div style={{ fontWeight: 700 }}>Nicht dabei?</div>
-      <div className="btn-row" style={{ flexWrap: 'wrap' }}>
+      <h3><CircleHelp /> Nicht dabei?</h3>
+      <div className="link-buttons">
         {portal && <button className="btn secondary small" onClick={() => openExternal(portal)}><ExternalLink /> Portal {makeName}</button>}
         <button className="btn secondary small" onClick={() => openExternal(EURO_RESCUE)}><ExternalLink /> Euro Rescue</button>
         <button className="btn secondary small" onClick={() => openExternal(OEAMTC)}><ExternalLink /> ÖAMTC-Herstellerliste</button>
@@ -307,8 +313,8 @@ function PlateCard({ admin }: { admin: boolean }) {
   if (!info) return null;
   if (!info.configured) {
     return admin ? (
-      <div className="banner orange small">
-        <KeyRound size={14} style={{ verticalAlign: '-2px' }} /> Kennzeichenabfrage: Im Admin-Bereich den Teilungs-Link von feuerwehrapp.at hinterlegen,
+      <div className="banner orange">
+        <KeyRound /> Kennzeichenabfrage: Im Admin-Bereich den Teilungs-Link von feuerwehrapp.at hinterlegen,
         dann können alle Kameraden hier abfragen.
       </div>
     ) : null;
@@ -401,8 +407,8 @@ function OfflineCard({ data, pack }: { data: RescueData; pack: RescuePack | null
   if (!pack || !pack.inApp) return null;
   if (!pack.offline) {
     return (
-      <div className="card small muted">
-        <CloudDownload size={16} style={{ verticalAlign: '-3px' }} /> Offline-Speicherung von Rettungskarten ist derzeit nicht freigegeben
+      <div className="banner">
+        <CloudDownload /> Offline-Speicherung von Rettungskarten ist derzeit nicht freigegeben
         (ein Admin kann sie im Admin-Bereich einschalten). Ohne Netz bitte Euro Rescue mit Offline-Daten verwenden.
       </div>
     );
@@ -458,13 +464,13 @@ function OfflineCard({ data, pack }: { data: RescueData; pack: RescuePack | null
           <div key={p.name} className="row" style={{ alignItems: 'center' }}>
             <span className="grow">
               <div style={{ fontWeight: 600 }}>{p.label}</div>
-              <div className="small muted">{p.items.length} Karten{s.count ? ` · ${s.count} gespeichert (${formatBytes(s.bytes)})` : ''}</div>
+              <div className="small muted num">{p.items.length} Karten{s.count ? ` · ${s.count} gespeichert (${formatBytes(s.bytes)})` : ''}</div>
             </span>
             <button className="btn small secondary" disabled={!!busy || !p.items.length} onClick={() => void start(p.name, p.items)}>
               {s.count ? 'Aktualisieren' : 'Laden'}
             </button>
             {s.count > 0 && (
-              <button className="icon-btn" disabled={!!busy} aria-label={`${p.label} entfernen`} onClick={() => void removePack(p.name)}><Trash2 size={18} /></button>
+              <button className="icon-btn danger" disabled={!!busy} aria-label={`${p.label} entfernen`} onClick={() => void removePack(p.name)}><Trash2 /></button>
             )}
           </div>
         );

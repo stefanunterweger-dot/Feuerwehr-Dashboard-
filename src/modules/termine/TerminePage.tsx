@@ -19,6 +19,16 @@ const fmtShort = new Intl.DateTimeFormat('de-AT', { weekday: 'short', day: '2-di
 const fmtTime = new Intl.DateTimeFormat('de-AT', { hour: '2-digit', minute: '2-digit' });
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 const catClass = (c: string) => `badge cat-${EVENT_CATEGORIES.indexOf(c as never)}`;
+const dayStart = (ms: number) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+/** Abstand zum Termin in Tagen als kurzer Hinweis ("heute", "morgen", "in 5 Tagen") */
+function soonText(e: EventItem, today: number): string {
+  const days = Math.round((dayStart(e.startsAt) - today) / 86400000);
+  if (days < 0) return 'läuft';
+  if (days === 0) return 'heute';
+  if (days === 1) return 'morgen';
+  return days <= 60 ? `in ${days} Tagen` : '';
+}
 
 function timeText(e: EventItem): string {
   if (e.allDay) {
@@ -37,7 +47,8 @@ type GroupInfo = { groups: Group[]; mine: string[] };
 /** Für wen ist der Termin? Leer = alle */
 function audience(e: EventItem, info: GroupInfo | null): string {
   if (!e.groups?.length) return '';
-  return e.groups.map(id => info?.groups.find(g => g.id === id)?.name ?? '').filter(Boolean).join(', ');
+  // in der Reihenfolge der Gruppenliste (1. Zug, 2. Zug, …), nicht in Speicher-Reihenfolge
+  return (info?.groups ?? []).filter(g => e.groups!.includes(g.id)).map(g => g.name).join(', ');
 }
 /** Vorlage für das Formular: bestehender Termin (bearbeiten) oder Vorschlag (neu/duplizieren) */
 type Editing = { event: EventItem; isNew: boolean } | 'new';
@@ -100,21 +111,32 @@ export function TerminePage() {
   }, [visible]);
 
   const year = view.mode === 'year' ? view.year : new Date().getFullYear();
+  const today = startOfToday();
+  // nächster anstehender Termin bekommt den Hinweis "in X Tagen"
+  const nextId = visible.find(e => (e.endsAt ?? e.startsAt) >= today)?.id;
+  const myGroups = groupInfo ? groupInfo.groups.filter(g => groupInfo.mine.includes(g.id)).map(g => g.name).join(', ') : '';
 
   return (
     <div className="stack">
-      <div className="row">
-        <h2 className="page-title grow" style={{ margin: 0 }}>Termine</h2>
+      <div className="page-head">
+        <h2 className="page-title">Termine</h2>
         {isAdmin && <button className="btn small" onClick={() => setEditing('new')}><Plus /> Neu</button>}
       </div>
-      <div className="chips">
-        <button className="chip" aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
-        <button className="chip" aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
-        <button className="chip" onClick={() => { location.hash = 'uebungsplan'; }}>Übungsplan (PDF)</button>
-        {groupInfo && groupInfo.mine.length > 0 && (
-          <button className="chip" aria-pressed={onlyMine} onClick={toggleMine}><Users size={14} /> Nur meine</button>
-        )}
+      <div className="segmented" role="group" aria-label="Ansicht">
+        <button aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
+        <button aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
+        <button aria-pressed={false} onClick={() => { location.hash = 'uebungsplan'; }}>Übungsplan</button>
       </div>
+      {groupInfo && groupInfo.mine.length > 0 && (
+        <label className="toggle-row">
+          <Users aria-hidden="true" />
+          <span className="grow">
+            <b>Nur meine Gruppen</b>
+            <small>{myGroups || 'Termine für alle bleiben sichtbar'}</small>
+          </span>
+          <input type="checkbox" role="switch" className="switch" checked={onlyMine} onChange={toggleMine} />
+        </label>
+      )}
 
       {push === 'off' && (
         <div className="banner orange stack" style={{ gap: 8 }}>
@@ -133,8 +155,9 @@ export function TerminePage() {
           <div className="small muted center">{events ? `${events.length} Termine` : 'Lade …'}</div>
           <div className="btn-row">
             <button className="btn secondary" disabled={!events?.length} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
-            <button className="btn secondary" disabled={!events?.length} onClick={() => events && downloadIcs(events, `FF Sirnitz Termine ${view.year}`)}>
-              <CalendarPlus /> Alle in Kalender
+            <button className="btn secondary" disabled={!events?.length} title="Alle Termine des Jahres in den Kalender übernehmen" onClick={() => events && downloadIcs(events, `FF Sirnitz Termine ${view.year}`)}>
+              {/* kurz, damit es bei 360 px einzeilig bleibt */}
+              <CalendarPlus /> In Kalender
             </button>
           </div>
         </div>
@@ -150,22 +173,28 @@ export function TerminePage() {
 
       {groups.map(([month, list]) => (
         <div key={month} className="stack" style={{ gap: 8 }}>
-          <h3 className="small muted" style={{ margin: '4px 0 0', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{month}</h3>
+          <h3 className="section-head">{month} <span className="count">{list.length} {list.length === 1 ? 'Termin' : 'Termine'}</span></h3>
           <div className="list">
             {list.map(e => {
-              const isPast = (e.endsAt ?? e.startsAt) < startOfToday();
+              const isPast = (e.endsAt ?? e.startsAt) < today;
+              const who = audience(e, groupInfo);
+              const soon = e.id === nextId ? soonText(e, today) : '';
               return (
-                <button key={e.id} className="list-item" style={isPast ? { opacity: 0.55 } : undefined} onClick={() => setSelected(e)}>
+                <button key={e.id} className={`list-item${isPast ? ' past' : ''}`} onClick={() => setSelected(e)}>
                   <span className="date-badge">
-                    <span>{fmtWeekday.format(e.startsAt)}</span>
+                    <span>{fmtWeekday.format(e.startsAt).replace('.', '')}</span>
                     <b>{new Date(e.startsAt).getDate()}</b>
                   </span>
                   <span className="grow" style={{ flex: 1, minWidth: 0 }}>
                     <div className="title">{e.title}</div>
-                    <div className="sub">{timeText(e)}{e.location ? ` · ${e.location}` : ''}</div>
-                    {audience(e, groupInfo) && <div className="sub" style={{ fontWeight: 600 }}><Users size={12} style={{ verticalAlign: '-1px' }} /> {audience(e, groupInfo)}</div>}
+                    <div className="sub num">{timeText(e)}{e.location ? ` · ${e.location}` : ''}</div>
+                    <div className="meta">
+                      <span className={catClass(e.category)}>{e.category}</span>
+                      {soon && <span className="soon">{soon}</span>}
+                      {who && <span className="group-chip" title={who}><Users aria-hidden="true" /><span>{who}</span></span>}
+                    </div>
                   </span>
-                  <span className={catClass(e.category)}>{e.category}</span>
+                  <ChevronRight className="chev" />
                 </button>
               );
             })}
@@ -209,8 +238,10 @@ function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDe
   return (
     <Sheet onClose={onClose}>
       <div className="stack">
-        <span className={catClass(e.category)} style={{ alignSelf: 'flex-start' }}>{e.category}</span>
-        <h2>{e.title}</h2>
+        <div className="stack" style={{ gap: 6 }}>
+          <span className={catClass(e.category)} style={{ alignSelf: 'flex-start' }}>{e.category}</span>
+          <h2>{e.title}</h2>
+        </div>
         <div>
           <div className="kv"><span className="k"><Clock size={14} /> Wann</span><span className="v">{fmtDate.format(e.startsAt)}<br />{timeText(e)}</span></div>
           {e.location && <div className="kv"><span className="k"><MapPin size={14} /> Wo</span><span className="v">{e.location}</span></div>}
@@ -227,7 +258,7 @@ function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDe
               <button className="btn ghost" onClick={onEdit}><Pencil /> Bearbeiten</button>
               <button className="btn ghost" onClick={onDuplicate}><Copy /> Duplizieren</button>
             </div>
-            <button className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>
+            <button className="btn danger" onClick={() => void remove()}><Trash2 /> Löschen</button>
           </>
         )}
         <div className="msg error">{error}</div>
@@ -257,7 +288,7 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
   const [start, setStart] = useState(toTimeInput(tpl?.startsAt ?? tomorrow));
   const [endDate, setEndDate] = useState(tpl?.endsAt && !sameDay(tpl.startsAt, tpl.endsAt) ? toDateInput(tpl.endsAt) : '');
   const [end, setEnd] = useState(tpl?.endsAt && !tpl.allDay ? toTimeInput(tpl.endsAt) : '');
-  const [location, setLocation] = useState(tpl?.location ?? 'Gerätehaus');
+  const [location, setLocation] = useState(tpl?.location ?? 'Feuerwehrhaus');
   const [description, setDescription] = useState(tpl?.description ?? '');
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [audienceIds, setAudienceIds] = useState<string[]>(tpl?.groups ?? []);
@@ -320,29 +351,29 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
           </select>
         </div>
         <label className="check"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} /> Ganztägig</label>
-        <div className="row">
-          <div className="field grow"><label htmlFor="ev-date">{repeat === 'none' ? 'Datum' : 'Erster Termin'}</label>
+        <div className="date-time-row">
+          <div className="field"><label htmlFor="ev-date">{repeat === 'none' ? 'Datum' : 'Erster Termin'}</label>
             <input id="ev-date" className="input" type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
           {!allDay && (
-            <div className="field" style={{ width: 120 }}><label htmlFor="ev-start">Beginn</label>
+            <div className="field"><label htmlFor="ev-start">Beginn</label>
               <input id="ev-start" className="input" type="time" value={start} onChange={e => setStart(e.target.value)} />
             </div>
           )}
         </div>
-        <div className="row">
-          <div className="field grow"><label htmlFor="ev-enddate">{allDay ? 'Bis (optional)' : 'Ende-Datum (optional)'}</label>
+        <div className="date-time-row">
+          <div className="field"><label htmlFor="ev-enddate">{allDay ? 'Bis (optional)' : 'Ende-Datum (optional)'}</label>
             <input id="ev-enddate" className="input" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
           </div>
           {!allDay && (
-            <div className="field" style={{ width: 120 }}><label htmlFor="ev-end">Ende</label>
+            <div className="field"><label htmlFor="ev-end">Ende</label>
               <input id="ev-end" className="input" type="time" value={end} onChange={e => setEnd(e.target.value)} />
             </div>
           )}
         </div>
 
         {!editId && (
-          <div className="card stack" style={{ background: 'var(--bg)', gap: 8 }}>
+          <div className="card inset stack" style={{ gap: 8 }}>
             <div className="field"><label htmlFor="ev-repeat">Wiederholen</label>
               <select id="ev-repeat" className="input" value={repeat} onChange={e => setRepeat(e.target.value as Repeat)}>
                 {REPEATS.map(r => (
@@ -382,7 +413,7 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
           <textarea id="ev-desc" className="input" rows={4} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}
             placeholder="z. B. Treffpunkt, Ausrüstung, Ansprechperson" />
         </div>
-        <div className="card stack" style={{ background: 'var(--bg)', gap: 6 }}>
+        <div className="card inset stack" style={{ gap: 6 }}>
           <label className="check"><input type="checkbox" checked={notifyNow} onChange={e => setNotifyNow(e.target.checked)} />
             <span><b>Push sofort versenden</b>{editId ? ' (Änderung mitteilen)' : ''}</span></label>
           <span className="small muted">

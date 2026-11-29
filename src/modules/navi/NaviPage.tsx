@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Navigation, RotateCcw, Search } from 'lucide-react';
+import { MapPin, Navigation, RotateCcw, Search } from 'lucide-react';
 import { appleMapsUrl, distanceKm, estimateMinutes, geocode, googleMapsUrl, HQ, isApple, type Place } from '../../lib/geo';
 import type { PageProps } from '../../App';
 
@@ -28,7 +28,7 @@ export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
     if (!mapEl.current) return;
     const m = L.map(mapEl.current).setView([HQ.lat, HQ.lng], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
-    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup(textNode('Gerätehaus FF Sirnitz'));
+    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup(textNode('Feuerwehrhaus FF Sirnitz'));
     layer.current = L.layerGroup().addTo(m);
     m.on('click', e => setTarget({ lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` }));
     map.current = m;
@@ -43,7 +43,7 @@ export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
     g.clearLayers();
     if (!target) { m.setView([HQ.lat, HQ.lng], 13); return; }
     L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(textNode(target.label));
-    const line = L.polyline([[HQ.lat, HQ.lng], [target.lat, target.lng]], { color: '#991B1B', weight: 4, dashArray: '8 8' }).addTo(g);
+    const line = L.polyline([[HQ.lat, HQ.lng], [target.lat, target.lng]], { color: '#C8292D', weight: 4, dashArray: '8 8' }).addTo(g);
     m.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 16 });
   }, [target]);
 
@@ -81,8 +81,9 @@ export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
 
       {target && (
         <div className="card">
-          <div className="kv"><span className="k">Ziel</span><span className="v small">{target.label}</span></div>
-          <div className="kv"><span className="k">Luftlinie ab Gerätehaus</span><span className="v">{km.toLocaleString('de-AT', { maximumFractionDigits: 1 })} km</span></div>
+          <h3><MapPin /> Ziel</h3>
+          <div className="nav-target">{target.label}</div>
+          <div className="kv"><span className="k">Luftlinie ab Feuerwehrhaus</span><span className="v">{km.toLocaleString('de-AT', { maximumFractionDigits: 1 })} km</span></div>
           <div className="kv"><span className="k">Fahrzeit (grob geschätzt)</span><span className="v">ca. {estimateMinutes(km)} Min</span></div>
           <div className="btn-row" style={{ marginTop: 10 }}>
             <a className={`btn ${apple ? '' : 'secondary'}`} href={appleMapsUrl(target)}><Navigation /> Apple Karten</a>

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, KeyRound, Share, SquarePlus } from 'lucide-react';
+import { ChevronRight, KeyRound, LogIn, Send, Share, SquarePlus } from 'lucide-react';
 import type { Me, RegisterMember } from '../../shared/types';
 import { api, ApiError, errorText } from '../lib/api';
 import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
-import { LoginLogos } from '../components/LoginLogos';
+import { LoginHero } from '../components/LoginLogos';
 
 type Mode = 'register' | 'emergency' | 'reset';
 
@@ -26,17 +26,19 @@ export function RegisterScreen() {
     setError('');
   };
 
+  const title = needsInstall ? 'App installieren'
+    : mode === 'register' ? 'Gerät registrieren' : mode === 'reset' ? 'Zurücksetzung beantragen' : 'Notfall-Zugang für Admins';
+
   return (
     <div className="login">
-      <LoginLogos />
-      <h1>FF Sirnitz</h1>
-      <div className="sub">{mode === 'register' ? 'Gerät registrieren' : mode === 'reset' ? 'Zurücksetzung beantragen' : 'Notfall-Zugang für Admins'}</div>
+      <LoginHero />
 
       <div className="login-card">
+        <h2>{title}</h2>
         {needsInstall ? (
           <InstallHint onContinue={() => setNeedsInstall(false)} />
         ) : mode === 'register' ? (
-          <RegisterForm setError={setError} onReset={() => switchMode('reset')} />
+          <RegisterForm setError={setError} />
         ) : mode === 'reset' ? (
           <ResetForm setError={setError} onBack={() => switchMode('register')} />
         ) : (
@@ -47,10 +49,18 @@ export function RegisterScreen() {
         {startError && (
           <button type="button" className="btn ghost small" onClick={() => void refresh()}>Erneut verbinden</button>
         )}
+        {!needsInstall && mode === 'register' && (
+          <div className="login-help">
+            <p className="small muted">Klappt es nicht? Ein Admin prüft deine Daten in der App oder entfernt dein altes Handy.</p>
+            <button type="button" className="link small" onClick={() => switchMode('reset')}>
+              Neues Handy oder Daten vergessen? Zurücksetzung beantragen
+            </button>
+          </div>
+        )}
         {!needsInstall && mode !== 'reset' && (
-          <button type="button" className="link small" style={{ alignSelf: 'center' }}
+          <button type="button" className="link small"
             onClick={() => switchMode(mode === 'register' ? 'emergency' : 'register')}>
-            {mode === 'register' ? <><KeyRound size={13} style={{ verticalAlign: '-2px' }} /> Notfall-Zugang für Admins</> : 'Zurück zur normalen Registrierung'}
+            {mode === 'register' ? <><KeyRound /> Notfall-Zugang für Admins</> : 'Zurück zur normalen Registrierung'}
           </button>
         )}
       </div>
@@ -58,7 +68,7 @@ export function RegisterScreen() {
   );
 }
 
-function RegisterForm({ setError, onReset }: { setError: (s: string) => void; onReset: () => void }) {
+function RegisterForm({ setError }: { setError: (s: string) => void }) {
   const { signedIn } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -116,21 +126,23 @@ function RegisterForm({ setError, onReset }: { setError: (s: string) => void; on
   return (
     <form className="stack" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
       <p className="small muted" style={{ margin: 0 }}>
-        Einmal anmelden – danach bleibt <b>dieses Handy</b> angemeldet. Pro Kamerad ist ein Gerät möglich.
+        Einmal anmelden – danach bleibt <b>dieses Handy</b> angemeldet. Pro Mitglied ist ein Gerät möglich.
       </p>
-      <div className="field">
-        <label htmlFor="r-first">Vorname</label>
-        <input id="r-first" className="input" value={firstName} onChange={edit(setFirstName)} aria-invalid={wrong || undefined}
-          autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" required />
-      </div>
-      <div className="field">
-        <label htmlFor="r-last">Nachname</label>
-        <input id="r-last" className="input" value={lastName} onChange={edit(setLastName)} aria-invalid={wrong || undefined}
-          autoComplete="family-name" autoCapitalize="words" enterKeyHint="next" required />
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="r-first">Vorname</label>
+          <input id="r-first" className="input" value={firstName} onChange={edit(setFirstName)} aria-invalid={wrong || undefined}
+            autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" required />
+        </div>
+        <div className="field">
+          <label htmlFor="r-last">Nachname</label>
+          <input id="r-last" className="input" value={lastName} onChange={edit(setLastName)} aria-invalid={wrong || undefined}
+            autoComplete="family-name" autoCapitalize="words" enterKeyHint="next" required />
+        </div>
       </div>
       <div className="field">
         <label htmlFor="r-pass">Feuerwehrpassnummer</label>
-        <input id="r-pass" className="input" value={passNumber} onChange={edit(setPassNumber)} aria-invalid={wrong || undefined}
+        <input id="r-pass" className="input num" value={passNumber} onChange={edit(setPassNumber)} aria-invalid={wrong || undefined}
           autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" required />
         <div className="small muted">So wie sie in deinem Feuerwehrpass steht.</div>
       </div>
@@ -145,13 +157,7 @@ function RegisterForm({ setError, onReset }: { setError: (s: string) => void; on
           )}
         </div>
       )}
-      <button className="btn" disabled={busy}>{busy ? 'Prüfe …' : 'Gerät registrieren'}</button>
-      <p className="small muted" style={{ margin: 0 }}>
-        Klappt es nicht? Ein Admin prüft deine Daten in der App oder entfernt dein altes Handy.
-      </p>
-      <button type="button" className="link small" style={{ alignSelf: 'flex-start' }} onClick={onReset}>
-        Neues Handy oder Daten vergessen? Zurücksetzung beantragen
-      </button>
+      <button className="btn" disabled={busy}><LogIn /> {busy ? 'Prüfe …' : 'Gerät registrieren'}</button>
     </form>
   );
 }
@@ -196,13 +202,15 @@ function ResetForm({ setError, onBack }: { setError: (s: string) => void; onBack
       <p className="small muted" style={{ margin: 0 }}>
         Für ein neues Handy oder wenn du deine Daten nicht mehr weißt: Ein Admin wird informiert und meldet sich bei dir.
       </p>
-      <div className="field">
-        <label htmlFor="z-first">Vorname</label>
-        <input id="z-first" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" required />
-      </div>
-      <div className="field">
-        <label htmlFor="z-last">Nachname</label>
-        <input id="z-last" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoComplete="family-name" required />
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="z-first">Vorname</label>
+          <input id="z-first" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" required />
+        </div>
+        <div className="field">
+          <label htmlFor="z-last">Nachname</label>
+          <input id="z-last" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoComplete="family-name" required />
+        </div>
       </div>
       <div className="field">
         <label htmlFor="z-phone">Telefonnummer</label>
@@ -214,7 +222,7 @@ function ResetForm({ setError, onBack }: { setError: (s: string) => void; onBack
         <label htmlFor="z-msg">Nachricht (optional)</label>
         <input id="z-msg" className="input" value={message} onChange={e => setMessage(e.target.value)} maxLength={300} placeholder="z. B. neues Handy" />
       </div>
-      <button className="btn" disabled={busy}>{busy ? 'Sendet …' : 'Zurücksetzung beantragen'}</button>
+      <button className="btn" disabled={busy}><Send /> {busy ? 'Sendet …' : 'Zurücksetzung beantragen'}</button>
       <button type="button" className="btn ghost" onClick={onBack}>Zurück</button>
     </form>
   );
@@ -264,10 +272,12 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
           Nur für den Notfall, z. B. wenn alle Admins ihr Handy verloren haben: Mit dem <b>Einrichtungscode</b>
           (SETUP_CODE aus KeePass) wird dieses Gerät als Admin registriert.
         </p>
-        <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void check(code); }}>
-          <label className="small" htmlFor="reg-code" style={{ fontWeight: 600 }}>Einrichtungscode</label>
-          <input id="reg-code" className="input" value={code} onChange={e => setCode(e.target.value)}
-            autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+        <form className="stack" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); void check(code); }}>
+          <div className="field">
+            <label htmlFor="reg-code">Einrichtungscode</label>
+            <input id="reg-code" className="input" value={code} onChange={e => setCode(e.target.value)}
+              autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          </div>
           <button className="btn" disabled={busy}>{busy ? 'Prüfe …' : 'Weiter'}</button>
         </form>
       </>
@@ -278,10 +288,10 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
     return (
       <>
         <div className="small" style={{ fontWeight: 600 }}>Wer bist du?</div>
-        <div className="list" style={{ boxShadow: 'none', border: '1px solid var(--line)', maxHeight: '50dvh', overflowY: 'auto' }}>
+        <div className="list" style={{ boxShadow: 'none', maxHeight: '50dvh', overflowY: 'auto' }}>
           {members.map(m => (
             <button key={m.id} className="list-item" onClick={() => setChosen(m)}>
-              <span className="grow" style={{ flex: 1 }}><div className="title">{m.name}</div></span>
+              <span className="grow"><div className="title">{m.name}</div></span>
               <ChevronRight className="chev" />
             </button>
           ))}
@@ -308,7 +318,7 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
 function InstallHint({ onContinue }: { onContinue: () => void }) {
   return (
     <div className="stack">
-      <div style={{ fontWeight: 700 }}>Zuerst die App installieren</div>
+      <p className="small muted" style={{ margin: 0 }}>Zuerst die App auf den Home-Bildschirm legen, dann registrieren:</p>
       <ol className="steps">
         <li>Unten auf <Share size={16} style={{ verticalAlign: '-3px' }} /> <b>Teilen</b> tippen</li>
         <li><SquarePlus size={16} style={{ verticalAlign: '-3px' }} /> <b>Zum Home-Bildschirm</b> wählen und <b>Hinzufügen</b></li>

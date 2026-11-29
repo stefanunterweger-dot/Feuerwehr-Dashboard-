@@ -1,213 +1,989 @@
-/* =========================================================
-   FF Sirnitz – Design
-   Farben und Abstände nur über die Variablen unten ändern.
-   ========================================================= */
+/* =====================================================================
+   FF Sirnitz – Designsystem „Feuerwehr“ (final2)
+   Feuerwehr-Rot aus der Flamme (Landesfeuerwehrverband Kärnten),
+   weiße Logo-Plakette mit Wappen + Flamme, Reflexstreifen gelb-silber-gelb
+   wie auf Einsatzbekleidung und Fahrzeug, Barlow / Barlow Condensed.
 
+   Farben, Abstände und Radien NUR über die Variablen in :root ändern.
+   Schriften kommen aus @fontsource (Import in main.tsx), nicht aus dieser Datei.
+   Rot nur für Marke, Einsatz und Hauptaktion; Logos immer auf heller Plakette.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Tokens – hell (Tag)
+   --------------------------------------------------------------------- */
 :root {
-  --red: #991b1b;
-  --red-strong: #7f1515;
-  --red-soft: #fee2e2;
-  /* Rot für Schrift: im Dunkelmodus heller, damit es lesbar bleibt (Flächen nutzen --red) */
-  --red-ink: #991b1b;
-  --bg: #f2f2f7;
-  --card: #ffffff;
-  --line: #e5e5ea;
-  --text: #0b0b0f;
-  --text-2: #3c3c43;
-  --text-3: #6e6e73;
-  --green: #1f8a3b;
-  --green-soft: #dcfce7;
-  --orange: #b45309;
-  --orange-soft: #ffedd5;
-  --danger-soft: #fee2e2;
-  --overlay: rgba(0, 0, 0, 0.45);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --radius: 14px;
+  color-scheme: light;
+
+  /* Marke / Fahrzeug */
+  --brand: #C8292D;              /* Feuerwehr-Rot der Flamme: Primärbutton, aktiver Tab, Datumsband */
+  --brand-strong: #A51F23;       /* gedrückt, dunkle Kante */
+  --brand-ink: #B3232A;          /* Rot als Schrift/Icon auf hellen Flächen (6,2:1 auf Weiß) */
+  --brand-tint: #FCEBEA;         /* zarte Rotfläche: Icon-Kacheln, gewählter Filter */
+  --brand-tint-line: #F0BEBC;
+  --on-brand: #FFFFFF;
+  --on-brand-2: rgba(255, 255, 255, 0.88);
+  --livery: #C8292D;             /* Kopfzeile, Login-Fläche, rote Karte („Karosserie“) */
+  --reflex-yellow: #F5D53F;      /* Reflexstreifen außen */
+  --reflex-silver: #E6E9EC;      /* Reflexstreifen Mitte */
+  --reflex: linear-gradient(to bottom,
+    var(--reflex-yellow) 0 1.5px, var(--reflex-silver) 1.5px 4.5px, var(--reflex-yellow) 4.5px 6px);
+  --emblem: #FFFFFF;             /* Logo-Plakette – immer hell */
+  --emblem-line: #D9DDE2;
+
+  /* Flächen & Text */
+  --bg: #EEF0F3;                 /* Seitenhintergrund („Aluminium“) */
+  --surface: #FFFFFF;            /* Karten, Listen, Tab-Leiste, Felder */
+  --surface-raised: #FFFFFF;     /* Bottom-Sheets */
+  --surface-2: #F5F6F8;          /* eingelassene Flächen: Kacheln, Kennwerte */
+  --surface-3: #E4E7EB;          /* Avatare, Schienen, Fortschritt */
+  --border: #D9DDE2;             /* Karten- und Listenlinien */
+  --border-mid: #BFC5CC;         /* Chips */
+  --border-strong: #858C95;      /* Eingabefelder, Sekundärbuttons (3,4:1) */
+  --text: #15181C;
+  --text-2: #40464E;
+  --text-3: #5A6169;
+  --overlay: rgba(12, 14, 17, 0.55);
+  --focus: rgba(200, 41, 45, 0.32);
+
+  /* Alarm (BlaulichtSMS) */
+  --alarm: #C8292D;              /* Körper der Alarmkarte */
+  --alarm-band: #9F1D21;         /* Kopfband der Alarmkarte */
+  --alarm-panel: rgba(0, 0, 0, 0.18);
+  --alarm-line: rgba(255, 255, 255, 0.24);
+  --alarm-yes: #74E3A4;
+  --alarm-no: rgba(255, 255, 255, 0.6);
+  --alarm-open: #FFD15C;
+
+  /* Signalfarben: Akzent / Fläche / Schrift */
+  --success: #1E7B3A;  --success-tint: #E4F2E8;  --success-ink: #17652F;
+  --warning: #D97706;  --warning-tint: #FFF1DB;  --warning-ink: #8A4B00;
+  --danger:  #B42318;  --danger-tint:  #FCE9E7;  --danger-ink:  #9C1D13;
+  --info:    #1F5FAD;  --info-tint:    #E5EEF9;  --info-ink:    #1A4F91;
+  --hv-bg: #FFE14D;    --hv-ink: #2E2600;        /* Hochvolt (Elektro/Hybrid) */
+  --adr: #F07D00;      --adr-ink: #111111;       /* Warntafel RAL 2011 */
+
+  /* Termin-Kategorien (Fläche / Schrift), Reihenfolge wie EVENT_CATEGORIES */
+  --cat-0-bg: #FCEBEA; --cat-0-fg: #A51F23;     /* Übung */
+  --cat-1-bg: #E5EEF9; --cat-1-fg: #1A4F91;     /* Ausbildung */
+  --cat-2-bg: #EFEAFB; --cat-2-fg: #563A9E;     /* Sitzung */
+  --cat-3-bg: #E4F2E8; --cat-3-fg: #17652F;     /* Veranstaltung */
+  --cat-4-bg: #FFEBD6; --cat-4-fg: #8A4300;     /* Bewerb */
+  --cat-5-bg: #ECEEF1; --cat-5-fg: #4A5058;     /* Sonstiges */
+  --cat-6-bg: #FBF3C4; --cat-6-fg: #665000;     /* Ausrückung */
+
+  /* Form */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+  --tap: 44px;                   /* Mindest-Trefffläche */
+  --control: 50px;               /* Buttons, Eingabefelder */
+  --shadow-1: 0 1px 2px rgba(16, 22, 30, 0.06), 0 1px 1px rgba(16, 22, 30, 0.03);
+  --shadow-2: 0 10px 28px -12px rgba(16, 22, 30, 0.28);
+  --shadow-alarm: 0 16px 30px -14px rgba(159, 29, 33, 0.65);
+  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.18);
+  --shadow-emblem: 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+
+  /* Schrift */
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-cond: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+
+  /* Plattform */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Bebas Neue', 'DM Sans', sans-serif;
-  color-scheme: light;
+
+  /* Alte Namen (Inline-Styles im JSX nutzen sie noch) */
+  --red: var(--brand);
+  --red-strong: var(--brand-strong);
+  --red-soft: var(--brand-tint);
+  --red-ink: var(--brand-ink);
+  --card: var(--surface);
+  --line: var(--border);
+  --green: var(--success-ink);
+  --green-soft: var(--success-tint);
+  --orange: var(--warning-ink);
+  --orange-soft: var(--warning-tint);
+  --danger-soft: var(--danger-tint);
+  --shadow: var(--shadow-1);
+  --radius: var(--r-lg);
+  --font-display: var(--font-cond);
 }
 
+/* ---------------------------------------------------------------------
+   2. Tokens – dunkel („Nacht im Fahrzeug“): Kopfzeile bleibt Feuerwehr-Rot,
+      aber dunkler; Flächen fast schwarz; Streifen gedimmt.
+   --------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --red: #b91c1c;
-    --red-strong: #991b1b;
-    --red-soft: #3b1212;
-    --red-ink: #f87171;
-    --bg: #0f0f12;
-    --card: #1c1c21;
-    --line: #2c2c33;
-    --text: #f4f4f6;
-    --text-2: #c9c9d1;
-    --text-3: #9a9aa5;
-    --green: #4ade80;
-    --green-soft: #12301d;
-    --orange: #fbbf24;
-    --orange-soft: #3a2a0b;
-    --danger-soft: #3b1212;
-    --overlay: rgba(0, 0, 0, 0.65);
-    --shadow: none;
     color-scheme: dark;
+    --brand: #B3262B;
+    --brand-strong: #8F1D21;
+    --brand-ink: #FF8A80;
+    --brand-tint: #3A1615;
+    --brand-tint-line: #64231F;
+    --on-brand-2: rgba(255, 255, 255, 0.84);
+    --livery: #8A1F1C;           /* „Nachtlackierung“ */
+    --reflex-yellow: #C2A332;
+    --reflex-silver: #7A8189;
+    --emblem: #F1F2F4;
+    --emblem-line: #D4D8DD;
+
+    --bg: #0C0E11;
+    --surface: #15181C;
+    --surface-raised: #1B1F24;
+    --surface-2: #1D2126;
+    --surface-3: #272C33;
+    --border: #2A3037;
+    --border-mid: #3D444D;
+    --border-strong: #6C747E;
+    --text: #ECEEF1;
+    --text-2: #BAC0C8;
+    --text-3: #9198A1;
+    --overlay: rgba(0, 0, 0, 0.66);
+    --focus: rgba(255, 138, 128, 0.38);
+
+    --alarm: #5C1816;            /* Körper gedimmt – blendet nachts nicht */
+    --alarm-band: #A82420;       /* Kopfband bleibt kräftig */
+    --alarm-panel: rgba(0, 0, 0, 0.3);
+    --alarm-line: rgba(255, 255, 255, 0.16);
+
+    --success: #4CC77C;  --success-tint: #10291A;  --success-ink: #6EDB97;
+    --warning: #F0A030;  --warning-tint: #33240D;  --warning-ink: #FFC46B;
+    --danger:  #FF7466;  --danger-tint:  #3A1512;  --danger-ink:  #FF8E82;
+    --info:    #6FA8FF;  --info-tint:    #12233A;  --info-ink:    #8DBBFF;
+    --hv-bg: #3F360B;    --hv-ink: #FFE27A;
+    --adr: #E87800;
+
+    --cat-0-bg: #3A1615; --cat-0-fg: #FF9C8E;
+    --cat-1-bg: #12233A; --cat-1-fg: #8DBBFF;
+    --cat-2-bg: #251C42; --cat-2-fg: #C7B6FF;
+    --cat-3-bg: #10291A; --cat-3-fg: #6EDB97;
+    --cat-4-bg: #35230E; --cat-4-fg: #FFB86B;
+    --cat-5-bg: #22262B; --cat-5-fg: #B5BCC4;
+    --cat-6-bg: #322B09; --cat-6-fg: #F2D86A;
+
+    --shadow-1: none;
+    --shadow-2: 0 12px 28px -12px rgba(0, 0, 0, 0.7);
+    --shadow-alarm: 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.07);
+    --shadow-emblem: 0 1px 2px rgba(0, 0, 0, 0.5);
   }
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 16px; -webkit-font-smoothing: antialiased; }
+/* ---------------------------------------------------------------------
+   3. Basis
+   --------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 16px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
 #root { height: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; background: none; padding: 0; }
-a { color: var(--red-ink); }
-h1, h2, h3 { margin: 0; overflow-wrap: anywhere; }
-.display { font-family: var(--font-display); letter-spacing: 0.04em; font-weight: 400; }
+button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
+a { color: var(--brand-ink); }
+h1, h2, h3, h4 { margin: 0; overflow-wrap: anywhere; }
+h3 { font: 700 18px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform: uppercase; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Hilfsklassen */
+.display { font-family: var(--font-cond); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.overline { font: 600 13px/16px var(--font-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand-ink); }
+.num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--text-3); }
-.small { font-size: 13px; }
+.small { font-size: 14px; line-height: 1.4; }
 .center { text-align: center; }
-.stack { display: flex; flex-direction: column; gap: 12px; }
-.row { display: flex; gap: 8px; align-items: center; }
-.row > .grow { flex: 1; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: var(--sp-3); }
+.row { display: flex; gap: var(--sp-2); align-items: center; }
+.row > .grow, .grow { flex: 1; min-width: 0; }
 .spacer { flex: 1; }
 
-/* ---------- App-Rahmen ---------- */
-.shell { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; }
+/* ---------------------------------------------------------------------
+   4. App-Rahmen: Kopfzeile, Inhalt, Tab-Leiste
+   --------------------------------------------------------------------- */
+.shell { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: var(--bg); }
+
+/* Kopfzeile = Fahrzeug: rote Fläche, Logo-Plakette, Reflexstreifen mit 5 px Rot darunter.
+   Seitlich 16 px wie der Inhalt, damit Plakette und Buttons mit den Karten fluchten. */
 .header {
-  background: var(--red); color: #fff; padding: calc(var(--safe-top) + 10px) 16px 10px;
-  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  position: relative; z-index: 10; flex-shrink: 0;
+  display: flex; align-items: center; gap: 10px;
+  min-height: calc(var(--safe-top) + 82px);
+  padding: calc(var(--safe-top) + 8px) var(--sp-4) 20px;
+  background: var(--livery); color: var(--on-brand);
 }
-.logo {
-  width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--red);
-  display: grid; place-items: center; font-family: var(--font-display); font-size: 21px; flex-shrink: 0;
+.header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 6px; background: var(--reflex);
 }
-.header h1 { font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: 0.05em; line-height: 1; }
-.header small { display: block; font-size: 12px; opacity: 0.85; margin-top: 2px; }
-.header-btn[aria-current='page'] { background: #fff; color: #991b1b; }
-.header-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.16); color: #fff; }
-.offline-bar { background: var(--orange-soft); color: var(--orange); font-size: 13px; font-weight: 600; padding: 6px 16px; text-align: center; }
+/* Logo-Plakette: Wappen | Flamme auf Weiß (die rote Flamme braucht hellen Grund) */
+.header-logos {
+  flex: none; display: flex; align-items: center; gap: 7px;
+  height: 54px; padding: 6px 9px; border-radius: var(--r-md);
+  background: var(--emblem); box-shadow: var(--shadow-emblem);
+}
+.header-logos img, .header-logos svg { display: block; height: 42px; width: auto; }
+.header-logos .sep { width: 1px; height: 34px; background: var(--emblem-line); }
+.logo { /* altes „FF“-Abzeichen – durch .header-logos ersetzt */
+  width: 44px; height: 44px; border-radius: var(--r-md); background: var(--emblem); color: var(--brand);
+  display: grid; place-items: center; font: 700 20px/1 var(--font-cond); flex-shrink: 0;
+}
+.header h1 { font: 700 26px/1 var(--font-cond); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header small {
+  display: block; margin-top: 3px; font: 400 14px/17px var(--font); color: var(--on-brand-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.header-btn {
+  flex: none; width: var(--tap); height: var(--tap); border-radius: var(--r-md);
+  display: grid; place-items: center; color: #fff;
+  background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.header-btn + .header-btn { margin-left: -4px; }
+.header-btn svg { width: 22px; height: 22px; }
+.header-btn:active { background: rgba(255, 255, 255, 0.24); }
+.header-btn[aria-current='page'] { background: #fff; color: var(--brand-strong); box-shadow: none; }
+@media (prefers-color-scheme: dark) { .header-btn[aria-current='page'] { background: var(--emblem); color: #8F1D21; } }
+/* Sehr schmale Handys (≤ 360 px) mit Admin-Button: etwas kompakter, nichts wird abgeschnitten */
+@media (max-width: 370px) {
+  .header { gap: 8px; }
+  .header h1 { font-size: 23px; }
+  .header small { font-size: 13px; }
+}
 
-main { flex: 1; overflow-y: auto; padding: 16px 16px 24px; -webkit-overflow-scrolling: touch; }
-.page-title { font-family: var(--font-display); font-size: 26px; letter-spacing: 0.05em; color: var(--red-ink); margin: 0 0 12px; }
+.offline-bar {
+  background: var(--warning-tint); color: var(--warning-ink); box-shadow: inset 0 -1px 0 var(--border);
+  font: 600 14px/18px var(--font); padding: 8px 16px; text-align: center;
+}
 
+main { flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-4) var(--sp-6); -webkit-overflow-scrolling: touch; }
+
+/* Seitentitel wie Fahrzeugbeschriftung: schmal, groß, mit rotem Balken */
+.page-title {
+  display: flex; align-items: center; gap: 10px; margin: 2px 0 2px;
+  font: 700 30px/1.05 var(--font-cond); letter-spacing: 0.01em; text-transform: uppercase; color: var(--text);
+}
+.page-title::before { content: ''; flex: none; width: 5px; height: 0.82em; border-radius: 2px; background: var(--brand); }
+.page-head { display: flex; align-items: center; gap: var(--sp-3); }
+.page-head .page-title { flex: 1; min-width: 0; margin: 0; }
+.live-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+  border-radius: 15px; background: var(--surface); border: 1px solid var(--border);
+  font: 700 13px/1 var(--font-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2);
+}
+.live-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px var(--success-tint); }
+.section-head {
+  display: flex; align-items: center; gap: 10px; margin: 8px 0 0;
+  font: 700 15px/1 var(--font-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2);
+}
+.section-head::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--border); }
+.section-head .count { order: 2; font: 600 13px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--text-3); }
+
+/* Tab-Leiste: 5 gleich breite Spalten; „Rettungskarten“ passt ab 360 px (Schrift 12–13 px) */
 .tabbar {
-  display: flex; background: var(--card); border-top: 1px solid var(--line);
-  padding: 6px 4px calc(var(--safe-bottom) + 6px); flex-shrink: 0;
+  flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 6px 2px calc(var(--safe-bottom) + 4px);
+  background: var(--surface); border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 20px -14px rgba(16, 22, 30, 0.35);
 }
 .tabbar button {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 6px 2px; color: var(--text-3); font-size: 11px; font-weight: 600; border-radius: 10px;
+  min-width: 0; min-height: 58px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
+  padding: 2px 0 4px; border-radius: var(--r-md);
+  color: var(--text-3); font: 600 13px/16px var(--font-cond); letter-spacing: 0; white-space: nowrap;
 }
-.tabbar button[aria-current='page'] { color: var(--red-ink); }
-.tabbar svg { width: 22px; height: 22px; }
+.tabbar button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.tabbar svg {
+  box-sizing: content-box; flex: none; width: 24px; height: 24px; padding: 4px 13px; border-radius: var(--r-md);
+  color: var(--text-2); transition: background 0.15s;
+}
+@media (max-width: 380px) { .tabbar button { font-size: 12px; letter-spacing: -0.01em; } }
+.tabbar button[aria-current='page'] { color: var(--brand-ink); font-weight: 700; }
+.tabbar button[aria-current='page'] svg { background: var(--brand); color: #fff; }
+.tabbar button:active svg { background: var(--surface-3); }
+.tabbar button[aria-current='page']:active svg { background: var(--brand-strong); }
 
-/* ---------- Bausteine ---------- */
-.card { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
-.card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-.card h3 svg { width: 18px; height: 18px; color: var(--red-ink); }
+/* ---------------------------------------------------------------------
+   5. Karten
+   --------------------------------------------------------------------- */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: var(--sp-4); box-shadow: var(--shadow-1);
+}
+.card h3 {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font: 700 17px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text);
+}
+.card.stack > h3, .card .stack > h3 { margin-bottom: 0; }
+.card h3 svg { width: 20px; height: 20px; flex: none; color: var(--brand-ink); }
+.card h3 .aside { margin-left: auto; font: 400 13px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--text-3); }
 .card.flush { padding: 0; overflow: hidden; }
-.card.red { background: var(--red); color: #fff; }
+/* Rote Karte (sparsam: GAMS auf der Gefahrgut-Startseite) */
+.card.red { background: var(--livery); border-color: transparent; color: var(--on-brand); }
+/* Aufklappbare Karte: <details class="card"><summary><Icon /> Titel</summary> … </details> */
+details.card > summary {
+  display: flex; align-items: center; gap: 8px; min-height: var(--tap); margin: -6px 0; cursor: pointer; list-style: none;
+  font: 700 17px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text);
+}
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary svg { width: 20px; height: 20px; flex: none; color: var(--brand-ink); }
+details.card > summary::after {
+  content: ''; flex: none; margin-left: auto; width: 8px; height: 8px; margin-right: 4px;
+  border-right: 2px solid var(--text-3); border-bottom: 2px solid var(--text-3); transform: translateY(-2px) rotate(45deg); transition: transform 0.15s;
+}
+details.card[open] > summary { margin-bottom: 10px; }
+details.card[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+details.card > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: var(--r-sm); }
+.card.red .display { color: #fff; }
+.card.red .muted, .card.red .small { color: var(--on-brand-2); }
 
+/* Ruhezustand Live: kein Einsatz */
+.card.calm { display: flex; align-items: center; gap: 14px; }
+.calm-icon {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--success-tint); color: var(--success-ink);
+}
+.calm-icon svg { width: 24px; height: 24px; }
+.calm-title { font: 700 19px/1.15 var(--font-cond); letter-spacing: 0.04em; text-transform: uppercase; }
+.calm-sub { margin-top: 3px; font-size: 14px; line-height: 1.4; color: var(--text-3); }
+.calm-sub b { color: var(--text-2); font-weight: 600; }
+
+/* ---------------------------------------------------------------------
+   6. Buttons
+   --------------------------------------------------------------------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 46px; padding: 10px 16px; border-radius: 12px;
-  background: var(--red); color: #fff; font-weight: 700; font-size: 15px;
-  text-decoration: none; text-align: center; line-height: 1.2;
+  width: 100%; min-height: var(--control); padding: 11px 18px;
+  border: 1.5px solid transparent; border-radius: var(--r-md);
+  background: var(--brand); color: var(--on-brand);
+  font: 600 16px/1.2 var(--font); text-decoration: none; text-align: center;
+  transition: background 0.12s, transform 0.06s;
 }
-.btn:active { transform: scale(0.98); }
-.btn:disabled { opacity: 0.5; }
-.btn svg { width: 18px; height: 18px; }
-.btn.secondary { background: var(--red-soft); color: var(--red-ink); }
-.btn.ghost { background: transparent; color: var(--text-2); border: 1px solid var(--line); }
-.btn.white { background: #fff; color: #991b1b; }
-.btn.on-red { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.45); }
-.btn.small { min-height: 34px; padding: 6px 12px; font-size: 13px; width: auto; }
-.btn-row { display: flex; gap: 8px; }
-.btn-row > * { flex: 1; }
+.btn:active { background: var(--brand-strong); transform: translateY(1px); }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn.secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.btn.secondary svg { color: var(--brand-ink); }
+.btn.secondary:active { background: var(--surface-2); }
+.btn.ghost { background: transparent; color: var(--text-2); border-color: var(--border); }
+.btn.ghost:active { background: var(--surface-3); }
+.btn.danger { background: var(--danger-tint); color: var(--danger-ink); border-color: var(--danger); }
+.btn.danger:active { background: var(--surface-3); }
+.btn.white { background: #fff; color: var(--alarm-band); }
+.btn.white:active { background: #F1E4E3; }
+.btn.on-red { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.62); }
+.btn.on-red:active { background: rgba(255, 255, 255, 0.18); }
+.btn.small { width: auto; min-height: var(--tap); padding: 8px 14px; font-size: 15px; }
+.btn.small svg { width: 18px; height: 18px; }
+.btn-row { display: flex; gap: var(--sp-2); }
+.btn-row > * { flex: 1; min-width: 0; }
+.btn-row > .btn { padding-left: 10px; padding-right: 10px; gap: 6px; }
+@media (prefers-color-scheme: dark) {
+  .btn.white { background: var(--emblem); color: #8F1D21; }
+}
 
-.field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+/* ---------------------------------------------------------------------
+   7. Formulare
+   --------------------------------------------------------------------- */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font: 600 14px/18px var(--font); color: var(--text-2); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .input {
-  width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 12px;
-  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px;
+  width: 100%; min-height: var(--control); padding: 11px 14px;
+  border: 1.5px solid var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface); color: var(--text); font-size: 17px; line-height: 1.3;
 }
-.input:focus { outline: 2px solid var(--red-ink); outline-offset: -1px; }
-.input[aria-invalid='true'] { border-color: var(--red-ink); background: var(--danger-soft); }
-.input.on-red { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.45); color: #fff; }
-.input.on-red::placeholder { color: rgba(255,255,255,0.75); }
-.check { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--text-2); }
-.check input { width: 20px; height: 20px; accent-color: var(--red); }
+.input::placeholder { color: var(--text-3); opacity: 1; }
+.input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--focus); }
+.input[aria-invalid='true'] { border-color: var(--danger); background: var(--danger-tint); }
+.input:disabled { opacity: 0.55; }
+.input.small { min-height: var(--tap); padding: 8px 12px; font-size: 16px; }
+select.input {
+  appearance: none; -webkit-appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23858C95' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+textarea.input { min-height: 104px; resize: vertical; line-height: 1.4; }
+input[type='file'].input { padding: 10px 12px; font-size: 15px; }
+/* Suchfeld: Icon (Geschwister vor dem Feld) sitzt optisch im Feld.
+   Erste Regel ohne :has() (ältere Android-WebViews), zweite für andere Icons vor einem Feld. */
+.row > svg.lucide-search:first-child { position: relative; z-index: 1; flex: none; margin-left: 13px; color: var(--text-3); }
+.row > svg:first-child:has(+ .input) { position: relative; z-index: 1; flex: none; margin-left: 13px; color: var(--text-3); }
+.row > svg:first-child + .input { margin-left: -39px; padding-left: 42px; }
+/* Alternative Suchfeld-Struktur: <div class="search"><Search /><input class="input" /></div> */
+.search { position: relative; display: block; min-width: 0; }
+.search > svg { position: absolute; left: 13px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.search > .input { padding-left: 42px; }
+/* Löschen-Kreuz im Suchfeld: neutral statt Browser-Blau, groß genug zum Antippen */
+input[type='search'].input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 20px; height: 20px; margin-left: 8px; cursor: pointer;
+  background-color: var(--text-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 18px 18px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 18px 18px no-repeat;
+}
+.input.on-red { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.55); color: #fff; }
+.input.on-red::placeholder { color: rgba(255, 255, 255, 0.78); }
+.check { display: flex; gap: 10px; align-items: center; min-height: var(--tap); font-size: 15px; color: var(--text-2); }
+.check input { width: 22px; height: 22px; accent-color: var(--brand); }
 
-.msg { font-size: 13px; min-height: 18px; }
-.msg.error { color: var(--red-ink); font-weight: 600; }
-.msg.ok { color: var(--green); font-weight: 600; }
+.msg { font-size: 14px; line-height: 1.4; }
+.msg.error { color: var(--danger-ink); font-weight: 600; }
+.msg.ok { color: var(--success-ink); font-weight: 600; }
 
-.banner { border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: 14px; }
-.banner.green { background: var(--green-soft); color: var(--green); }
-.banner.orange { background: var(--orange-soft); color: var(--orange); }
-.banner.red { background: var(--danger-soft); color: var(--red-ink); }
+/* ---------------------------------------------------------------------
+   8. Hinweise (Banner)
+   --------------------------------------------------------------------- */
+.banner {
+  --b-bg: var(--surface-2); --b-ink: var(--text-2); --b-accent: var(--border-strong);
+  border-radius: var(--r-md); padding: 12px 14px 12px 17px;
+  background: var(--b-bg); color: var(--b-ink); box-shadow: inset 4px 0 0 var(--b-accent);
+  font: 600 14px/20px var(--font); overflow-wrap: anywhere;
+}
+.banner svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 2px; }
+.banner b { font-weight: 700; }
+.banner .btn { margin-top: 2px; }
+.banner.green  { --b-bg: var(--success-tint); --b-ink: var(--success-ink); --b-accent: var(--success); }
+.banner.orange { --b-bg: var(--warning-tint); --b-ink: var(--warning-ink); --b-accent: var(--warning); }
+.banner.red    { --b-bg: var(--danger-tint);  --b-ink: var(--danger-ink);  --b-accent: var(--danger); }
+.banner.blue   { --b-bg: var(--info-tint);    --b-ink: var(--info-ink);    --b-accent: var(--info); }
 
-.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.stat { background: var(--bg); border-radius: 12px; padding: 12px; }
-.stat .v { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--red-ink); }
-.stat .l { font-size: 12px; color: var(--text-3); margin-top: 4px; }
+/* ---------------------------------------------------------------------
+   9. Listen, Kennwerte, Badges, Chips
+   --------------------------------------------------------------------- */
+.list {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-1);
+}
+.list-item {
+  position: relative; display: flex; align-items: center; gap: var(--sp-3);
+  width: 100%; min-height: 64px; padding: 12px 12px 12px 14px; text-align: left; color: var(--text);
+}
+.list-item + .list-item { border-top: 1px solid var(--border); }
+button.list-item:active { background: var(--surface-2); }
+.list-item:disabled { cursor: default; }
+/* Lange Stoffnamen (NATRIUMHYDROXIDLÖSUNG) mit Trennstrich statt einzelnem Buchstaben in der nächsten Zeile */
+.list-item .title { font: 600 16px/21px var(--font); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.list-item .title .badge { margin-left: 6px; vertical-align: 1px; }
+.list-item .sub { margin-top: 2px; font: 400 14px/19px var(--font); color: var(--text-3); }
+.list-item .sub.warn { color: var(--warning-ink); font-weight: 600; }
+.list-item .sub.warn svg, .list-item .sub svg { width: 14px; height: 14px; vertical-align: -2px; }
+.list-item .chev { width: 20px; height: 20px; flex-shrink: 0; color: var(--text-3); }
+.list-item .badge { flex-shrink: 0; }
+/* Führendes Icon (Mehr-Menü): rote Icon-Kachel */
+.list-item > svg:first-child {
+  box-sizing: content-box; flex: none; width: 22px; height: 22px; padding: 9px;
+  border-radius: var(--r-md); background: var(--brand-tint); color: var(--brand-ink);
+}
+.list-item[aria-current='page'] { background: var(--brand-tint); }
+.list-item[aria-current='page'] .title { color: var(--brand-ink); }
+.list-item[aria-current='page'] > svg:first-child { background: var(--brand); color: #fff; }
 
-.kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+/* Avatar mit Gerätestatus (Admin) */
+.avatar {
+  position: relative; flex: none; width: 42px; height: 42px; border-radius: var(--r-md);
+  display: grid; place-items: center; background: var(--surface-3); color: var(--text-2);
+  font: 700 16px/1 var(--font-cond); letter-spacing: 0.04em;
+}
+.avatar::after {
+  content: ''; position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--border-strong); border: 2.5px solid var(--surface);
+}
+.avatar.device::after { background: var(--success); }
+.avatar.warn::after { background: var(--warning); }
+
+/* Administration: Legende der Status-Punkte, Hinweis-Karte, Zwischentitel in Karten */
+.member-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -4px; font-size: 14px; line-height: 1.4; color: var(--text-3); }
+.member-stats > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.member-stats b { font-weight: 600; color: var(--text-2); }
+.dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+.dot.device { background: var(--success); }
+.dot.warn { background: var(--warning); }
+.card.attention { border-color: var(--warning); border-left: 5px solid var(--warning); }
+.card .request + .request { padding-top: 12px; border-top: 1px solid var(--border); }
+.card .list { box-shadow: none; }
+.subhead { font: 600 16px/1.3 var(--font); color: var(--text); }
+.field-label { font: 600 14px/18px var(--font); color: var(--text-2); }
+
+.kv {
+  display: flex; justify-content: space-between; gap: var(--sp-3);
+  padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.35;
+}
 .kv:last-child { border-bottom: 0; }
 .kv .k { color: var(--text-3); }
-.kv .v { font-weight: 600; text-align: right; }
+.kv .k svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
+.kv .v { font-weight: 600; text-align: right; color: var(--text); }
 
-.list { display: flex; flex-direction: column; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-.list-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; width: 100%; }
-.list-item:last-child { border-bottom: 0; }
-.list-item .title { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
-.list-item .badge { flex-shrink: 0; }
-.list-item .sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
-.list-item .chev { color: var(--text-3); width: 18px; height: 18px; flex-shrink: 0; }
-.badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--red-soft); color: var(--red-ink); white-space: nowrap; }
-.badge.grey { background: var(--bg); color: var(--text-3); }
-.un-badge { background: var(--orange-soft); color: var(--orange); font-family: var(--font-display); font-size: 18px; padding: 6px 8px; border-radius: 8px; min-width: 76px; text-align: center; letter-spacing: 0.04em; }
-.empty { text-align: center; color: var(--text-3); padding: 28px 12px; font-size: 14px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+  border-radius: var(--r-sm); background: var(--brand-tint); color: var(--brand-ink);
+  font: 700 14px/1 var(--font-cond); letter-spacing: 0.03em; white-space: nowrap;
+}
+.badge svg { width: 14px; height: 14px; }
+.badge.grey { background: var(--surface-3); color: var(--text-2); }
+.badge[class*='cat-'] { text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
+.badge.cat-0 { background: var(--cat-0-bg); color: var(--cat-0-fg); }
+.badge.cat-1 { background: var(--cat-1-bg); color: var(--cat-1-fg); }
+.badge.cat-2 { background: var(--cat-2-bg); color: var(--cat-2-fg); }
+.badge.cat-3 { background: var(--cat-3-bg); color: var(--cat-3-fg); }
+.badge.cat-4 { background: var(--cat-4-bg); color: var(--cat-4-fg); }
+.badge.cat-5 { background: var(--cat-5-bg); color: var(--cat-5-fg); }
+.badge.cat-6 { background: var(--cat-6-bg); color: var(--cat-6-fg); }
+.group-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; margin-top: 6px; padding: 0 7px;
+  border-radius: var(--r-sm); border: 1px solid var(--border-mid); color: var(--text-2);
+  font: 600 13px/1 var(--font);
+}
+.group-chip svg { width: 13px; height: 13px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 18px;
+  border: 1px solid var(--border-mid); background: var(--surface); color: var(--text-2);
+  font: 600 14px/1 var(--font); white-space: nowrap;
+}
+.chip::after { content: ''; position: absolute; inset: -4px 0; } /* Trefffläche 44 px */
+.chip svg { width: 16px; height: 16px; }
+.chip:active { background: var(--surface-2); }
+.chip[aria-pressed='true'] { background: var(--brand-tint); border-color: var(--brand); color: var(--brand-ink); }
+
+.empty { text-align: center; color: var(--text-3); padding: 28px 16px; font-size: 15px; line-height: 1.4; }
+.explain {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md);
+  padding: 12px 14px; font-size: 15px; line-height: 1.45; color: var(--text-2);
+}
+.explain b { color: var(--text); }
+.prose { white-space: pre-line; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+button.link { display: inline; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px; font-size: inherit; font-weight: 600; }
+
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
+.stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; }
+.stat .v { font: 700 30px/1 var(--font-cond); font-variant-numeric: tabular-nums; color: var(--text); }
+.stat .l { margin-top: 4px; font: 600 13px/1.3 var(--font); color: var(--text-3); }
+
+/* ---------------------------------------------------------------------
+   10. Bottom-Sheet
+   --------------------------------------------------------------------- */
+.sheet-overlay {
+  position: fixed; inset: 0; z-index: 2000; /* über Leaflet (bis 1000) */
+  display: flex; align-items: flex-end; justify-content: center;
+  background: var(--overlay); animation: fade-in 0.18s ease-out;
+}
+.sheet {
+  width: 100%; max-width: 720px; max-height: min(88dvh, calc(100dvh - var(--safe-top) - 16px)); overflow-y: auto;
+  padding: 8px 16px calc(var(--safe-bottom) + 20px);
+  background: var(--surface-raised); border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--shadow-sheet);
+  animation: sheet-in 0.2s ease-out;
+}
+.sheet > * { flex-shrink: 0; }
+.sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); opacity: 0.55; margin: 0 auto 14px; }
+.sheet h2 { font: 700 25px/1.1 var(--font-cond); letter-spacing: 0.01em; margin-bottom: 8px; } /* keine Großbuchstaben: hier stehen auch Personennamen */
+.sheet .stack > h2 { margin-bottom: 0; }
+.sheet .list { box-shadow: none; }
+/* Eingelassene Karte (Abschnitte in Sheets: Gerät, Wiederholen, Push) */
+.card.inset { background: var(--surface-2); box-shadow: none; }
+/* Kopf mit Avatar (Konto, Mitglied bearbeiten) */
+.sheet-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sheet-head .avatar { width: 48px; height: 48px; font-size: 18px; }
+.sheet-head h2 { margin-bottom: 2px; }
+.sheet .avatar::after { border-color: var(--surface-raised); }
+.device-status { display: flex; align-items: center; gap: 8px; font: 600 15px/1.3 var(--font); color: var(--success-ink); }
+@keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------------------------------------------------------------------
+   11. Anmeldung / Registrierung
+   --------------------------------------------------------------------- */
+.login {
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+  padding-bottom: calc(var(--safe-bottom) + 24px); background: var(--bg); color: var(--text);
+}
+/* Rote Fläche oben, Reflexstreifen läuft hinter der Formularkarte durch */
+.login-hero {
+  position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: calc(var(--safe-top) + 24px) 16px 84px; background: var(--livery); color: var(--on-brand);
+}
+.login-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 50px; height: 6px; background: var(--reflex); }
+.login-logos {
+  display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-radius: 16px;
+  background: var(--emblem); box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.login-logos img, .login-logos svg { display: block; height: 86px; width: auto; }
+.login-logos .sep { width: 1px; align-self: stretch; background: var(--emblem-line); }
+.login-kicker { margin-top: 20px; font: 600 15px/1 var(--font-cond); letter-spacing: 0.18em; text-transform: uppercase; color: var(--on-brand-2); }
+.login h1 { margin-top: 6px; font: 700 50px/0.95 var(--font-cond); letter-spacing: 0.03em; text-transform: uppercase; }
+.login-hero .sub { margin-top: 8px; font: 400 15px/1.3 var(--font); color: var(--on-brand-2); }
+.login-card {
+  position: relative; width: calc(100% - 32px); max-width: 400px; margin-top: -34px;
+  display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 16px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-2);
+}
+.login-card h2 { font: 700 24px/1.1 var(--font-cond); letter-spacing: 0.02em; text-transform: uppercase; margin-top: -8px; }
+.login-card .overline svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 3px; }
+.login-card button.link { align-self: center; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 8px; text-align: center; text-decoration: none; }
+.login-card button.link svg { width: 16px; height: 16px; flex: none; }
+.login-card > .msg:empty { display: none; } /* leere Fehlermeldung soll keinen Abstand erzeugen */
+/* Hilfe unter dem Formular: Hinweis + Textlink „Zurücksetzung beantragen“ (linksbündig, unterstrichen) */
+.login-help { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.login-help p { margin: 0; }
+.login-card .login-help button.link {
+  align-self: flex-start; justify-content: flex-start; min-height: var(--tap); padding: 0;
+  text-align: left; text-decoration: underline; text-underline-offset: 3px;
+}
+/* Ladebildschirm / alte Struktur ohne .login-hero: ganze Fläche rot.
+   Zwei getrennte Regeln: Ein Browser ohne :has() verwirft sonst die ganze Regel samt .login.splash. */
+.login.splash { background: var(--livery); color: var(--on-brand); justify-content: center; padding-top: var(--safe-top); }
+.login:not(:has(.login-hero)) { background: var(--livery); color: var(--on-brand); justify-content: center; padding-top: var(--safe-top); }
+.login:not(:has(.login-hero)) > h1 { margin-top: 16px; }
+.login:not(:has(.login-hero)) > .sub { color: var(--on-brand-2); margin-bottom: 20px; }
+.login:not(:has(.login-hero)) > .login-card { margin-top: 0; }
+
+/* Registrierung: QR-Scanner, Schritte */
+.scanner { position: relative; border-radius: var(--r-lg); overflow: hidden; background: #000; aspect-ratio: 1; }
+.scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-frame { position: absolute; inset: 18%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 16px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); }
+ol.steps { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.7; color: var(--text-2); }
+
+/* ---------------------------------------------------------------------
+   12. Alarmkarte (BlaulichtSMS) – das lauteste Element der App
+   --------------------------------------------------------------------- */
+.card.alarm {
+  padding: 0; overflow: hidden; border: 0; color: #fff;
+  background: var(--alarm); box-shadow: var(--shadow-alarm); animation: alarm-in 0.3s ease-out;
+}
+.alarm-band {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 9px 12px 15px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 11px, transparent 11px 22px), var(--alarm-band);
+}
+.alarm-band::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--reflex); }
+.alarm-beacon {
+  position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff; color: var(--alarm-band);
+}
+.alarm-beacon svg { width: 22px; height: 22px; }
+.alarm-beacon::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.75); animation: beacon 1.4s ease-out infinite; }
+.alarm-label { flex: 1; min-width: 0; font: 700 27px/1 var(--font-cond); letter-spacing: 0.09em; text-transform: uppercase; }
+.alarm-time { font: 700 20px/1 var(--font-cond); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.alarm-ago {
+  flex: none; padding: 6px 8px; border-radius: var(--r-sm); background: #fff; color: var(--alarm-band);
+  font: 700 16px/1 var(--font-cond); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.alarm-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 14px; }
+.alarm-head { display: flex; align-items: flex-start; gap: 12px; }
+.alarm-level {
+  flex: none; min-width: 42px; height: 36px; padding: 0 6px; border-radius: var(--r-sm);
+  background: #fff; color: var(--alarm-band); text-align: center; font: 700 25px/36px var(--font-cond); letter-spacing: 0.02em;
+}
+.card.alarm .alarm-title { display: block; margin: 0; padding-top: 2px; font: 700 23px/1.2 var(--font); letter-spacing: -0.005em; text-transform: none; color: #fff; }
+.alarm-text { font: 400 17px/1.45 var(--font); white-space: pre-line; overflow-wrap: anywhere; color: rgba(255, 255, 255, 0.95); }
+.alarm-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; padding-top: 12px; border-top: 1px solid var(--alarm-line); }
+.alarm-facts dt { font: 600 13px/21px var(--font-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-brand-2); }
+.alarm-facts dd { margin: 0; font: 600 16px/21px var(--font); overflow-wrap: anywhere; }
+.alarm-hazmat {
+  display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--alarm-panel); box-shadow: inset 0 0 0 1.5px var(--adr); color: #fff; text-decoration: none;
+}
+.alarm-hazmat b { display: block; font: 700 16px/1.25 var(--font); }
+.alarm-hazmat small { display: block; margin-top: 2px; font: 400 14px/1.3 var(--font); color: var(--on-brand-2); }
+.alarm-hazmat > svg { width: 20px; height: 20px; flex: none; }
+.responses { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--alarm-panel); }
+.responses-head { display: flex; justify-content: space-between; gap: 8px; font: 600 13px/1 var(--font-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--on-brand-2); }
+.response-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.response-counts > * { display: flex; flex-direction: column; gap: 4px; padding: 0 10px; border-left: 1px solid var(--alarm-line); font: 600 15px/1.2 var(--font); }
+.response-counts > :first-child { padding-left: 0; border-left: 0; }
+.response-counts b { font: 700 40px/0.95 var(--font-cond); font-variant-numeric: tabular-nums; }
+.response-counts .yes span::before, .response-counts .no span::before, .response-counts .open span::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; vertical-align: 0;
+}
+.response-counts .yes span::before { background: var(--alarm-yes); }
+.response-counts .no span::before { background: var(--alarm-no); }
+.response-counts .open span::before { background: var(--alarm-open); }
+.response-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; }
+.response-bar i { display: block; min-width: 4px; }
+.response-bar .yes { background: var(--alarm-yes); }
+.response-bar .no { background: var(--alarm-no); }
+.response-bar .open { background: var(--alarm-open); }
+.fn-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: var(--r-sm);
+  background: #fff; color: #15181C; font: 600 15px/1 var(--font-cond); letter-spacing: 0.02em;
+}
+.fn-chip::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--fn, #8A9099); }
+.fn-chip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.disclosure {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 0 12px;
+  border-radius: var(--r-md); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42); color: #fff; font: 600 16px/1 var(--font);
+}
+.disclosure svg { width: 20px; height: 20px; flex: none; }
+.disclosure .count { margin-left: auto; font-size: 14px; font-weight: 400; color: var(--on-brand-2); }
+.responder-list { display: flex; flex-direction: column; gap: 4px; }
+.responder { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); font-size: 15px; }
+.responder.yes { background: rgba(255, 255, 255, 0.15); box-shadow: inset 4px 0 0 var(--alarm-yes); }
+.responder.no { opacity: 0.65; }
+.responder-name { font-weight: 600; }
+.responder-fn { font-size: 14px; color: var(--on-brand-2); }
+.responder-msg { display: block; margin-top: 2px; font-size: 14px; color: var(--on-brand-2); }
+.responder-state { flex: none; font: 700 13px/1 var(--font-cond); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Sehr schmale Handys: Kopfband „EINSATZ · 23:21 · vor 7 Min“ bleibt einzeilig */
+@media (max-width: 370px) {
+  .alarm-band { gap: 8px; padding-left: 10px; padding-right: 10px; }
+  .alarm-label { font-size: 24px; letter-spacing: 0.06em; }
+  .alarm-time { font-size: 18px; }
+}
+.alarm-source { font-size: 13px; line-height: 1.4; color: var(--on-brand-2); }
+.card.alarm .badge { background: #fff; color: var(--alarm-band); }
+/* Alte Alarm-Struktur (card alarm stack ohne .alarm-body) bleibt nutzbar */
+.card.alarm.stack { padding: var(--sp-4); }
+.card.alarm.stack > .alarm-text { font-size: 18px; font-weight: 700; }
+.card.alarm.stack > .responses .response-counts { display: flex; gap: 14px; }
+.card.alarm.stack > .responses .response-counts > * { display: inline; border: 0; padding: 0; }
+.card.alarm.stack > .responses .response-counts b { font-size: 26px; margin-right: 3px; }
+@media (prefers-color-scheme: dark) {
+  /* Nachts blenden weiße Flächen auf der dunkelroten Karte: durchscheinend mit weißer Schrift */
+  .alarm-ago { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+  .fn-chip { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+}
+@keyframes alarm-in { from { transform: scale(0.98); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes beacon { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.35); opacity: 0; } }
+
+/* ---------------------------------------------------------------------
+   13. Termine
+   --------------------------------------------------------------------- */
+.date-badge {
+  flex-shrink: 0; width: 52px; overflow: hidden; text-align: center; line-height: 1;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+}
+.date-badge span { display: block; background: var(--brand); color: #fff; font: 700 12px/19px var(--font-cond); letter-spacing: 0.12em; text-transform: uppercase; }
+.date-badge b { display: block; font: 700 27px/33px var(--font-cond); font-variant-numeric: tabular-nums; color: var(--text); }
+/* Metazeile: Kategorie · „in 5 Tagen“ · Gruppe. „in 5 Tagen“ steht direkt neben der Kategorie und rutscht so nie
+   allein in eine Zeile; wird es eng, bricht nur der Gruppen-Chip um (sehr lange Gruppenlisten kürzt er mit „…“). */
+.list-item .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 7px; min-width: 0; }
+.list-item .meta .badge { flex: none; }
+.list-item .meta .group-chip { min-width: 0; max-width: 100%; margin-top: 0; }
+.group-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-chip svg { flex: none; }
+.list-item .meta .soon { flex: none; white-space: nowrap; }
+.list-item.past { opacity: 0.55; }
+/* Termin bearbeiten: Datum breiter, Uhrzeit daneben (auch „07:00 PM“ hat Platz); ganztägig nur Datum */
+.date-time-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+.date-time-row > :only-child { grid-column: 1 / -1; }
+.soon { font: 700 12px/1 var(--font-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-ink); }
+
+/* Ansicht wählen: Segment-Schalter über die volle Breite (Kommende | Jahresplan | Übungsplan) */
+.segmented {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px;
+  background: var(--surface-3); border-radius: var(--r-md);
+}
+.segmented > button {
+  min-width: 0; min-height: 42px; padding: 0 6px; border-radius: 8px; text-align: center;
+  font: 600 15px/1.1 var(--font); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.segmented > button:active { background: rgba(127, 127, 127, 0.14); }
+.segmented > button[aria-pressed='true'] { background: var(--surface); color: var(--brand-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(16, 22, 30, 0.16), 0 0 0 1px var(--border); }
+.segmented > button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+@media (max-width: 370px) { .segmented > button { font-size: 14px; padding: 0 4px; } }
+
+/* Filter als Schalter-Zeile („Nur meine Gruppen“), getrennt vom Ansichts-Schalter */
+.toggle-row {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px 8px 14px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: var(--shadow-1);
+}
+.toggle-row > svg { flex: none; width: 20px; height: 20px; color: var(--brand-ink); }
+.toggle-row b { display: block; font: 600 15px/1.25 var(--font); color: var(--text); }
+.toggle-row small { display: block; font-size: 13px; line-height: 1.3; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switch {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+  width: 50px; height: 30px; border-radius: 15px; background: var(--border-strong); transition: background 0.15s;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s;
+}
+.switch:checked { background: var(--brand); }
+.switch:checked::after { transform: translateX(20px); }
+.switch:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+
+/* ---------------------------------------------------------------------
+   14. Gefahrgut
+   --------------------------------------------------------------------- */
+/* Orange Warntafel (originalgetreu 4:3): oben Gefahrnummer, unten UN-Nummer */
+.plate {
+  --w: 128px;
+  flex-shrink: 0; display: flex; flex-direction: column; width: var(--w); overflow: hidden;
+  background: var(--adr); border: max(2px, calc(var(--w) * 0.035)) solid var(--adr-ink); border-radius: calc(var(--w) * 0.045);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.plate > input, .plate > span {
+  display: block; width: 100%; border: 0; background: transparent; color: var(--adr-ink); text-align: center;
+  font: 700 calc(var(--w) * 0.27)/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+  padding: calc(var(--w) * 0.06) 2px;
+}
+.plate > :first-child { border-bottom: max(2px, calc(var(--w) * 0.035)) solid var(--adr-ink); }
+.plate > input::placeholder { color: rgba(0, 0, 0, 0.32); }
+.plate > input:focus { outline: none; background: rgba(255, 255, 255, 0.28); }
+.plate.mini { --w: 60px; }
+.plate.mid { --w: 96px; }
+/* ADR-Gefahrzettel (Raute) – Inline-SVG */
+.adr-label { width: 52px; height: 52px; flex: none; display: block; }
+.adr-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.adr-labels .adr-label { width: 56px; height: 56px; }
+
+/* Startseite: Warntafel in eigener Zeile (mit Beschriftung der beiden Hälften), Suchfeld darunter in voller Breite */
+.gg-plate-row { display: flex; align-items: stretch; gap: 16px; }
+.gg-plate-help { flex: 1; min-width: 0; display: grid; grid-template-rows: 1fr 1fr; }
+.gg-plate-help > div { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding-left: 8px; }
+.gg-plate-help > div::before { content: ''; position: absolute; left: -12px; top: 50%; width: 14px; height: 2px; border-radius: 1px; background: var(--border-strong); }
+.gg-plate-help b { font: 700 16px/1.15 var(--font-cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+.gg-plate-help span { font-size: 13px; line-height: 1.3; color: var(--text-3); }
+.gg-clear { align-self: flex-start; }
+.gams-card h3 { margin-bottom: 10px; font-size: 20px; color: #fff; }
+.gams-card h3 .aside { color: var(--on-brand-2); }
+/* Detail-Sheet: Tafel + Gefahrzettel, darunter der Name in voller Breite */
+.gg-sheet-head { display: flex; align-items: center; gap: 14px; }
+.gg-sheet-name .overline { margin-bottom: 3px; }
+.gg-sheet-name h2 { margin-bottom: 4px; }
+.gg-sheet-name .small + .small { margin-top: 2px; }
 
 .gams { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.gams div { background: rgba(255,255,255,0.16); border-radius: 10px; padding: 10px 6px; text-align: center; }
-.gams b { display: block; font-family: var(--font-display); font-size: 30px; font-weight: 400; line-height: 1; }
-.gams span { font-size: 11px; line-height: 1.2; display: block; margin-top: 4px; overflow-wrap: anywhere; hyphens: auto; }
+.gams div { padding: 10px 4px 9px; text-align: center; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); }
+.gams b { display: block; font: 700 32px/1 var(--font-cond); color: var(--brand-ink); }
+.gams span { display: block; margin-top: 4px; font: 600 12px/14px var(--font); color: var(--text-2); overflow-wrap: anywhere; hyphens: auto; }
+.card.red .gams div { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.22); }
+.card.red .gams b, .card.red .gams span { color: #fff; }
 
-/* ---------- Bottom-Sheet ---------- */
-.sheet-overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 2000; /* über der Karte (Leaflet nutzt bis 1000) */ display: flex; align-items: flex-end; justify-content: center; }
-.sheet {
-  background: var(--card); width: 100%; max-width: 720px; max-height: 88dvh; overflow-y: auto;
-  border-radius: 20px 20px 0 0; padding: 10px 16px calc(var(--safe-bottom) + 18px);
-  animation: sheet-in 0.18s ease-out;
+.ericard {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px;
+  background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--adr); border-radius: var(--r-lg);
 }
-.sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
-.sheet h2 { font-size: 20px; margin-bottom: 4px; }
-@keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ericard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--warning-ink); font: 600 14px/1.2 var(--font); }
+.ericard-head .display { font-size: 23px; color: var(--warning-ink); }
+.ericard-title { font: 700 18px/1.25 var(--font); }
+.ericard-header { padding: 2px 12px; border-radius: var(--r-md); background: var(--surface-2); }
+.ericard-header .kv { padding: 7px 0; font-size: 14px; }
+.ericard h4 { margin: 0 0 6px; font: 700 15px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text); }
+.ericard ul, ul.tight { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.ericard li + li { margin-top: 3px; }
+.ericard section.action { padding: 12px 12px 12px 15px; border-radius: var(--r-md); background: var(--danger-tint); box-shadow: inset 4px 0 0 var(--danger); }
+.ericard section.action h4 { color: var(--danger-ink); }
 
-/* ---------- Login ---------- */
-.login { min-height: 100dvh; background: var(--red); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(var(--safe-top) + 24px) 16px calc(var(--safe-bottom) + 24px); }
-.login .logo { width: 84px; height: 84px; font-size: 40px; margin-bottom: 10px; }
-.login-logos { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 22px; padding: 12px 22px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); }
-.login-logos img { display: block; height: 72px; width: auto; }
-.login-logos .sep { width: 1px; align-self: stretch; background: #e5e7eb; }
-.login h1 { font-family: var(--font-display); font-weight: 400; font-size: 40px; letter-spacing: 0.05em; }
-.login .sub { opacity: 0.85; margin-bottom: 20px; }
-.login-card { background: var(--card); color: var(--text); border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
+/* ---------------------------------------------------------------------
+   15. Rettungskarten
+   --------------------------------------------------------------------- */
+.icon-btn { flex: none; width: var(--tap); height: var(--tap); display: inline-grid; place-items: center; border-radius: var(--r-md); color: inherit; }
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn:active { background: rgba(127, 127, 127, 0.18); }
+.icon-btn:disabled { opacity: 0.4; }
+.icon-btn.active { color: #FACC15; }
+.make-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-2); }
+.make-tile {
+  min-height: 52px; padding: 8px 10px; border-radius: var(--r-md); text-align: center;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-1); font: 600 15px/1.2 var(--font); color: var(--text);
+}
+.make-tile:active { background: var(--surface-2); }
+.drive-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.drive {
+  display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: var(--r-sm);
+  background: var(--warning-tint); color: var(--warning-ink); font: 700 13px/1 var(--font-cond); letter-spacing: 0.03em;
+}
+.drive svg { width: 13px; height: 13px; }
+.drive-E, .drive-P, .drive-H { background: var(--hv-bg); color: var(--hv-ink); }
+.list-item .sub .drive-badges { margin-left: 4px; vertical-align: -1px; }
+.list-item .title .variant { font-weight: 400; color: var(--text-3); }
+.list-item svg.saved { flex: none; width: 18px; height: 18px; color: var(--warning); }
+.list-item > svg.lucide-star:first-child { background: var(--warning-tint); color: var(--warning-ink); }
+.icon-btn.danger { color: var(--danger-ink); }
+.link-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.link-buttons > .btn { flex: 1 1 auto; }
 
+/* PDF-Anzeige: Vollbild immer dunkel, eingebettet (Übungsplan) in App-Flächen */
+.pdf-viewer { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; background: #1E2125; color: #fff; }
+.pdf-bar { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: calc(var(--safe-top) + 6px) 8px 6px 14px; background: #121417; }
+.pdf-title { flex: 1; min-width: 0; }
+.pdf-title .t { font: 700 18px/1.15 var(--font-cond); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pdf-title .s { font-size: 13px; opacity: 0.72; }
+.pdf-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 8px; }
+.pdf-pages { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; transform-origin: 0 0; width: max-content; min-width: 100%; }
+.pdf-page { display: block; margin: 0 auto; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+.pdf-tools { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 8px calc(var(--safe-bottom) + 6px); background: #121417; }
+.pdf-tools .btn.ghost { min-width: 80px; color: #fff; border-color: rgba(255, 255, 255, 0.3); font-variant-numeric: tabular-nums; }
+.pdf-viewer.inline {
+  position: relative; inset: auto; z-index: auto; min-height: 420px;
+  height: calc(100dvh - 232px - var(--safe-top) - var(--safe-bottom)); /* Kopf, Titel, Tab-Leiste */
+  border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; background: var(--surface-3); color: var(--text);
+}
+.pdf-viewer.inline .pdf-bar { min-height: 46px; padding-top: 6px; background: var(--surface); border-bottom: 1px solid var(--border); }
+/* Datei wählen (Übungsplan hochladen): Systemknopf wie ein kleiner Sekundärbutton */
+input[type='file'].input::file-selector-button {
+  margin-right: 10px; padding: 6px 12px; border: 1.5px solid var(--border-strong); border-radius: 8px;
+  background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font); cursor: pointer;
+}
+.pdf-viewer.inline .pdf-title .s { font: 600 14px/1.3 var(--font); font-variant-numeric: tabular-nums; color: var(--text-2); opacity: 1; }
+.pdf-viewer.inline .pdf-tools { padding-bottom: 6px; background: var(--surface); border-top: 1px solid var(--border); }
+.pdf-viewer.inline .pdf-tools .btn.ghost { color: var(--text-2); border-color: var(--border); }
+.pdf-viewer.inline .pdf-page { box-shadow: 0 1px 3px rgba(16, 22, 30, 0.18), 0 6px 16px -8px rgba(16, 22, 30, 0.3); }
+@media (prefers-color-scheme: dark) {
+  .pdf-viewer.inline .pdf-page { filter: brightness(0.88); } /* weißes Papier blendet nachts nicht */
+}
 
-/* ---------- Registrierung ---------- */
-.scanner { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 1; }
-.scanner video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.scanner-frame { position: absolute; inset: 18%; border: 3px solid rgba(255,255,255,0.9); border-radius: 16px; box-shadow: 0 0 0 9999px rgba(0,0,0,0.35); }
-ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; color: var(--text-2); }
-.list-item:disabled { cursor: default; }
+/* ---------------------------------------------------------------------
+   16. Ausbildung (Quiz), Karte, Aushang
+   --------------------------------------------------------------------- */
+.progress { height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-3); }
+.progress div { height: 100%; background: var(--brand); transition: width 0.25s; }
+.quiz-q { font: 700 19px/1.35 var(--font); }
+.answer {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 52px; padding: 10px 14px 10px 10px; text-align: left; font-size: 16px; line-height: 1.35;
+  border: 1.5px solid var(--border-mid); border-radius: var(--r-md); background: var(--surface); color: var(--text);
+}
+.answer:not(:disabled):active { background: var(--surface-2); }
+.answer:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+.answer-key {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+  background: var(--surface-3); color: var(--text-2); font: 700 16px/1 var(--font-cond);
+}
+.answer-key svg { width: 18px; height: 18px; stroke-width: 2.6; }
+.answer.correct { border-color: var(--success); background: var(--success-tint); color: var(--success-ink); font-weight: 600; }
+.answer.correct .answer-key { background: var(--success); color: #fff; }
+.answer.wrong { border-color: var(--danger); background: var(--danger-tint); color: var(--danger-ink); }
+.answer.wrong .answer-key { background: var(--danger); color: #fff; }
+.answer.other { opacity: 0.6; }
+.quiz-step { font: 600 14px/1 var(--font); color: var(--text-3); }
+.quiz-step b { color: var(--text); font-weight: 700; }
+.quiz-result { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 16px; text-align: center; }
+.quiz-result .progress { align-self: stretch; margin: 4px 0; }
+.quiz-pct { font: 700 64px/1 var(--font-cond); color: var(--brand-ink); }
+.quiz-score { font-size: 16px; color: var(--text-2); }
+.quiz-score b { color: var(--text); }
+.bar { display: grid; grid-template-columns: 1fr 2fr auto; gap: var(--sp-2); align-items: center; font-size: 14px; }
+.bar .track { height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-3); }
+.bar .fill { height: 100%; background: var(--brand); }
 
-/* Druckansicht des QR-Codes (nur beim Drucken sichtbar) */
+.map { height: 52dvh; min-height: 320px; width: 100%; }
+.map-pin { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
+.map-pin.hq { background: var(--success); }
+.map-pin.target { background: var(--brand); }
+.nav-target { padding-bottom: 6px; font: 600 15px/1.4 var(--font); color: var(--text); overflow-wrap: anywhere; }
+.leaflet-container { font-family: var(--font); }
+iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
+@media (prefers-color-scheme: dark) {
+  /* Kartenkacheln und eingebettete Seiten (Einsatzkarte, Windy) sind hell – nachts leicht abdunkeln */
+  iframe.embed, .card.flush > iframe, .map .leaflet-tile-pane { filter: brightness(0.85); }
+}
+
+.qr-pair { display: flex; justify-content: center; gap: var(--sp-4); }
+.qr-pair figure { margin: 0; text-align: center; }
+.qr-pair img { display: block; width: 140px; height: 140px; border-radius: 8px; background: #fff; }
+.qr-pair figcaption { margin-top: 6px; font: 700 14px/1.3 var(--font); }
+.qr-pair figcaption span { font-weight: 400; color: var(--text-3); }
+
+/* ---------------------------------------------------------------------
+   17. Druck (Aushang mit QR-Codes, Jahresplan)
+   --------------------------------------------------------------------- */
 .print-poster, .print-plan { display: none; }
 @media print {
   #root { display: none !important; }
   html, body { background: #fff !important; height: auto; overflow: visible; }
   .print-poster { display: block; color: #000; text-align: center; font-family: var(--font); padding: 10mm; }
-  .print-poster h1 { font-family: var(--font-display); font-weight: 400; font-size: 34pt; letter-spacing: 0.04em; color: #991b1b; margin: 0; }
+  .print-poster h1 { font: 700 36pt/1 var(--font-cond); text-transform: uppercase; letter-spacing: 0.03em; color: #C8292D; margin: 0; }
   .print-poster .lead { font-size: 16pt; margin: 4mm 0 8mm; }
   .print-poster .poster-logos { width: 70mm; height: auto; margin: 0 auto 4mm; display: block; }
   .print-poster .poster-qr { display: flex; justify-content: center; gap: 14mm; }
@@ -216,136 +992,24 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.7; col
   .print-poster .poster-qr figcaption { font-size: 13pt; margin-top: 2mm; }
   .print-poster ol { text-align: left; font-size: 13pt; line-height: 1.6; max-width: 150mm; margin: 8mm auto; }
   .print-poster .code { font-size: 15pt; }
-  .print-poster .code b { font-family: var(--font-display); font-size: 22pt; letter-spacing: 0.12em; }
+  .print-poster .code b { font: 700 22pt/1 var(--font-cond); letter-spacing: 0.12em; }
   .print-poster .note { font-size: 10pt; color: #555; margin-top: 10mm; }
   .print-plan { display: block; color: #000; font-family: var(--font); padding: 8mm; }
-  .print-plan h1 { font-family: var(--font-display); font-weight: 400; font-size: 26pt; letter-spacing: 0.04em; color: #991b1b; margin: 0 0 5mm; }
+  .print-plan h1 { font: 700 26pt/1 var(--font-cond); text-transform: uppercase; letter-spacing: 0.03em; color: #C8292D; margin: 0 0 5mm; }
   .print-plan table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
-  .print-plan th, .print-plan td { text-align: left; padding: 2mm 2mm; border-bottom: 0.3mm solid #ccc; vertical-align: top; }
-  .print-plan th { border-bottom: 0.6mm solid #991b1b; }
+  .print-plan th, .print-plan td { text-align: left; padding: 2mm; border-bottom: 0.3mm solid #ccc; vertical-align: top; }
+  .print-plan th { border-bottom: 0.6mm solid #C8292D; }
   .print-plan tr { break-inside: avoid; }
   .print-plan .note { font-size: 9pt; color: #555; margin-top: 6mm; }
 }
 
-/* ---------- Quiz ---------- */
-.progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-.progress div { height: 100%; background: var(--red-ink); transition: width 0.25s; }
-.quiz-q { font-size: 18px; font-weight: 700; line-height: 1.35; }
-.answer { width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-size: 15px; line-height: 1.35; }
-.answer.correct { border-color: var(--green); background: var(--green-soft); }
-.answer.wrong { border-color: var(--red-ink); background: var(--danger-soft); }
-.explain { background: var(--bg); border-radius: 12px; padding: 12px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.bar { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; align-items: center; font-size: 13px; }
-.bar .track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.bar .fill { height: 100%; background: var(--red-ink); }
-
-/* ---------- Karte ---------- */
-.map { height: 52dvh; min-height: 320px; width: 100%; }
-.map-pin { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; }
-.map-pin.hq { background: var(--green); }
-.map-pin.target { background: var(--red); }
-.leaflet-container { font-family: var(--font); }
-
-iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
-
-/* ---------- Einsatz (BlaulichtSMS) ---------- */
-.card.alarm { background: var(--red); color: #fff; animation: alarm-in 0.3s ease-out; }
-.alarm-text { font-size: 18px; font-weight: 700; line-height: 1.3; white-space: pre-line; overflow-wrap: anywhere; }
-.responses { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.18); border-radius: 12px; padding: 10px; }
-.response-counts { display: flex; gap: 14px; font-size: 14px; }
-.response-counts b { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin-right: 3px; }
-.responder-list { display: flex; flex-direction: column; gap: 4px; }
-.responder { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.1); font-size: 14px; }
-.responder.yes { background: rgba(255,255,255,0.2); box-shadow: inset 4px 0 0 #4ade80; }
-.responder.no { opacity: 0.65; }
-.card.alarm .badge { background: #fff; color: #991b1b; }
-@keyframes alarm-in { from { transform: scale(0.98); opacity: 0.6; } to { transform: none; opacity: 1; } }
-
-/* ---------- Termine ---------- */
-.date-badge { width: 48px; flex-shrink: 0; border-radius: 10px; background: var(--red-soft); color: var(--red-ink); text-align: center; padding: 5px 0; line-height: 1.1; }
-.date-badge span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-.date-badge b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 24px; }
-.badge.cat-0 { background: var(--red-soft); color: var(--red-ink); }          /* Übung */
-.badge.cat-1 { background: #dbeafe; color: #1d4ed8; }                      /* Ausbildung */
-.badge.cat-2 { background: #ede9fe; color: #6d28d9; }                      /* Sitzung */
-.badge.cat-3 { background: var(--green-soft); color: var(--green); }      /* Veranstaltung */
-.badge.cat-4 { background: var(--orange-soft); color: var(--orange); }    /* Bewerb */
-.badge.cat-5 { background: var(--bg); color: var(--text-3); }             /* Sonstiges */
-.badge.cat-6 { background: #fef9c3; color: #854d0e; }                      /* Ausrückung */
-@media (prefers-color-scheme: dark) {
-  .badge.cat-1 { background: #172554; color: #93c5fd; }
-  .badge.cat-2 { background: #2e1065; color: #c4b5fd; }
-  .badge.cat-6 { background: #422006; color: #fde68a; }
-}
-.kv .k svg { vertical-align: -2px; }
-textarea.input { min-height: 90px; resize: vertical; }
-
-/* ---------- Gefahrgut ---------- */
-/* Orangefarbene Warntafel: oben Gefahrnummer, unten UN-Nummer */
-.plate {
-  --plate: #f28c00;
-  display: flex; flex-direction: column; background: var(--plate); border: 3px solid #111; border-radius: 6px;
-  width: 128px; flex-shrink: 0; overflow: hidden;
-}
-.plate input, .plate span {
-  width: 100%; border: 0; background: transparent; color: #111; text-align: center;
-  font-family: var(--font-display); font-size: 34px; letter-spacing: 0.08em; line-height: 1; padding: 8px 4px;
-}
-.plate input:first-child, .plate span:first-child { border-bottom: 3px solid #111; }
-.plate input::placeholder { color: rgba(0,0,0,0.3); }
-.plate input:focus { outline: none; background: rgba(255,255,255,0.25); }
-.plate.mini { width: 64px; border-width: 2px; border-radius: 4px; }
-.plate.mini span { font-size: 17px; padding: 3px 2px; }
-.plate.mini span:first-child { border-bottom-width: 2px; }
-
-.ericard { border: 2px solid var(--orange); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.ericard-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--orange); font-weight: 700; font-size: 13px; }
-.ericard-head .display { font-size: 22px; }
-.ericard-title { font-weight: 700; font-size: 17px; }
-.ericard-header { border-radius: 10px; background: var(--bg); padding: 2px 10px; }
-.ericard-header .kv { padding: 6px 0; font-size: 13px; }
-.ericard h4 { margin: 0 0 4px; font-size: 14px; color: var(--text); }
-.ericard ul, ul.tight { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.ericard li + li { margin-top: 3px; }
-.ericard section.action { background: var(--danger-soft); border-radius: 10px; padding: 10px; }
-.prose { white-space: pre-line; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-button.link { color: var(--red-ink); text-decoration: underline; font-size: inherit; display: inline; }
-
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { padding: 8px 12px; border-radius: 20px; border: 1px solid var(--line); font-size: 13px; font-weight: 600; background: var(--card); }
-.chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: #fff; }
-
+/* ---------------------------------------------------------------------
+   18. Breite Bildschirme, reduzierte Bewegung
+   --------------------------------------------------------------------- */
 @media (min-width: 560px) {
   .stats { grid-template-columns: repeat(4, 1fr); }
 }
-
-/* ---------- Aushang (Vorschau im Admin-Bereich) ---------- */
-.qr-pair { display: flex; justify-content: center; gap: 16px; }
-.qr-pair figure { margin: 0; text-align: center; }
-.qr-pair img { width: 140px; height: 140px; border-radius: 8px; background: #fff; display: block; }
-.qr-pair figcaption { font-size: 13px; font-weight: 700; margin-top: 6px; }
-.qr-pair figcaption span { font-weight: 500; color: var(--text-3); }
-
-/* ---------- Rettungskarten ---------- */
-.icon-btn { width: 44px; height: 44px; border-radius: 12px; display: inline-grid; place-items: center; background: transparent; border: 0; color: inherit; flex: none; }
-.icon-btn:disabled { opacity: 0.4; }
-.icon-btn.active { color: #facc15; }
-.make-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-.make-tile { min-height: 48px; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: 14px; text-align: center; color: var(--text); }
-.drive-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
-.drive { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--orange-soft); color: var(--orange); }
-.drive-E, .drive-P, .drive-H { background: #dbeafe; color: #1d4ed8; }
-@media (prefers-color-scheme: dark) { .drive-E, .drive-P, .drive-H { background: #172554; color: #93c5fd; } }
-.pdf-viewer { position: fixed; inset: 0; z-index: 3000; background: #1f2023; color: #fff; display: flex; flex-direction: column; }
-.pdf-bar { display: flex; align-items: center; gap: 6px; padding: calc(var(--safe-top) + 6px) 8px 6px; background: #111214; }
-.pdf-title { flex: 1; min-width: 0; }
-.pdf-title .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pdf-title .s { font-size: 12px; opacity: 0.7; }
-.pdf-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 8px; }
-.pdf-pages { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; transform-origin: 0 0; width: max-content; min-width: 100%; }
-.pdf-page { display: block; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); margin: 0 auto; }
-.pdf-tools { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 8px calc(var(--safe-bottom) + 6px); background: #111214; }
-.pdf-tools .btn.ghost { color: #fff; border-color: #3f3f46; min-width: 76px; }
-.pdf-viewer.inline { position: relative; inset: auto; z-index: auto; height: calc(100dvh - 230px); min-height: 420px; border-radius: var(--radius); overflow: hidden; }
-.pdf-viewer.inline .pdf-bar { padding-top: 6px; }
-.pdf-viewer.inline .pdf-tools { padding-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  .alarm-beacon::after { display: none; }
+}

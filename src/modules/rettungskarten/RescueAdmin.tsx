@@ -54,12 +54,16 @@ export function PlateLinkCard() {
         feuerwehrapp.at im Namen dessen, der den Link erstellt hat – die App merkt sich zusätzlich, wer den Link geöffnet hat.
       </p>
       <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void save(); }}>
-        <label className="small" htmlFor="plate-url" style={{ fontWeight: 600 }}>Teilungs-Link</label>
-        <input id="plate-url" className="input small" type="url" value={url} onChange={e => { setUrl(e.target.value); setMsg(null); }}
-          placeholder="https://www.feuerwehrapp.at/…" autoComplete="off" autoCapitalize="off" spellCheck={false} />
-        <label className="small" htmlFor="plate-owner" style={{ fontWeight: 600 }}>Erstellt von (wird beim Abfragen angezeigt)</label>
-        <input id="plate-owner" className="input small" value={owner} onChange={e => setOwner(e.target.value)} placeholder="z. B. Kommandant Max Muster" />
-        <label className="small" style={{ fontWeight: 600 }}>Wer darf abfragen?</label>
+        <div className="field">
+          <label htmlFor="plate-url">Teilungs-Link</label>
+          <input id="plate-url" className="input small" type="url" value={url} onChange={e => { setUrl(e.target.value); setMsg(null); }}
+            placeholder="https://www.feuerwehrapp.at/…" autoComplete="off" autoCapitalize="off" spellCheck={false} />
+        </div>
+        <div className="field">
+          <label htmlFor="plate-owner">Erstellt von (wird beim Abfragen angezeigt)</label>
+          <input id="plate-owner" className="input small" value={owner} onChange={e => setOwner(e.target.value)} placeholder="z. B. Kommandant Max Muster" />
+        </div>
+        <div className="field-label">Wer darf abfragen?</div>
         <div className="chips">
           <button type="button" className="chip" aria-pressed={!groups.length} onClick={() => setGroups([])}>Alle</button>
           {allGroups.map(g => (
@@ -70,7 +74,7 @@ export function PlateLinkCard() {
         <span className="small muted">Admins dürfen immer. Tipp: z. B. eine Gruppe „Einsatzleitung“ anlegen und nur diese freigeben.</span>
         <div className="btn-row">
           <button className="btn secondary" disabled={!url.trim()}>Speichern</button>
-          {saved && <button type="button" className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}>Entfernen</button>}
+          {saved && <button type="button" className="btn danger" onClick={() => void remove()}><Trash2 /> Entfernen</button>}
         </div>
       </form>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
@@ -186,7 +190,7 @@ export function RescueAdminCard() {
 
       {pack.offline && (
         <div className="stack" style={{ gap: 8 }}>
-          <div style={{ fontWeight: 600 }}>Feuerwehr-Paket (für alle zum Offline-Laden)</div>
+          <div className="field-label">Feuerwehr-Paket (für alle zum Offline-Laden)</div>
           <div className="chips">
             {(Object.keys(DRIVES) as Drive[]).map(d => (
               <button key={d} className="chip" aria-pressed={pack.drives.includes(d)}
@@ -196,8 +200,8 @@ export function RescueAdminCard() {
             ))}
           </div>
           <div className="row">
-            <label className="small" htmlFor="pack-from">ab Baujahr</label>
-            <input id="pack-from" className="input small" style={{ width: 100 }} inputMode="numeric" maxLength={4}
+            <label className="field-label" htmlFor="pack-from">ab Baujahr</label>
+            <input id="pack-from" className="input small num" style={{ width: 100 }} inputMode="numeric" maxLength={4}
               defaultValue={pack.from ?? ''} onBlur={e => void savePack({ ...pack, from: Number(e.target.value) || null })} />
           </div>
           <select className="input small" value="" aria-label="Hersteller zum Paket hinzufügen"
@@ -218,7 +222,7 @@ export function RescueAdminCard() {
       )}
 
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="grow" style={{ fontWeight: 600 }}>Ergänzte Fahrzeuge ({custom.length})</div>
+        <div className="grow subhead">Ergänzte Fahrzeuge ({custom.length})</div>
         <button className="btn small" onClick={() => setEditing({ drives: [] })}><Plus /> Ergänzen</button>
       </div>
       {custom.length > 0 && (
@@ -237,7 +241,7 @@ export function RescueAdminCard() {
 
       <div className="row" style={{ marginTop: 6 }}>
         <div className="grow">
-          <div style={{ fontWeight: 600 }}>Links prüfen</div>
+          <div className="subhead">Links prüfen</div>
           <div className="small muted">Prüft, ob alle Rettungskarten noch erreichbar sind (dauert einige Minuten).</div>
         </div>
         {checking
@@ -320,7 +324,7 @@ function CustomSheet({ value, onClose, onSaved }: { value: Partial<RescueSheet>;
         <div className="field"><label htmlFor="c-note">Notiz (optional)</label><input id="c-note" className="input" value={v.note ?? ''} onChange={e => set({ note: e.target.value })} /></div>
         <div className="msg error">{error}</div>
         <button className="btn">Speichern</button>
-        {value.id && <button type="button" className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}><Trash2 /> Löschen</button>}
+        {value.id && <button type="button" className="btn danger" onClick={() => void remove()}><Trash2 /> Löschen</button>}
       </form>
     </Sheet>
   );
