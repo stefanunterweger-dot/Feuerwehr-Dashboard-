@@ -5,13 +5,12 @@
   "type": "module",
   "description": "Einsatz-App der Freiwilligen Feuerwehr Sirnitz",
   "scripts": {
-    "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
-    "preview": "npm run build && wrangler pages dev dist --d1 DB --port 8788",
-    "test:api": "node tests/api-smoke.mjs",
     "data:gefahrgut": "node scripts/import-gefahrgut.mjs",
-    "data:rettungskarten": "node scripts/build-rettungskarten.mjs"
+    "data:rettungskarten": "node scripts/build-rettungskarten.mjs",
+    "lokal": "npm run build && wrangler pages dev dist --d1 DB --port 8788",
+    "pruefen": "node pruefung/api-smoke.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

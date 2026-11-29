@@ -1,7 +1,7 @@
 // Durchläuft die wichtigsten API-Abläufe gegen einen laufenden Server mit LEERER Datenbank.
 //
-// Terminal 1:  npm run preview -- --persist-to .wrangler/test-db   (vorher den Ordner .wrangler/test-db löschen)
-// Terminal 2:  npm run test:api
+// Terminal 1:  npm run lokal -- --persist-to .wrangler/pruef-db   (vorher den Ordner .wrangler/pruef-db löschen)
+// Terminal 2:  npm run pruefen
 //
 // Optional: BASE=http://localhost:8788 SETUP_CODE=… (Standard: Wert aus .dev.vars.example)
 import assert from 'node:assert/strict';

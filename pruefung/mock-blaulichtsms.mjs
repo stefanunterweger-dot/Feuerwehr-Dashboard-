@@ -1,7 +1,7 @@
 // Nachbildung der BlaulichtSMS-Dashboard-Schnittstelle (nach github.com/blaulichtSMS/docs, dashboard_api_v1)
 // zum lokalen Testen der Einsatz-Anzeige – ganz ohne echten Zugang.
 //
-//   node tests/mock-blaulichtsms.mjs            (lauscht auf Port 8899)
+//   node pruefung/mock-blaulichtsms.mjs            (lauscht auf Port 8899)
 //   npm run build && npx wrangler pages dev dist --d1 DB --port 8788 \
 //     --binding BLAULICHTSMS_API=http://localhost:8899/blaulicht \
 //     --binding BLAULICHTSMS_CUSTOMER_ID=123456 --binding BLAULICHTSMS_USERNAME=app --binding BLAULICHTSMS_PASSWORD=geheim

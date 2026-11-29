@@ -142,9 +142,10 @@ registrierte Kameraden.
 
 ## Gut zu wissen
 
-- **Updates:** Jede Änderung im GitHub-Repo (Branch `main`) wird automatisch veröffentlicht.
-  Andere Branches bekommen zwar eine eigene Vorschau-Adresse, dort fehlen aber Datenbank und Geheimnisse
-  (diese sind in Schritt 4 nur für „Production“ hinterlegt) – die Vorschau zeigt daher nur eine Fehlermeldung.
+- **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird
+  automatisch veröffentlicht. Damit Cloudflare für andere Branches keine zusätzlichen Adressen anlegt:
+  Projekt → **Settings → Builds → Branch control** → automatische Deployments für andere Branches auf
+  **None / Keine** stellen.
 - **Neues oder verlorenes Handy:** Admin-Bereich → Mitglied antippen → **Gerät entfernen**. Danach registriert
   sich der Kamerad am neuen Handy wieder mit Vorname, Nachname und Feuerwehrpassnummer. Das alte Gerät ist
   sofort abgemeldet.

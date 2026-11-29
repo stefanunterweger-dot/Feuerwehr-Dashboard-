@@ -55,7 +55,7 @@ Quellen: [Android Developers Blog](https://android-developers.googleblog.com/202
 
 ## iPhone-App (vorbereitet)
 
-Das Xcode-Projekt liegt unter `ios/`. Der Workflow **iPhone-App (Test-Build)** prüft, dass es sich bauen
+Das Xcode-Projekt liegt unter `ios/`. Der Workflow **iPhone-App bauen (ohne Signatur)** prüft, dass es sich bauen
 lässt (ohne Signatur). Zum Installieren auf iPhones braucht es ein **Apple-Entwicklerkonto**:
 
 - regulär 99 € pro Jahr, oder

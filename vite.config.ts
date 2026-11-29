@@ -68,8 +68,4 @@ function precacheServiceWorker(): Plugin {
 export default defineConfig({
   plugins: [react(), copyPdfjsAssets(), precacheServiceWorker()],
   build: { outDir: 'dist', sourcemap: true },
-  server: {
-    // "npm run dev": API-Anfragen an den lokalen Cloudflare-Server (npm run preview) weiterleiten
-    proxy: { '/api': 'http://localhost:8788' },
-  },
 });

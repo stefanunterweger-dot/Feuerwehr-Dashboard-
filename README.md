@@ -24,7 +24,7 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 | `public/data/` | Gefahrgut: `gefahrgut.json` (ADR-Verzeichnis der BAM), `ericards.json` (ERICards auf Deutsch) |
 | `scripts/import-gefahrgut.mjs` | Aktualisiert die Gefahrgut-Daten: `npm run data:gefahrgut` |
 | `public/` | Icons, Manifest, Service Worker (Offline) |
-| `tests/` | API-Tests |
+| `pruefung/` | Automatische Prüfung der Schnittstelle |
 | `legacy/` | Unveränderter Stand der alten App (nur zum Nachschlagen) |
 
 ## Technik
@@ -56,24 +56,27 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
   ab, zeigt die App einen Warnhinweis.
 - **Aktualisieren** (z. B. bei neuer ADR-Ausgabe): `npm run data:gefahrgut`, danach `public/data/` committen.
 
-## Lokal entwickeln
+## Am eigenen Rechner ausprobieren (vor dem Veröffentlichen)
+
+Es gibt nur **ein** System – die App unter der eigenen Adresse. Zum Ausprobieren einer Änderung am
+eigenen Rechner (wird nirgends veröffentlicht):
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars     # lokale Geheimnisse
-npm run preview                    # baut die App und startet http://localhost:8788
+cp .dev.vars.example .dev.vars     # Geheimnisse nur für den eigenen Rechner (Dateiname gibt Cloudflare vor)
+npm run lokal                      # baut die App und startet http://localhost:8788
 ```
 
 Ersteinrichtung lokal mit dem `SETUP_CODE` aus `.dev.vars`.
 
 **Einsatz-Anzeige (BlaulichtSMS) lokal testen** – mit einer Nachbildung der Schnittstelle, ohne echten Zugang:
-siehe Anleitung oben in `tests/mock-blaulichtsms.mjs`.
+siehe Anleitung oben in `pruefung/mock-blaulichtsms.mjs`.
 
-**API-Tests** brauchen eine leere Datenbank und zwei Terminals:
+**Automatische Prüfung der Schnittstelle** braucht eine leere Datenbank und zwei Terminals:
 
 ```bash
-# Terminal 1 – Server mit eigener, leerer Test-Datenbank
-rm -rf .wrangler/test-db && npm run preview -- --persist-to .wrangler/test-db
+# Terminal 1 – Server mit eigener, leerer Datenbank am Rechner
+rm -rf .wrangler/pruef-db && npm run lokal -- --persist-to .wrangler/pruef-db
 # Terminal 2
-npm run test:api
+npm run pruefen
 ```
