@@ -98,6 +98,25 @@ function daysLabel(startsAt: number): string {
   return `Termin in ${days} Tagen`;
 }
 
+/** Gruppen, deren Termine alle sehen (Admin-Einstellung je Gruppe, z. B. 1. Zug, 2. Zug, Einsatzgruppe) */
+export async function readPublicGroups(db: D1Database): Promise<string[]> {
+  const row = await db.prepare(`SELECT value FROM settings WHERE key = 'publicGroups'`).first<{ value: string }>();
+  try {
+    const list = JSON.parse(row?.value ?? '[]');
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Empfänger eines Termin-Push nach demselben Prinzip wie die Sichtbarkeit: wer den Termin sieht, bekommt die Nachricht.
+ * Gehört der Termin zu einer Gruppe, deren Termine alle sehen → an alle ([]); sonst nur an die Gruppen.
+ */
+export function eventAudience(groups: string[], publicGroups: string[]): string[] {
+  return groups.some(g => publicGroups.includes(g)) ? [] : groups;
+}
+
 /** Fällige Erinnerungen (Termin innerhalb der Vorlaufzeit, noch nicht erinnert) einreihen */
 export async function queueReminders(db: D1Database): Promise<number> {
   const now = Date.now();
@@ -108,6 +127,7 @@ export async function queueReminders(db: D1Database): Promise<number> {
      WHERE e.starts_at > ? AND e.starts_at <= ? AND (p.event_id IS NULL OR p.reminder_at IS NULL)
      ORDER BY e.starts_at LIMIT 8`, // je Termin 3 Abfragen – bleibt unter 50 je Aufruf
   ).bind(now, now + days * DAY).all<{ id: string; title: string; starts_at: number; all_day: number; location: string }>();
+  const pub = results.length ? await readPublicGroups(db) : [];
   for (const e of results) {
     // zuerst als erledigt markieren (verhindert doppelte Erinnerungen bei gleichzeitigen Aufrufen)
     const mark = await db.prepare(
@@ -116,7 +136,7 @@ export async function queueReminders(db: D1Database): Promise<number> {
     ).bind(e.id, now).run();
     if (!mark.meta.changes) continue;
     const { results: g } = await db.prepare(`SELECT group_id FROM event_groups WHERE event_id = ?`).bind(e.id).all<{ group_id: string }>();
-    await enqueue(db, g.map(x => x.group_id), { title: daysLabel(e.starts_at), body: eventLine(e), url: '/#termine', tag: `event-${e.id}` });
+    await enqueue(db, eventAudience(g.map(x => x.group_id), pub), { title: daysLabel(e.starts_at), body: eventLine(e), url: '/#termine', tag: `event-${e.id}` });
   }
   return results.length;
 }

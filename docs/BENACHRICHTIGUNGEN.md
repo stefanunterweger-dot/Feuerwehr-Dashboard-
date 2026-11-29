@@ -11,8 +11,9 @@
   Gruppen wie **1. Zug, 2. Zug, Atemschutz, Maschinisten, Kommandantschaft**. Ein Gruppen-Termin ist **nur für die
   Mitglieder dieser Gruppen sichtbar** (und für Administratoren, die die Termine pflegen), und nur sie bekommen
   Erinnerung und Push. Dasselbe gilt für Nachrichten an Gruppen.
+  **Grundregel: Wer einen Termin sieht, bekommt auch Erinnerung und Push dazu.**
   **Ausnahme je Gruppe:** In der aufgeklappten Gruppe (Admin-Bereich → Gruppen) lässt sich „Termine dieser Gruppe sehen
-  alle“ einschalten – dann sehen alle den Termin, den Push bekommt trotzdem nur die Gruppe. Bei **Einsatzgruppe, 1. Zug
+  alle“ einschalten – dann sehen alle den Termin und alle bekommen die Benachrichtigungen. Bei **Einsatzgruppe, 1. Zug
   und 2. Zug** ist das von Anfang an eingeschaltet (wer im 1. Zug ist, sieht auch die Termine des 2. Zugs und umgekehrt;
   ohne Zuteilung sieht man die Termine für alle und beider Züge). Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.

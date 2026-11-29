@@ -683,7 +683,7 @@ function GroupInline({ group, members, meId, onChanged, onMany }: {
     <div className="group-inline stack">
       <label className="check small">
         <input type="checkbox" checked={!!group.public} onChange={e => void togglePublic(e.target.checked)} />
-        Termine dieser Gruppe sehen alle (Benachrichtigungen bekommt trotzdem nur die Gruppe)
+        Termine dieser Gruppe sehen alle – und alle bekommen die Benachrichtigungen dazu
       </label>
       <select className="input small" value="" aria-label={`Person zu ${group.name} hinzufügen`} disabled={!!busy || !others.length}
         onChange={e => { const m = others.find(x => x.id === e.target.value); if (m) void change(m, true); }}>

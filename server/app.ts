@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv, Env } from './env';
 import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
-import { enqueue, eventLine, getRemindDays, getVapid, markReminder, processQueue, pushTick, queueReminders, queueSize } from './notify';
+import { enqueue, eventAudience, eventLine, getRemindDays, getVapid, markReminder, processQueue, pushTick, queueReminders, queueSize, readPublicGroups } from './notify';
 import { validEndpoint } from './push';
 import { mailConfigured, parseEmails, sendMail } from './mail';
 import {
@@ -1123,7 +1123,7 @@ app.post('/events/series', requireAdmin, async c => {
   let notified = 0;
   if (b.notifyNow) {
     const first = Math.min(...starts);
-    notified = await enqueue(c.env.DB, groups, {
+    notified = await enqueue(c.env.DB, eventAudience(groups, await readPublicGroups(c.env.DB)), {
       title: `Neue Termine: ${e.title}`,
       body: `${starts.length} Termine ab ${eventLine({ title: '', starts_at: first, all_day: e.allDay ? 1 : 0, location: e.location }).replace(/^ · /, '')}`,
       url: '/#termine', tag: `series-${now}`,
@@ -1135,7 +1135,8 @@ app.post('/events/series', requireAdmin, async c => {
 
 /** „Push sofort versenden“: Termin-Info an die Zielgruppen, erste Portion gleich senden */
 async function notifyEvent(c: C, id: string, e: { title: string; startsAt: number; allDay: boolean; location: string }, groups: string[], changed: boolean) {
-  const n = await enqueue(c.env.DB, groups, {
+  // wer den Termin sieht, bekommt die Nachricht (Gruppen, deren Termine alle sehen → an alle)
+  const n = await enqueue(c.env.DB, eventAudience(groups, await readPublicGroups(c.env.DB)), {
     title: changed ? 'Termin geändert' : 'Neuer Termin',
     body: eventLine({ title: e.title, starts_at: e.startsAt, all_day: e.allDay ? 1 : 0, location: e.location }),
     url: '/#termine', tag: `event-${id}`,
@@ -1483,13 +1484,7 @@ app.use('/groups', requireUser);
 /** Alle Gruppen und die eigenen Zuteilungen (für „Nur meine Termine“) */
 /** Gruppen, deren Termine alle sehen dürfen (Einstellung je Gruppe) */
 async function publicGroups(c: C): Promise<Set<string>> {
-  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'publicGroups'`).first<{ value: string }>();
-  try {
-    const list = JSON.parse(row?.value ?? '[]');
-    return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []);
-  } catch {
-    return new Set();
-  }
+  return new Set(await readPublicGroups(c.env.DB));
 }
 
 app.get('/groups', async c => {

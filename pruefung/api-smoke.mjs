@@ -647,11 +647,13 @@ await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit ein
   assert.equal(quiet.data.notified, 0);
   const ev = (await maxNow('GET', '/events')).data.find(e => e.id === as.data.id);
   assert.deepEqual(ev.groups, ['atemschutz']);
+  const ma = await admin('PUT', '/events/' + as.data.id, { title: 'Maschinistenübung', startsAt: soon, groups: ['maschinisten'], notifyNow: true });
+  assert.equal(ma.data.notified, 0, 'niemand mit Abo bei den Maschinisten');
   const z2 = await admin('PUT', '/events/' + as.data.id, { title: 'Übung 2. Zug', startsAt: soon, groups: ['zug2'], notifyNow: true });
-  assert.equal(z2.data.notified, 0, 'niemand mit Abo im 2. Zug');
+  assert.equal(z2.data.notified, 2, 'Zug-Termine sehen alle → alle bekommen den Push');
   const series = await admin('POST', '/events/series', { title: 'Monatsübung', startsAt: later, starts: [later, later + 7 * 86400000], groups: ['zug1'], notifyNow: true });
   assert.equal(series.data.created, 2);
-  assert.equal(series.data.notified, 1, 'eine Nachricht für die ganze Serie');
+  assert.equal(series.data.notified, 2, 'eine Nachricht für die ganze Serie (1. Zug sehen alle → an alle)');
 
   assert.equal((await maxNow('PUT', '/admin/push-settings', { remindDays: 3 })).status, 403);
   assert.equal((await admin('PUT', '/admin/push-settings', { remindDays: 0 })).status, 400);
