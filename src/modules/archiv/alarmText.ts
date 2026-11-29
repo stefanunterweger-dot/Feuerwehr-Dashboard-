@@ -33,6 +33,8 @@ export interface AlarmFacts {
 const CATEGORY: Record<string, string> = { B: 'Brandeinsatz', T: 'Technischer Einsatz', S: 'Schadstoffeinsatz' };
 const LEVEL = /^([BTS])(\d)?(?=\s|,|$)[\s,]*(.*)$/;
 const DATE_LINE = /^\d{1,2}\.\d{1,2}\.\d{4}\s+\d{1,2}:\d{2}(:\d{2})?$/;
+/** Freitext-Alarm „T1 Weppernigweg 6“: der Rest nach dem Kürzel ist eine Adresse */
+const STREET = /(weg|stra(ß|ss)e|gasse|platz|allee|siedlung)(\s+\d+[a-z]?)?$/i;
 
 /** Kürzel am Anfang eines Stichworts („T2“, „B4 Wohnhausbrand“, „T UNWETTER 1“) */
 export function splitLevel(s: string): { level: string; category: string; keyword: string } {
@@ -47,7 +49,8 @@ export function parseAlarmText(text: string): AlarmFacts {
   let i = 0;
   const skipEmpty = () => { while (i < lines.length && !lines[i]) i++; };
   skipEmpty();
-  const kind = lines[i]?.match(/^(.*\balarm)\s+für\b/i);
+  // „Stiller Alarm für …“, „Sirenenalarm für …“, „Probealarm für …“
+  const kind = lines[i]?.match(/^(.*?alarm)\s+für\b/i);
   if (kind) { out.kind = kind[1].trim(); i++; }
   skipEmpty();
   const head = lines[i]?.match(/einsatzmeldung:?\s*(.*)$/i);
@@ -56,7 +59,12 @@ export function parseAlarmText(text: string): AlarmFacts {
     out.recognized = true;
     i++;
     if (head[1]) keywordLine = head[1];
-    else { skipEmpty(); keywordLine = lines[i] ?? ''; i++; }
+    else if (lines[i]) { keywordLine = lines[i]; i++; } // Stichwort steht direkt unter dem Kopf
+    else {
+      // leere Stichwortzeile: nur ein echtes Kürzel (B/T/S) ist Stichwort, sonst beginnt der Ort
+      skipEmpty();
+      if (LEVEL.test(lines[i] ?? '')) { keywordLine = lines[i]; i++; }
+    }
   } else if (LEVEL.test(lines[i] ?? '')) {
     out.recognized = true;
     keywordLine = lines[i];
@@ -76,9 +84,16 @@ export function parseAlarmText(text: string): AlarmFacts {
     if (alarmed) { section = 'units'; if (alarmed[1]) units.push(alarmed[1]); continue; }
     const info = l.match(/^zusatzinfo(?:rmation)?:?\s*(.*)$/i);
     if (info) { section = 'extra'; if (info[1]) extra.push(info[1]); continue; }
-    if (section === 'place') out.place.push(l);
+    if (section === 'place') out.place.push(l.replace(/\s+km$/i, '')); // „L65 Hochrindl Straße km“ ohne Wert
     else if (section === 'units') units.push(l);
     else extra.push(l);
+  }
+  // ohne Straße schreibt die LAWZ den Ortsteil in die Straßenzeile und danach „Ortsteil - Gemeinde“ (auch „X - X“)
+  const n = out.place.length - 1;
+  const og = out.place[n]?.match(/^(.+?) - (.+)$/);
+  if (og) {
+    if (og[1] === og[2]) out.place[n] = og[1];
+    if (n > 0 && out.place[n - 1] === og[1]) out.place.splice(n - 1, 1);
   }
   out.units = units.join(', ');
   out.extra = extra.join(' ');
@@ -91,28 +106,53 @@ export interface Essentials {
   /** Überschrift: Stichwort, sonst Einsatzart, sonst gespeicherter Titel */
   headline: string;
   kind: string;
+  /** Einsatzort laut Alarmtext (genauer), sonst gespeicherte Adresse */
   place: string;
+  /** gespeicherte Adresse (BlaulichtSMS/Einsatz Info), falls sie vom Ort im Alarmtext abweicht */
+  placeAlt: string;
   extra: string;
   units: string;
+}
+
+/** Titel, wie ihn der Server früher bzw. heute aus dem Alarmtext bildet – solche Titel sind nicht „von Hand“ */
+function autoTitles(text: string): string[] {
+  const all = text.split(/\r?\n/).map(l => l.trim());
+  const filled = all.filter(Boolean);
+  const out = [filled[0] ?? ''];
+  const i = filled.findIndex(l => /einsatzmeldung:?$/i.test(l));
+  if (i >= 0) out.push(filled[i + 1] ?? '');
+  const j = all.findIndex(l => /einsatzmeldung:?$/i.test(l));
+  if (j >= 0) out.push(all[j + 1] ?? '');
+  return out.map(t => t.slice(0, 200));
 }
 
 /** Das Wesentliche eines Archiv-Eintrags: Alarmtext (BlaulichtSMS) ergänzt um Einsatz-Info-Daten */
 export function essentials(e: ArchiveEntry): Essentials {
   const a = e.alarmText ? parseAlarmText(e.alarmText) : null;
-  const fromTitle = splitLevel(e.title || '');
-  const level = (a?.recognized && a.level) || fromTitle.level;
-  const category = (a?.recognized && a.category) || fromTitle.category;
-  // gespeicherter Titel (Stichwort aus Einsatz Info oder vom Admin) vor dem Stichwort aus dem Alarmtext
-  const keyword = fromTitle.keyword || (a?.recognized ? a.keyword : '');
-  const headline = keyword || category || e.title || 'Einsatz';
+  const lawz = !!a?.recognized;
+  // Titel von Einsatz Info oder von Hand geändert → hat Vorrang; automatisch aus dem Alarmtext gebildet → Alarmtext auswerten
+  const handTitle = !!e.title && !(e.alarmText && autoTitles(e.alarmText).includes(e.title.trim()));
+  const fromTitle = splitLevel(handTitle || !lawz ? e.title || '' : '');
+  const level = fromTitle.level || (lawz ? a!.level : '');
+  const category = fromTitle.category || (lawz ? a!.category : '');
+  let keyword = fromTitle.keyword || (lawz ? a!.keyword : '');
   const stored = [e.address, e.municipality].filter(Boolean).join(', ');
-  const parsedPlace = a?.recognized ? a.place.join(', ') : '';
+  let parsedPlace = lawz ? a!.place.join(', ') : '';
+  // Freitext-Alarm „T1 Weppernigweg 6“ (ohne LAWZ-Aufbau): der Rest nach dem Kürzel ist die Adresse
+  if (!parsedPlace && !stored && category && keyword && STREET.test(keyword) && !/einsatzmeldung/i.test(e.alarmText)) {
+    parsedPlace = keyword;
+    keyword = '';
+  }
+  const place = parsedPlace || stored;
+  const firstPlace = place.split(',')[0].trim();
+  const headline = keyword || category || (handTitle ? e.title : '') || (firstPlace ? `Einsatz ${firstPlace}` : e.title || 'Einsatz');
   return {
     level, category: keyword ? category : '',
     headline,
     kind: a?.kind ?? '',
-    place: stored || parsedPlace,
-    extra: a?.recognized ? a.extra : '',
-    units: e.units || (a?.recognized ? a.units : ''),
+    place,
+    placeAlt: stored && stored !== place ? stored : '',
+    extra: lawz ? a!.extra : '',
+    units: e.units || (lawz ? a!.units : ''),
   };
 }

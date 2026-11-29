@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Navigation, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
@@ -27,7 +27,13 @@ const SOURCE_LABEL: Record<ArchiveEntry['sources'][number], string> = {
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** Einsatz in der Adresse: #archiv?e=<id> – so führt „Zurück“ (Handy-Geste, Browser) wieder zur Liste */
-const idFromHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('e');
+const hashParam = (k: string) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(k);
+const idFromHash = () => hashParam('e');
+/** Jahr steht mit in der Adresse (#archiv?j=2025&e=…), damit ein Einsatz aus einem Vorjahr nach Neuladen wieder erscheint */
+const yearFromHash = () => Number(hashParam('j')) || null;
+const detailHash = (id: string, year?: number) => `archiv?${year ? `j=${year}&` : ''}e=${encodeURIComponent(id)}`;
+/** Die App scrollt im Element <main>, nicht im Fenster */
+const scroller = () => document.querySelector('main');
 
 /** Zusagen: Namen (live erfasst) oder nur Zahlen (BlaulichtSMS-Export) */
 function zusagen(e: ArchiveEntry): { yes: number; outOf: number } | null {
@@ -42,7 +48,7 @@ export function ArchivPage(_props: PageProps) {
   const { me } = useAuth();
   const admin = me?.role === 'admin';
   const toError = useApiError();
-  const [year, setYear] = useState<number | null>(null);
+  const [year, setYear] = useState<number | null>(yearFromHash);
   const [data, setData] = useState<ArchiveList | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -54,41 +60,55 @@ export function ArchivPage(_props: PageProps) {
 
   const load = useCallback((y: number | null) => {
     api.get<ArchiveList>(`/einsaetze${y ? `?year=${y}` : ''}`)
-      .then(r => { setData(r); setError(''); })
+      .then(r => {
+        // gewähltes Jahr leer geworden (letzter Einsatz gelöscht/verschoben) → neuestes Jahr laden
+        if (y && r.years.length && !r.years.some(x => x.year === y)) { setYear(null); return; }
+        setData(r);
+        setError('');
+      })
       .catch(err => setError(toError(err)));
   }, [toError]);
   useEffect(() => load(year), [load, year]);
 
   // Adresse ↔ Auswahl (Zurück-Geste am Handy schließt die Einsatz-Ansicht)
   useEffect(() => {
-    const onHash = () => setSelected(location.hash.startsWith('#archiv') ? idFromHash() : null);
+    const onHash = () => {
+      setEditing(null); // Zurück-Geste schließt auch ein offenes Bearbeiten-Fenster
+      if (!location.hash.startsWith('#archiv')) return setSelected(null);
+      const y = yearFromHash();
+      if (y) setYear(y);
+      setSelected(idFromHash());
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // Liste: Scroll-Position merken und beim Zurückkehren wiederherstellen
-  useEffect(() => {
+  // Einsatz-Ansicht immer oben öffnen; zurück in der Liste dort weitermachen, wo man war (Fokus auf dem Eintrag)
+  useLayoutEffect(() => {
+    const m = scroller();
     if (selected) {
       setLastViewed(selected);
-      window.scrollTo(0, 0);
-    } else if (listScroll.current) {
-      const y = listScroll.current;
-      requestAnimationFrame(() => window.scrollTo(0, y));
+      if (m) m.scrollTop = 0;
+    } else if (m) {
+      m.scrollTop = listScroll.current;
+      const last = m.querySelector<HTMLElement>('.archiv-item.last');
+      last?.scrollIntoView({ block: 'nearest' });
+      last?.focus({ preventScroll: true });
     }
   }, [selected]);
 
   const open = (id: string) => {
-    listScroll.current = window.scrollY;
+    listScroll.current = scroller()?.scrollTop ?? 0;
     openedHere.current = true;
-    location.hash = `archiv?e=${encodeURIComponent(id)}`;
+    location.hash = detailHash(id, data?.year);
   };
   const back = () => {
     if (openedHere.current) { openedHere.current = false; history.back(); }
-    else location.hash = 'archiv';
+    else { history.replaceState(null, '', '#archiv'); setSelected(null); } // kein neuer Verlaufseintrag
   };
   /** zum vorherigen/nächsten Einsatz blättern, ohne die Zurück-Geschichte zu verlängern */
   const show = (id: string) => {
-    history.replaceState(null, '', `#archiv?e=${encodeURIComponent(id)}`);
+    history.replaceState(null, '', `#${detailHash(id, data?.year)}`);
     setSelected(id);
   };
 
@@ -201,7 +221,6 @@ function ArchivItem({ e, last, onOpen }: { e: ArchiveEntry; last: boolean; onOpe
           {formatDateTime(e.startedAt)}
           {z && <> · <b className="zusage">Zusagen {z.yes} / {z.outOf}</b></>}
         </span>
-        {ess.place && <span className="sub">{ess.place}</span>}
       </span>
       <ChevronRight className="chev" aria-hidden="true" />
     </button>
@@ -215,7 +234,12 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
   const ess = essentials(e);
   const z = zusagen(e);
   const hasPos = e.lat !== null && e.lng !== null;
-  const navTarget = hasPos ? { lat: e.lat!, lng: e.lng!, label: ess.headline } : ess.place || null;
+  const navTarget = hasPos ? { lat: e.lat!, lng: e.lng!, label: ess.headline } : ess.placeAlt || ess.place || null;
+  const title = useRef<HTMLHeadingElement>(null);
+  // Screenreader/Tastatur: beim Öffnen mit dem Wesentlichen beginnen (ohne einem gedrückten Knopf den Fokus zu nehmen)
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [e.id]);
   const named = e.responders.length > 0;
   const fwei = e.sources.includes('einsatzinfo');
   return (
@@ -234,10 +258,10 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
           {ess.category && <span>{ess.category}</span>}
           {ess.kind && <span className={/sirene/i.test(ess.kind) ? 'ess-kind siren' : 'ess-kind'}>{ess.kind}</span>}
         </div>
-        <h2 className="ess-title">{ess.headline}</h2>
+        <h2 className="ess-title" ref={title} tabIndex={-1}>{ess.headline}</h2>
         <dl className="ess-facts">
           <dt>Zeit</dt><dd className="num">{formatDateTime(e.startedAt)}</dd>
-          {ess.place && <><dt>Einsatzort</dt><dd>{ess.place}</dd></>}
+          {ess.place && <><dt>Einsatzort</dt><dd>{ess.place}{ess.placeAlt && <div className="small muted">Adresse: {ess.placeAlt}</div>}</dd></>}
           {ess.extra && <><dt>Zusatzinfo</dt><dd>{ess.extra}</dd></>}
           {z && <><dt>Zusagen</dt><dd><b className="zusage num">{z.yes} von {z.outOf}</b></dd></>}
         </dl>
@@ -469,13 +493,15 @@ function ArchivAdmin({ visibility, onChanged }: { visibility: 'command' | 'all';
     if (!blsShown.length) return;
     setProgress('Speichern …');
     try {
-      const total = { created: 0, merged: 0, updated: 0, skipped: 0 };
-      for (let i = 0; i < blsShown.length; i += 100) {
-        setProgress(`Speichern ${Math.min(i + 100, blsShown.length)} / ${blsShown.length} …`);
-        const r = await api.post<typeof total>('/admin/einsaetze/import-bls', { rows: blsShown.slice(i, i + 100) });
-        for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += r[k];
+      const total = { created: 0, merged: 0, updated: 0, skipped: 0, removed: 0 };
+      // Infos werden mitgeschickt, damit der Server früher versehentlich übernommene Infos wieder entfernt (übernommen werden sie nie)
+      const rows = [...blsShown, ...(bls ?? []).filter(r => r.type !== 'alarm').map(r => ({ ...r, alarmText: '' }))];
+      for (let i = 0; i < rows.length; i += 100) {
+        setProgress(`Speichern ${Math.min(i + 100, rows.length)} / ${rows.length} …`);
+        const r = await api.post<typeof total>('/admin/einsaetze/import-bls', { rows: rows.slice(i, i + 100) });
+        for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += r[k] ?? 0;
       }
-      setMsg({ ok: true, text: `Fertig: ${total.created} neu, ${total.merged} mit Einsatz-Info-Einsätzen zusammengeführt, ${total.updated} schon vorhanden (ergänzt)${total.skipped ? `, ${total.skipped} übersprungen` : ''}.` });
+      setMsg({ ok: true, text: `Fertig: ${total.created} neu, ${total.merged} mit Einsatz-Info-Einsätzen zusammengeführt, ${total.updated} schon vorhanden (ergänzt)${total.removed ? `, ${total.removed} früher übernommene Infos entfernt` : ''}.` });
       setBls(null);
       onChanged();
     } catch (err) {
@@ -549,9 +575,10 @@ function ArchivAdmin({ visibility, onChanged }: { visibility: 'command' | 'all';
       <div className="field">
         <label htmlFor="ar-vis">Wer darf das Archiv sehen?</label>
         <select id="ar-vis" className="input small" value={vis} onChange={e => void saveVis(e.target.value as 'command' | 'all')}>
-          <option value="command">Nur Kommando (Administratoren und Kommandantschaft)</option>
+          <option value="command">Nur Kommando</option>
           <option value="all">Alle Kameraden</option>
         </select>
+        <span className="small muted">Kommando = Administratoren und Mitglieder der Gruppe „Kommandantschaft“.</span>
       </div>
       <div className="field-label"><FileUp size={16} /> BlaulichtSMS-Export importieren (Excel)</div>
       <p className="small muted" style={{ margin: 0 }}>

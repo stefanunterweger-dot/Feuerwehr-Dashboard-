@@ -228,6 +228,8 @@ export interface ImportResult {
   merged: number;
   updated: number;
   skipped: number;
+  /** früher übernommene BlaulichtSMS-Infos, die wieder entfernt wurden */
+  removed?: number;
 }
 
 /** Zeilen aus der Einsatz-Info-Übersichtsliste übernehmen (eine Lese-Abfrage + ein batch) */
@@ -287,11 +289,20 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >=
  * nur Rückmelde-Zahlen; Telefonnummern werden nie übernommen.
  */
 export async function importBls(db: D1Database, rows: BlsExportRow[]): Promise<ImportResult> {
-  const out: ImportResult = { created: 0, merged: 0, updated: 0, skipped: 0 };
+  const out: ImportResult = { created: 0, merged: 0, updated: 0, skipped: 0, removed: 0 };
   const now = Date.now();
   const parsed = rows.slice(0, 500).map(row => ({ row, id: clip(row.id, 80), startedAt: parseFweiDate(clip(row.startDate, 40)) }));
   const index = await loadIndex(db, parsed.flatMap(p => (p.startedAt ? [p.startedAt] : [])));
   const stmts: D1PreparedStatement[] = [];
+  // Infos gehören nie ins Archiv: früher (mit dem alten Häkchen) übernommene Infos wieder entfernen
+  const infoIds = new Set(parsed.filter(p => p.id && clip(p.row.type, 20).toLowerCase() === 'info').map(p => p.id));
+  for (const r of index.filter(x => x.bls_id && infoIds.has(x.bls_id) && !x.fwei_ref)) {
+    stmts.push(
+      db.prepare(`DELETE FROM einsatz_counts WHERE einsatz_id = ?`).bind(r.id),
+      db.prepare(`DELETE FROM einsaetze WHERE id = ? AND manual = 0 AND fwei_ref IS NULL`).bind(r.id),
+    );
+    out.removed!++;
+  }
   for (const { row, id, startedAt } of parsed) {
     const text = typeof row.alarmText === 'string' ? row.alarmText.trim().slice(0, 5000) : '';
     // nur Alarme – Infos gehören nicht ins Einsatzarchiv

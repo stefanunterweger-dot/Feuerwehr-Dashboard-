@@ -425,7 +425,7 @@ await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wied
   const r = await admin('PUT', '/admin/tab-order', { order: ['termine', 'live', 'gibtsnicht', 'live', 'wetter'] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.tabOrder.slice(0, 4), ['termine', 'live', 'wetter', 'gefahrstoff']);
-  assert.equal(r.data.tabOrder.length, 10, 'fehlende Reiter hinten angehängt');
+  assert.equal(r.data.tabOrder.length, 11, 'fehlende Reiter hinten angehängt');
   assert.deepEqual((await maxNow('GET', '/me')).data.tabOrder.slice(0, 3), ['termine', 'live', 'wetter']);
   assert.equal((await admin('PUT', '/admin/tab-order', { order: [] })).status, 200);
   assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined);
@@ -504,9 +504,9 @@ await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine D
   ];
   const r = await admin('POST', '/admin/einsaetze/import-bls', { rows });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.deepEqual(r.data, { created: 2, merged: 0, updated: 0, skipped: 4 }, 'Infos und Zeilen ohne Art werden nie übernommen');
+  assert.deepEqual(r.data, { created: 2, merged: 0, updated: 0, skipped: 4, removed: 0 }, 'Infos und Zeilen ohne Art werden nie übernommen');
   const again = await admin('POST', '/admin/einsaetze/import-bls', { rows: rows.slice(0, 2) });
-  assert.deepEqual(again.data, { created: 0, merged: 0, updated: 2, skipped: 0 }, 'zweimal importieren legt nichts doppelt an');
+  assert.deepEqual(again.data, { created: 0, merged: 0, updated: 2, skipped: 0, removed: 0 }, 'zweimal importieren legt nichts doppelt an');
   const list = (await admin('GET', '/einsaetze?year=2026')).data;
   const e = list.entries.find(x => x.title === 'T VU 1');
   assert.ok(e, JSON.stringify(list.entries.map(x => x.title)));
