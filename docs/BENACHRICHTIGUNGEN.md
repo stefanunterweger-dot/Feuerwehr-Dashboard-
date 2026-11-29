@@ -7,8 +7,10 @@
 - **„Push sofort versenden“:** Häkchen beim Anlegen oder Bearbeiten eines Termins – für kurzfristige Termine
   oder Änderungen. Kurzfristige Termine (näher als die Vorlaufzeit) werden **nicht** automatisch erinnert,
   sondern nur mit diesem Häkchen.
-- **Nur an die Zielgruppe:** Beim Termin „Für wen?“ wählen – **Alle** (z. B. Gesamtübung, Ausrückung) oder
-  Gruppen wie **1. Zug, 2. Zug, Atemschutz, Maschinisten**. Die Zuteilung pflegt ein Admin bei jedem Mitglied
+- **Nur für die Zielgruppe:** Beim Termin „Für wen?“ wählen – **Alle** (z. B. Gesamtübung, Ausrückung) oder
+  Gruppen wie **1. Zug, 2. Zug, Atemschutz, Maschinisten, Kommandantschaft**. Ein Gruppen-Termin ist **nur für die
+  Mitglieder dieser Gruppen sichtbar** (und für Administratoren, die die Termine pflegen), und nur sie bekommen
+  Erinnerung und Push. Dasselbe gilt für Nachrichten an Gruppen. Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.
 - **An alle Administratoren** (Rolle Administrator – nicht die Gruppe Kommandantschaft), auf jedem ihrer Geräte mit
   eingeschalteten Benachrichtigungen:

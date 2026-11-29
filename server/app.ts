@@ -1083,7 +1083,15 @@ app.get('/events', async c => {
   ).bind(since - 62 * DAY, since, to).all<{ event_id: string; group_id: string }>();
   const byEvent = new Map<string, string[]>();
   for (const x of eg) byEvent.set(x.event_id, [...(byEvent.get(x.event_id) ?? []), x.group_id]);
-  return c.json(results.map(r => toEvent(r, byEvent.get(r.id))));
+  // Termine für bestimmte Gruppen sehen nur deren Mitglieder (Administratoren sehen alle, sie pflegen die Termine)
+  const me = c.get('user');
+  const mine = me.role === 'admin' ? null : new Set((await c.env.DB.prepare(`SELECT group_id FROM member_groups WHERE member_id = ?`)
+    .bind(me.id).all<{ group_id: string }>()).results.map(r => r.group_id));
+  const visible = results.filter(r => {
+    const groups = byEvent.get(r.id) ?? [];
+    return !mine || !groups.length || groups.some(g => mine.has(g));
+  });
+  return c.json(visible.map(r => toEvent(r, byEvent.get(r.id))));
 });
 
 /** Serie anlegen: gleicher Termin an mehreren Tagen (z. B. Monatsübung jeden 1. Freitag) */

@@ -525,6 +525,22 @@ await step('Feedback: Kamerad meldet, nur Admins sehen den Eingang und erledigen
   assert.equal((await maxNow('GET', '/feedback')).data.mine.length, 1);
 });
 
+await step('Termine für eine Gruppe sehen nur deren Mitglieder (Admins alle); Push nur an die Gruppe', async () => {
+  const from = Date.UTC(2031, 0, 1), to = Date.UTC(2032, 0, 1);
+  const ev = await admin('POST', '/events', { title: 'Kommando-Sitzung', category: 'Sitzung', startsAt: Date.UTC(2031, 2, 3, 18), endsAt: null, allDay: false, location: '', description: '', groups: ['kommandantschaft'] });
+  assert.equal(ev.status, 200, JSON.stringify(ev.data));
+  const allEv = await admin('POST', '/events', { title: 'Gesamtübung', category: 'Übung', startsAt: Date.UTC(2031, 2, 4, 18), endsAt: null, allDay: false, location: '', description: '', groups: [] });
+  const list = async who => (await who('GET', `/events?from=${from}&to=${to}`)).data.map(e => e.title);
+  assert.deepEqual((await list(maxNow)).sort(), ['Gesamtübung'], 'Kamerad ohne Gruppe sieht den Kommando-Termin nicht');
+  assert.deepEqual((await list(admin)).sort(), ['Gesamtübung', 'Kommando-Sitzung'], 'Admin sieht alle');
+  assert.equal((await admin('POST', '/admin/groups/kommandantschaft/members/' + maxId)).status, 200);
+  assert.deepEqual((await list(maxNow)).sort(), ['Gesamtübung', 'Kommando-Sitzung'], 'in der Gruppe → sichtbar');
+  assert.equal((await admin('DELETE', '/admin/groups/kommandantschaft/members/' + maxId)).status, 200);
+  assert.deepEqual((await list(maxNow)).sort(), ['Gesamtübung']);
+  await admin('DELETE', '/events/' + ev.data.id);
+  await admin('DELETE', '/events/' + allEv.data.id);
+});
+
 await step('Nachrichten an alle: nur Admins senden; Kameraden sehen sie zum Nachlesen, Gruppen-Nachrichten nur ihre Gruppe', async () => {
   assert.equal((await maxNow('GET', '/admin/nachrichten')).status, 403);
   assert.equal((await maxNow('POST', '/admin/nachrichten', { body: 'Hallo' })).status, 403);

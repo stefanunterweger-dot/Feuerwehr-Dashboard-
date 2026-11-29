@@ -131,7 +131,8 @@ export function TerminePage() {
         <button aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
         <button aria-pressed={false} onClick={() => { location.hash = 'uebungsplan'; }}>Übungsplan</button>
       </div>
-      {groupInfo && groupInfo.mine.length > 0 && (
+      {/* Kameraden bekommen ohnehin nur Termine für alle und für ihre Gruppen – der Schalter ist nur für Admins sinnvoll */}
+      {isAdmin && groupInfo && groupInfo.mine.length > 0 && (
         <label className="toggle-row">
           <Users aria-hidden="true" />
           <span className="grow">
@@ -412,7 +413,11 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
               <button key={g.id} type="button" className="chip" aria-pressed={audienceIds.includes(g.id)} onClick={() => toggleAudience(g.id)}>{g.name}</button>
             ))}
           </div>
-          <span className="small muted">Bestimmt, wer die Benachrichtigungen bekommt. Sichtbar ist der Termin für alle.</span>
+          <span className="small muted">
+            {audienceIds.length
+              ? 'Nur diese Gruppen sehen den Termin und bekommen die Benachrichtigungen (dazu alle Administratoren).'
+              : 'Alle sehen den Termin und bekommen die Benachrichtigungen.'}
+          </span>
         </div>
 
         <div className="field"><label htmlFor="ev-loc">Ort</label>
