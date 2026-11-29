@@ -65,11 +65,11 @@ await step('Ohne registriertes Gerät kein Zugriff', async () => {
   }
 });
 
-await step('Startdaten vorhanden (Quiz, Einsatz-Info-Code)', async () => {
+await step('Startdaten: Quiz vorhanden, kein Einsatz-Info-Code im Quelltext (trägt ein Admin ein)', async () => {
   assert.equal((await admin('GET', '/quiz/categories')).data.length, 12);
   const s = (await admin('GET', '/settings')).data;
-  assert.ok(s.liveUrl.startsWith('https://feuerwehr.einsatz.or.at/l/'));
-  assert.equal(s.liveCode, '7pb7Gr717m');
+  assert.equal(s.liveUrl, '');
+  assert.equal(s.liveCode, '');
 });
 
 await step('Admin legt Mitglieder mit Vorname, Nachname, Passnummer an; Passnummer eindeutig', async () => {

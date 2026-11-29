@@ -243,7 +243,7 @@ function LiveCodeCard() {
       <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void save(); }}>
         <label className="small" htmlFor="live-code" style={{ fontWeight: 600 }}>Login-Code</label>
         <input id="live-code" className="input" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }}
-          autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="z. B. 7pb7Gr717m" />
+          autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="Login-Code von Einsatz Info" />
         <button className="btn secondary" disabled={!code.trim() || code.trim() === current}>Speichern</button>
       </form>
       <div className="small muted">Groß-/Kleinschreibung beachten.</div>

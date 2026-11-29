@@ -7,7 +7,6 @@ export const LIVE_BASE = 'https://feuerwehr.einsatz.or.at/l/';
 /** Link zur Einsatzkarte aus einem Login-Code */
 export const liveUrlFromCode = (code: string) => `${LIVE_BASE}${code}?c=${DEFAULT_LIVE_VIEW}`;
 /** Standard: Login-Code aus der alten App */
-export const DEFAULT_LIVE_URL = liveUrlFromCode('7pb7Gr717m');
 
 // Die Datenbank legt sich beim ersten Aufruf selbst an – keine manuellen Schritte in Cloudflare nötig.
 // Änderungen am Schema: neuen Eintrag an MIGRATIONS anhängen, bestehende Einträge nie ändern.
@@ -244,19 +243,16 @@ async function quizFingerprint(): Promise<string> {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
 }
 
-/** Startdaten: Live-URL einmalig, Quizfragen immer im Stand von data/quiz.json */
+/** Startdaten: Quizfragen immer im Stand von data/quiz.json.
+ *  Der Login-Code für Feuerwehr Einsatz Info ist ein Zugangsgeheimnis – er steht nie im Quelltext,
+ *  sondern wird von einem Admin im Admin-Bereich eingetragen (gespeichert nur in der Datenbank). */
 async function seed(db: D1Database): Promise<void> {
   const fingerprint = await quizFingerprint();
   const state = await db
     .prepare(
-      `SELECT (SELECT value FROM settings WHERE key = 'quizFingerprint') AS quiz,
-              (SELECT COUNT(*) FROM settings WHERE key = 'liveUrl') AS live`,
+      `SELECT (SELECT value FROM settings WHERE key = 'quizFingerprint') AS quiz`,
     )
-    .first<{ quiz: string | null; live: number }>();
-
-  if (!state?.live) {
-    await db.prepare(`INSERT OR IGNORE INTO settings VALUES ('liveUrl', ?)`).bind(DEFAULT_LIVE_URL).run();
-  }
+    .first<{ quiz: string | null }>();
   if (state?.quiz !== fingerprint) {
     // Fragen komplett ersetzen – in einem Batch (= eine Transaktion), damit nie ein halber Stand sichtbar ist.
     // Ergebnisse hängen nur am Kategorienamen und bleiben erhalten.

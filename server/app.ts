@@ -487,7 +487,7 @@ app.put('/settings', requireAdmin, async c => {
       /* ungültig */
     }
   }
-  if (!url) return fail(c, 400, `Bitte den Login-Code (z. B. 7pb7Gr717m) oder einen Link ${LIVE_BASE}… eingeben`);
+  if (!url) return fail(c, 400, `Bitte den Login-Code (nur Buchstaben und Ziffern) oder einen Link ${LIVE_BASE}… eingeben`);
   await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(url).run();
   return c.json({ liveUrl: url, liveCode: liveCodeOf(url) });
 });
