@@ -68,7 +68,7 @@ export function LivePage({ navigateTo }: PageProps) {
         <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
         <button className="btn ghost" disabled={!liveUrl} onClick={() => window.open(liveUrl, '_blank', 'noopener')}><ExternalLink /> Im Browser</button>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at) – der Login-Code ist für alle hinterlegt.</p>
+      <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at, Kärntner Landesfeuerwehrverband). Die eingebettete Seite zählt Seitenaufrufe anonym (Matomo, ohne Cookies).</p>
     </div>
   );
 }
