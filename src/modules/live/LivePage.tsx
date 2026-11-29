@@ -25,6 +25,7 @@ function fweiOrigin(): string | null {
 export function LivePage({ navigateTo }: PageProps) {
   const toError = useApiError();
   const [liveUrl, setLiveUrl] = useState('');
+  const [liveLogin, setLiveLogin] = useState<'crew' | 'command'>('crew');
   const [liveError, setLiveError] = useState('');
   const [frameKey, setFrameKey] = useState(0);
   const [address, setAddress] = useState('');
@@ -53,7 +54,7 @@ export function LivePage({ navigateTo }: PageProps) {
 
   useEffect(() => {
     getCached<Settings>('/settings')
-      .then(r => setLiveUrl(r.data.liveUrl))
+      .then(r => { setLiveUrl(r.data.liveUrl); setLiveLogin(r.data.liveLogin ?? 'crew'); })
       .catch(err => setLiveError(toError(err)));
   }, [toError]);
 
@@ -132,6 +133,9 @@ export function LivePage({ navigateTo }: PageProps) {
           Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Dann blockiert das Gerät die Anmeldung in
           eingebetteten Seiten – bitte „Im Browser“ öffnen.
         </p>
+      )}
+      {liveUrl && liveLogin === 'command' && (
+        <p className="small muted" style={{ margin: 0 }}><b>Kommando-Login</b> – du siehst die Einsatzkarte mit den Kommando-Rechten (z. B. Menü „Einsätze“ mit vergangenen Einsätzen).</p>
       )}
       <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at, Kärntner Landesfeuerwehrverband). Die eingebettete Seite zählt Seitenaufrufe anonym (Matomo, ohne Cookies).</p>
     </div>

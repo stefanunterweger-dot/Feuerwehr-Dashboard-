@@ -204,10 +204,38 @@ await step('Feuerwehr Einsatz Info: Admin trägt Login-Code ein – gilt für al
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.liveCode, 'Xy12AbC9');
   const s = (await max('GET', '/settings')).data;
-  assert.equal(s.liveCode, 'Xy12AbC9');
+  assert.equal(s.liveCode, undefined, 'Codes nur für Admins');
   assert.ok(s.liveUrl.startsWith('https://feuerwehr.einsatz.or.at/l/Xy12AbC9?c='), 'Link mit Kartenansicht');
   const link = await admin('PUT', '/settings', { liveCode: 'https://feuerwehr.einsatz.or.at/l/Q7w8e9r0?c=x' });
   assert.equal(link.data.liveCode, 'Q7w8e9r0', 'ganzer Link geht auch');
+});
+
+await step('Einsatz Info: Kommando-Login nur für Admins und Gruppe Kommandantschaft, Mannschaft bekommt ihn nie', async () => {
+  assert.equal((await max('PUT', '/settings', { liveCodeCommand: 'Kdo12345' })).status, 403, 'Mitglied darf nicht');
+  assert.equal((await admin('PUT', '/settings', { liveCodeCommand: 'ab"c' })).status, 400);
+  const r = await admin('PUT', '/settings', { liveCode: 'Mann1234', liveCodeCommand: 'Kdo12345' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.liveCodeCommand, 'Kdo12345');
+  const a = (await admin('GET', '/settings')).data;
+  assert.equal(a.liveLogin, 'command');
+  assert.ok(a.liveUrl.includes('/l/Kdo12345'), 'Admin: Kommando-Link');
+  assert.equal(a.liveCode, 'Mann1234');
+  const m = (await max('GET', '/settings')).data;
+  assert.equal(m.liveLogin, 'crew');
+  assert.ok(m.liveUrl.includes('/l/Mann1234'), 'Mitglied: Mannschafts-Link');
+  assert.ok(!JSON.stringify(m).includes('Kdo12345'), 'Kommando-Code nie an Mitglieder');
+  assert.equal(m.liveCodeCommand, undefined);
+  // Gruppe Kommandantschaft → Kommando-Login
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: ['kommandantschaft'] })).status, 200);
+  const k = (await max('GET', '/settings')).data;
+  assert.equal(k.liveLogin, 'command');
+  assert.ok(k.liveUrl.includes('/l/Kdo12345'));
+  assert.equal(k.liveCode, undefined, 'Codes selbst nur für Admins');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: [] })).status, 200);
+  assert.ok((await max('GET', '/settings')).data.liveUrl.includes('/l/Mann1234'), 'wieder Mannschaft');
+  // Kommando-Login leeren → alle Mannschaft
+  assert.equal((await admin('PUT', '/settings', { liveCodeCommand: '' })).data.liveCodeCommand, '');
+  assert.equal((await admin('GET', '/settings')).data.liveLogin, 'crew');
 });
 
 await step('Admin sieht Geräte und entfernt eines – das Gerät ist sofort abgemeldet, neue Registrierung möglich', async () => {

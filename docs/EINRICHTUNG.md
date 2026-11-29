@@ -99,9 +99,11 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
    Atemschutz, Maschinisten, Kommandantschaft – weitere unter „Gruppen und Benachrichtigungen“). Die **Telefonnummer**
    braucht es für „Zurücksetzung beantragen“. Spalten aus Excel kopieren und einfügen geht auch.
    Weitere Admins (mindestens zwei sind sinnvoll): Mitglied antippen → Rolle **Administrator**.
-2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Login-Code** eintragen (oder den ganzen Link
-   `https://feuerwehr.einsatz.or.at/l/…` einfügen) → **Speichern**. Der Code gilt für alle – im Live-Tab muss
-   niemand etwas eingeben.
+2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Mannschafts-Login** (Login-Code) und – falls vorhanden – den
+   **Kommando-Login** eintragen (oder jeweils den ganzen Link `https://feuerwehr.einsatz.or.at/l/…`) → **Speichern**.
+   Den Kommando-Login bekommen im Live-Tab automatisch nur Administratoren und Mitglieder der Gruppe
+   „Kommandantschaft“ (mit Kommando-Rechten, z. B. Menü „Einsätze“ mit den vergangenen Einsätzen); alle anderen den
+   Mannschafts-Login. Der Kommando-Code wird anderen Geräten nie übertragen. Niemand muss etwas selbst eingeben.
 3. Admin-Bereich → **Aushang Feuerwehrhaus → Aushang drucken** und im Feuerwehrhaus aufhängen.
    Der QR-Code öffnet nur die App; anmelden kann sich nur, wer in der Mitgliederliste steht.
 4. Jeder Kamerad: App installieren (Schritt 7), öffnen und **Vorname, Nachname, Feuerwehrpassnummer** eingeben –

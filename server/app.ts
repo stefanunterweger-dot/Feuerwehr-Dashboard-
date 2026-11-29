@@ -21,6 +21,7 @@ import {
   type EventItem,
   type Me,
   type Member,
+  type Settings,
   type OwnDevice,
   type PairCode,
   type QuizCategory,
@@ -578,32 +579,77 @@ app.get('/einsatz', async c => {
 
 const liveCodeOf = (url: string) => (url.match(/\/l\/([A-Za-z0-9]+)/) ?? [])[1] ?? '';
 
-app.get('/settings', async c => {
-  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'liveUrl'`).first<{ value: string }>();
-  const liveUrl = row?.value ?? '';
-  return c.json({ liveUrl, liveCode: liveCodeOf(liveUrl) });
-});
+/** Gehört das Mitglied zum Kommando? Admins immer, sonst Mitglieder der Gruppe „Kommandantschaft“ */
+async function isCommand(c: C, user: Me): Promise<boolean> {
+  if (user.role === 'admin') return true;
+  const row = await c.env.DB.prepare(
+    `SELECT 1 FROM member_groups mg JOIN groups g ON g.id = mg.group_id
+     WHERE mg.member_id = ? AND (g.id = 'kommandantschaft' OR lower(trim(g.name)) = 'kommandantschaft') LIMIT 1`,
+  ).bind(user.id).first();
+  return !!row;
+}
 
 /**
- * Feuerwehr Einsatz Info: Admin trägt den Login-Code ein (oder den ganzen Link) – gilt für alle.
- * Aus einem Code wird der Link mit der gewohnten Kartenansicht gebaut.
+ * Einsatzkarte (Feuerwehr Einsatz Info): zwei Logins – Mannschaft und Kommando.
+ * Der Server wählt den passenden Link: Kommando (Admins + Gruppe Kommandantschaft) bekommt den Kommando-Login,
+ * alle anderen den Mannschafts-Login. Den Kommando-Code bekommt ein anderes Gerät nie zu sehen.
+ */
+app.get('/settings', async c => {
+  const user = c.get('user');
+  const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('liveUrl', 'liveUrlCommand')`)
+    .all<{ key: string; value: string }>();
+  const crew = results.find(r => r.key === 'liveUrl')?.value ?? '';
+  const command = results.find(r => r.key === 'liveUrlCommand')?.value ?? '';
+  const useCommand = !!command && (await isCommand(c, user));
+  const out: Settings = { liveUrl: useCommand ? command : crew, liveLogin: useCommand ? 'command' : 'crew' };
+  if (user.role === 'admin') {
+    out.liveCode = liveCodeOf(crew);
+    out.liveCodeCommand = liveCodeOf(command);
+  }
+  return c.json(out);
+});
+
+/** Login-Code (oder ganzer Link) → Link mit der gewohnten Kartenansicht; '' = löschen, null = ungültig */
+function readLiveInput(v: unknown): string | null {
+  const input = str(v, 2000);
+  if (!input) return '';
+  if (/^[A-Za-z0-9]{4,40}$/.test(input)) return liveUrlFromCode(input);
+  try {
+    const u = new URL(input);
+    if (u.protocol === 'https:' && u.hostname === LIVE_HOST && liveCodeOf(u.pathname)) return input;
+  } catch {
+    /* ungültig */
+  }
+  return null;
+}
+
+/**
+ * Feuerwehr Einsatz Info: Admin trägt die Login-Codes ein (oder ganze Links).
+ * liveCode = Mannschafts-Login (Pflicht), liveCodeCommand = Kommando-Login (optional, leer = alle mit Mannschafts-Login).
  */
 app.put('/settings', requireAdmin, async c => {
-  const b = await body<{ liveUrl: string; liveCode: string }>(c);
-  const input = str(b.liveCode ?? b.liveUrl, 2000);
-  let url = '';
-  if (/^[A-Za-z0-9]{4,40}$/.test(input)) url = liveUrlFromCode(input);
-  else {
-    try {
-      const u = new URL(input);
-      if (u.protocol === 'https:' && u.hostname === LIVE_HOST && liveCodeOf(u.pathname)) url = input;
-    } catch {
-      /* ungültig */
-    }
+  const b = await body<{ liveUrl: string; liveCode: string; liveCodeCommand: string }>(c);
+  const stmts: D1PreparedStatement[] = [];
+  const bad = `Bitte den Login-Code (nur Buchstaben und Ziffern) oder einen Link ${LIVE_BASE}… eingeben`;
+  if (b.liveCode !== undefined || b.liveUrl !== undefined) {
+    const crew = readLiveInput(b.liveCode ?? b.liveUrl);
+    if (!crew) return fail(c, 400, bad);
+    stmts.push(c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(crew));
   }
-  if (!url) return fail(c, 400, `Bitte den Login-Code (nur Buchstaben und Ziffern) oder einen Link ${LIVE_BASE}… eingeben`);
-  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(url).run();
-  return c.json({ liveUrl: url, liveCode: liveCodeOf(url) });
+  if (b.liveCodeCommand !== undefined) {
+    const command = readLiveInput(b.liveCodeCommand);
+    if (command === null) return fail(c, 400, `Kommando-Login: ${bad}`);
+    stmts.push(command
+      ? c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrlCommand', ?)`).bind(command)
+      : c.env.DB.prepare(`DELETE FROM settings WHERE key = 'liveUrlCommand'`));
+  }
+  if (!stmts.length) return fail(c, 400, bad);
+  await c.env.DB.batch(stmts);
+  const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('liveUrl', 'liveUrlCommand')`)
+    .all<{ key: string; value: string }>();
+  const crew = results.find(r => r.key === 'liveUrl')?.value ?? '';
+  const command = results.find(r => r.key === 'liveUrlCommand')?.value ?? '';
+  return c.json({ liveUrl: command || crew, liveLogin: command ? 'command' : 'crew', liveCode: liveCodeOf(crew), liveCodeCommand: liveCodeOf(command) } satisfies Settings);
 });
 
 // ---------- Ausbildung

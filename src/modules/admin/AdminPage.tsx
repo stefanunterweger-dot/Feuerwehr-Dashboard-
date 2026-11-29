@@ -95,7 +95,7 @@ export function AdminPage() {
       <QrCard />
       <GroupsCard groups={groupList} members={active} onChanged={load} />
       <NotifyMailCard />
-      <LiveCodeCard />
+      <LiveCodeCard members={members ?? []} groups={groupList} />
       <PlateLinkCard />
       <RescueAdminCard />
 
@@ -226,21 +226,33 @@ function Poster({ code, web }: { code: string; web: string }) {
   );
 }
 
-/** Feuerwehr Einsatz Info: Login-Code eintragen – gilt für alle im Live-Tab */
-function LiveCodeCard() {
+/** Feuerwehr Einsatz Info: Mannschafts- und Kommando-Login. Kommando = Admins + Gruppe „Kommandantschaft“ */
+function LiveCodeCard({ members, groups }: { members: Member[]; groups: Group[] }) {
   const toError = useApiError();
-  const [code, setCode] = useState('');
-  const [current, setCurrent] = useState('');
+  const [crew, setCrew] = useState('');
+  const [command, setCommand] = useState('');
+  const [saved, setSaved] = useState({ crew: '', command: '' });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
-    api.get<Settings>('/settings').then(s => { setCode(s.liveCode); setCurrent(s.liveCode); }).catch(() => {});
+    api.get<Settings>('/settings').then(s => {
+      const v = { crew: s.liveCode ?? '', command: s.liveCodeCommand ?? '' };
+      setCrew(v.crew);
+      setCommand(v.command);
+      setSaved(v);
+    }).catch(() => {});
   }, []);
+  // wer bekommt den Kommando-Login? (gleiche Regel wie am Server)
+  const kdoGroup = groups.find(g => g.id === 'kommandantschaft' || g.name.trim().toLowerCase() === 'kommandantschaft');
+  const commandPeople = members.filter(m => m.active && (m.role === 'admin' || (kdoGroup && m.groups.includes(kdoGroup.id))));
+  const changed = crew.trim() !== saved.crew || command.trim() !== saved.command;
   const save = async () => {
     try {
-      const s = await api.put<Settings>('/settings', { liveCode: code.trim() });
-      setCode(s.liveCode);
-      setCurrent(s.liveCode);
-      setMsg({ ok: true, text: 'Gespeichert – gilt ab sofort für alle.' });
+      const s = await api.put<Settings>('/settings', { liveCode: crew.trim(), liveCodeCommand: command.trim() });
+      const v = { crew: s.liveCode ?? '', command: s.liveCodeCommand ?? '' };
+      setCrew(v.crew);
+      setCommand(v.command);
+      setSaved(v);
+      setMsg({ ok: true, text: 'Gespeichert – gilt ab sofort.' });
     } catch (err) {
       setMsg({ ok: false, text: toError(err) });
     }
@@ -249,17 +261,27 @@ function LiveCodeCard() {
     <div className="card stack">
       <h3><Link2 /> Feuerwehr Einsatz Info</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Login-Code für die Einsatzkarte im Live-Tab. Gilt für alle Kameraden – niemand muss ihn selbst eingeben.
-        Du kannst auch den ganzen Link einfügen (https://feuerwehr.einsatz.or.at/l/…).
+        Login-Codes für die Einsatzkarte im Live-Tab – niemand muss sie selbst eingeben. Den <b>Kommando-Login</b> bekommen
+        automatisch alle Administratoren und die Gruppe „Kommandantschaft“, alle anderen den <b>Mannschafts-Login</b>.
+        Statt des Codes geht auch der ganze Link (https://feuerwehr.einsatz.or.at/l/…).
       </p>
       <form className="stack" style={{ gap: 10 }} onSubmit={e => { e.preventDefault(); void save(); }}>
         <div className="field">
-          <label htmlFor="live-code">Login-Code</label>
-          <input id="live-code" className="input" value={code} onChange={e => { setCode(e.target.value); setMsg(null); }}
-            autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="Login-Code von Einsatz Info" />
-          <span className="small muted">Groß-/Kleinschreibung beachten.</span>
+          <label htmlFor="live-code">Mannschafts-Login (Login-Code)</label>
+          <input id="live-code" className="input" value={crew} onChange={e => { setCrew(e.target.value); setMsg(null); }}
+            autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="Login-Code für alle Kameraden" />
         </div>
-        <button className="btn secondary" disabled={!code.trim() || code.trim() === current}>Speichern</button>
+        <div className="field">
+          <label htmlFor="live-code-kdo">Kommando-Login (Login-Code)</label>
+          <input id="live-code-kdo" className="input" value={command} onChange={e => { setCommand(e.target.value); setMsg(null); }}
+            autoCapitalize="off" autoComplete="off" spellCheck={false} placeholder="leer = alle mit Mannschafts-Login" />
+          <span className="small muted">
+            Groß-/Kleinschreibung beachten. Kommando-Login bekommen derzeit {commandPeople.length}{' '}
+            {commandPeople.length === 1 ? 'Person' : 'Personen'}{commandPeople.length ? `: ${commandPeople.map(m => m.name).join(', ')}` : ''}.
+            {!kdoGroup && ' Hinweis: Eine Gruppe „Kommandantschaft“ gibt es nicht – nur Admins bekommen den Kommando-Login.'}
+          </span>
+        </div>
+        <button className="btn secondary" disabled={!crew.trim() || !changed}>Speichern</button>
       </form>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>

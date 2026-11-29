@@ -122,9 +122,14 @@ export interface QuizStatsMember {
 }
 
 export interface Settings {
+  /** Link zur Einsatzkarte für DIESES Gerät (Mannschafts- oder Kommando-Login, wählt der Server) */
   liveUrl: string;
-  /** Login-Code für Feuerwehr Einsatz Info (aus dem Link) */
-  liveCode: string;
+  /** welcher Login im Link steckt */
+  liveLogin: 'crew' | 'command';
+  /** nur für Admins: Mannschafts-Login-Code */
+  liveCode?: string;
+  /** nur für Admins: Kommando-Login-Code (leer = nicht eingerichtet) */
+  liveCodeCommand?: string;
 }
 
 // ---------- Dokumente (Übungsplan)
