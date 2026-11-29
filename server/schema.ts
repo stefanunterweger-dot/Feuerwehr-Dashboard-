@@ -243,6 +243,36 @@ const MIGRATIONS: string[][] = [
      SELECT 'kommandantschaft', 'Kommandantschaft', COALESCE(MAX(sort), 0) + 1 FROM groups
      WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'kommandantschaft')`,
   ],
+  // Einsatzarchiv: BlaulichtSMS-Alarme (mit Rückmeldungen) + Einsatz-Info-Import, je Einsatz eine Zeile
+  [
+    `CREATE TABLE IF NOT EXISTS einsaetze (
+      id TEXT PRIMARY KEY,
+      started_at INTEGER NOT NULL,
+      ended_at INTEGER,
+      title TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      alarm_text TEXT NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      municipality TEXT NOT NULL DEFAULT '',
+      units TEXT NOT NULL DEFAULT '',
+      groups_json TEXT NOT NULL DEFAULT '[]',
+      author TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT '',
+      lat REAL,
+      lng REAL,
+      responders_json TEXT NOT NULL DEFAULT '[]',
+      alerted_count INTEGER,
+      note TEXT NOT NULL DEFAULT '',
+      bls_id TEXT UNIQUE,
+      bls_hash TEXT,
+      fwei_ref TEXT UNIQUE,
+      manual INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS einsaetze_started ON einsaetze (started_at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

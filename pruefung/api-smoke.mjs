@@ -366,6 +366,11 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
   assert.equal((await admin('PUT', '/admin/plate', { url: 'https://evil.example/feuerwehrapp.at' })).status, 400);
   assert.equal((await admin('PUT', '/admin/plate', { url: 'http://www.feuerwehrapp.at/t/abc' })).status, 400, 'nur https');
   assert.equal((await admin('PUT', '/admin/plate', { url: 'https://www.feuerwehrapp.at/t/abc123', owner: 'Kommandant Test' })).status, 200);
+  // nur Administratoren und Kommandantschaft
+  assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false, 'Mitglied ohne Kommandantschaft: nein');
+  assert.equal((await maxNow('POST', '/rk/plate/open', {})).status, 403);
+  assert.equal((await admin('GET', '/rk/plate')).data.configured, true, 'Admins immer');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: ['kommandantschaft'] })).status, 200);
   const info = (await maxNow('GET', '/rk/plate')).data;
   assert.deepEqual(info, { configured: true, owner: 'Kommandant Test' }, 'Link selbst wird nicht vorab ausgegeben');
   assert.equal((await anon('POST', '/rk/plate/open', {})).status, 401);
@@ -373,11 +378,7 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
   const log = (await admin('GET', '/admin/plate')).data.log;
   assert.equal(log[0].name, 'Max Muster');
   assert.equal((await maxNow('GET', '/admin/plate')).status, 403, 'Protokoll nur für Admins');
-  // nur für bestimmte Gruppen freigeben
-  assert.equal((await admin('PUT', '/admin/plate', { url: 'https://www.feuerwehrapp.at/t/abc123', groups: ['zug2'] })).status, 200);
-  assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false, 'Max ist nicht im 2. Zug');
-  assert.equal((await maxNow('POST', '/rk/plate/open', {})).status, 403);
-  assert.equal((await admin('GET', '/rk/plate')).data.configured, true, 'Admins immer');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: [] })).status, 200);
   assert.equal((await admin('DELETE', '/admin/plate')).status, 200);
   assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false);
 });

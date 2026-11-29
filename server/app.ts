@@ -1414,18 +1414,14 @@ async function plateLink(c: C): Promise<{ url: string; owner: string; groups: st
 }
 
 /** Darf dieses Mitglied die Kennzeichenabfrage verwenden? (Admins immer; sonst alle oder nur bestimmte Gruppen) */
-async function mayUsePlate(c: C, groups: string[]): Promise<boolean> {
-  const me = c.get('user');
-  if (me.role === 'admin' || !groups.length) return true;
-  const hit = await c.env.DB.prepare(
-    `SELECT 1 FROM member_groups WHERE member_id = ? AND group_id IN (${groups.map(() => '?').join(',')})`,
-  ).bind(me.id, ...groups).first();
-  return !!hit;
+/** Kennzeichenabfrage: nur Administratoren und Mitglieder der Gruppe „Kommandantschaft“ (gleiche Regel wie Kommando-Login) */
+async function mayUsePlate(c: C): Promise<boolean> {
+  return isCommand(c, c.get('user'));
 }
 
 app.get('/rk/plate', async c => {
   const link = await plateLink(c);
-  const allowed = !!link && (await mayUsePlate(c, link.groups));
+  const allowed = !!link && (await mayUsePlate(c));
   return c.json({ configured: allowed, owner: allowed ? link.owner : '' } satisfies PlateLinkInfo);
 });
 
@@ -1433,7 +1429,7 @@ app.get('/rk/plate', async c => {
 app.post('/rk/plate/open', async c => {
   const link = await plateLink(c);
   if (!link) return fail(c, 404, 'Es ist noch kein Link für die Kennzeichenabfrage hinterlegt.');
-  if (!(await mayUsePlate(c, link.groups))) return fail(c, 403, 'Die Kennzeichenabfrage ist nur für bestimmte Gruppen freigegeben.');
+  if (!(await mayUsePlate(c))) return fail(c, 403, 'Die Kennzeichenabfrage ist nur für Administratoren und die Kommandantschaft freigegeben.');
   const me = c.get('user');
   await c.env.DB.batch([
     c.env.DB.prepare(`INSERT INTO plate_log (member_id, name, at) VALUES (?, ?, ?)`).bind(me.id, me.name, Date.now()),

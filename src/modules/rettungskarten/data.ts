@@ -68,20 +68,36 @@ export interface Filter {
   make: string | null;
 }
 
-/** Suche: alle Wörter müssen in Hersteller, Modell oder Variante vorkommen */
+/** Sammeldokument eines Herstellers (z. B. Ford „Alle Baureihen“, Kia „Ältere Modelle“) – enthält viele Modelle */
+export const isCollection = (s: RescueSheet) =>
+  /sammel|alle baureihen|alle modelle|ältere modelle|all carlines/i.test(`${s.model} ${s.variant ?? ''}`);
+
+/**
+ * Suche: alle Wörter müssen in Hersteller, Modell oder Variante vorkommen.
+ * Zusätzlich: Sammeldokumente eines Herstellers erscheinen, sobald nach dem Hersteller gesucht wird
+ * (z. B. „Ford Focus“ → Ford-Sammeldokument, weil Ford für den Focus keine eigene Karte hat) – am Ende der Liste.
+ */
 export function searchSheets(data: RescueData, f: Filter): RescueSheet[] {
   const words = foldName(f.query).split(' ').filter(Boolean);
+  const collection = new Set<string>();
   const out = data.sheets.filter(s => {
     if (f.make && s.make !== f.make) return false;
     if (f.year && ((s.from && f.year < s.from) || (s.to && f.year > s.to))) return false;
     if (f.drives.length && !s.drives.some(d => f.drives.includes(d))) return false;
     if (!words.length) return true;
     const m = data.makeById.get(s.make);
-    const hay = foldName(`${m?.name ?? ''} ${(m?.aliases ?? []).join(' ')} ${s.model} ${s.variant ?? ''}`);
-    return words.every(w => hay.includes(w));
+    const makeHay = foldName(`${m?.name ?? ''} ${(m?.aliases ?? []).join(' ')}`);
+    const hay = `${makeHay} ${foldName(`${s.model} ${s.variant ?? ''}`)}`;
+    if (words.every(w => hay.includes(w))) return true;
+    if (isCollection(s) && words.some(w => makeHay.includes(w))) {
+      collection.add(s.id);
+      return true;
+    }
+    return false;
   });
   return out.sort((a, b) =>
-    (data.makeById.get(a.make)?.name ?? '').localeCompare(data.makeById.get(b.make)?.name ?? '', 'de')
+    Number(collection.has(a.id)) - Number(collection.has(b.id))
+    || (data.makeById.get(a.make)?.name ?? '').localeCompare(data.makeById.get(b.make)?.name ?? '', 'de')
     || a.model.localeCompare(b.model, 'de', { numeric: true })
     || (b.from ?? 0) - (a.from ?? 0));
 }

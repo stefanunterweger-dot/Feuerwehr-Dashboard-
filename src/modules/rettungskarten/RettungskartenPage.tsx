@@ -7,7 +7,7 @@ import { api, errorText, getCached } from '../../lib/api';
 import { useAuth } from '../../auth';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { Sheet } from '../../components/Sheet';
-import { loadRescueData, searchSheets, sheetTitle, yearsLabel, type RescueData } from './data';
+import { isCollection, loadRescueData, searchSheets, sheetTitle, yearsLabel, type RescueData } from './data';
 import {
   clearAll, downloadPack, formatBytes, getPdf, offlineEntries, packStats, PdfError, removePack, setPinned, type PackProgress,
 } from './offline';
@@ -19,6 +19,8 @@ const QrScanner = lazy(() => import('../../components/QrScanner').then(m => ({ d
 const EURO_RESCUE = 'https://rescue.euroncap.com';
 const OEAMTC = 'https://www.oeamtc.at/mitgliedschaft/leistungen/rettungskarte-zum-ausdrucken-was-ist-das-16185316';
 const PAGE_SIZE = 60;
+// Filter in der Suche (optional): alternative Antriebe zuerst, Verbrenner zuletzt
+const SEARCH_DRIVES: Drive[] = [...HAZARD_DRIVES, 'V'];
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener');
 
@@ -163,7 +165,7 @@ export function RettungskartenPage(_props: PageProps) {
           )}
         </div>
         <div className="chips" role="group" aria-label="Antrieb">
-          {HAZARD_DRIVES.map(d => (
+          {SEARCH_DRIVES.map(d => (
             <button key={d} className="chip" aria-pressed={drives.includes(d)} onClick={() => toggleDrive(d)}>{DRIVES[d]}</button>
           ))}
         </div>
@@ -289,7 +291,7 @@ function SheetRow({ data, sheet, busy, saved, external, onOpen }: {
       <span className="grow" style={{ flex: 1, minWidth: 0 }}>
         <div className="title">{make} {sheet.model} {sheet.variant && <span className="variant">{sheet.variant}</span>}</div>
         <div className="sub num">
-          {[years, sheet.custom ? 'von Admin ergänzt' : ''].filter(Boolean).join(' · ')}
+          {[years, sheet.custom ? 'von Admin ergänzt' : '', isCollection(sheet) ? 'Sammeldokument – Modell im PDF suchen' : ''].filter(Boolean).join(' · ')}
           {sheet.drives.some(d => d !== 'V') && <> <DriveBadges drives={sheet.drives} /></>}
         </div>
       </span>

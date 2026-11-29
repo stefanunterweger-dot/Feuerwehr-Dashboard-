@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CarFront, KeyRound, LinkIcon, Pencil, Plus, Trash2 } from 'lucide-react';
-import { DRIVES, HAZARD_DRIVES, type Drive, type Group, type RescuePack, type RescueSheet } from '../../../shared/types';
+import { DRIVES, HAZARD_DRIVES, type Drive, type RescuePack, type RescueSheet } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useApiError } from '../../auth';
@@ -13,7 +13,6 @@ export function PlateLinkCard() {
   const [url, setUrl] = useState('');
   const [owner, setOwner] = useState('');
   const [groups, setGroups] = useState<string[]>([]);
-  const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [saved, setSaved] = useState(false);
   const [log, setLog] = useState<{ name: string; at: number }[]>([]);
   const [showLog, setShowLog] = useState(false);
@@ -24,7 +23,6 @@ export function PlateLinkCard() {
     .catch(() => {});
   useEffect(() => {
     void load();
-    api.get<{ groups: Group[] }>('/groups').then(r => setAllGroups(r.groups)).catch(() => {});
   }, []);
 
   const save = async () => {
@@ -63,15 +61,7 @@ export function PlateLinkCard() {
           <label htmlFor="plate-owner">Erstellt von (wird beim Abfragen angezeigt)</label>
           <input id="plate-owner" className="input small" value={owner} onChange={e => setOwner(e.target.value)} placeholder="z. B. Kommandant Max Muster" />
         </div>
-        <div className="field-label">Wer darf abfragen?</div>
-        <div className="chips">
-          <button type="button" className="chip" aria-pressed={!groups.length} onClick={() => setGroups([])}>Alle</button>
-          {allGroups.map(g => (
-            <button key={g.id} type="button" className="chip" aria-pressed={groups.includes(g.id)}
-              onClick={() => setGroups(l => (l.includes(g.id) ? l.filter(x => x !== g.id) : [...l, g.id]))}>{g.name}</button>
-          ))}
-        </div>
-        <span className="small muted">Admins dürfen immer. Tipp: z. B. eine Gruppe „Einsatzleitung“ anlegen und nur diese freigeben.</span>
+        <div className="small muted"><b>Wer darf abfragen?</b> Nur Administratoren und Mitglieder der Gruppe „Kommandantschaft“.</div>
         <div className="btn-row">
           <button className="btn secondary" disabled={!url.trim()}>Speichern</button>
           {saved && <button type="button" className="btn danger" onClick={() => void remove()}><Trash2 /> Entfernen</button>}
@@ -191,6 +181,7 @@ export function RescueAdminCard() {
       {pack.offline && (
         <div className="stack" style={{ gap: 8 }}>
           <div className="field-label">Feuerwehr-Paket (für alle zum Offline-Laden)</div>
+          <div className="small muted">Bestimmt nur, welche Karten das Paket „Feuerwehr-Paket“ am Handy speichert. Die Suche im Reiter Rettungskarten zeigt immer alle Fahrzeuge – dort sind die Antriebe nur ein zusätzlicher Filter.</div>
           <div className="chips">
             {(Object.keys(DRIVES) as Drive[]).map(d => (
               <button key={d} className="chip" aria-pressed={pack.drives.includes(d)}

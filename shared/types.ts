@@ -19,6 +19,8 @@ export interface Me {
   rank: string;
   role: Role;
   aiAccess: boolean;
+  /** darf das Einsatzarchiv sehen (nur in /me gesetzt) */
+  archive?: boolean;
 }
 
 /** Name zur Auswahl beim Notfall-Zugang */
@@ -279,3 +281,63 @@ export const foldName = (s: string) =>
     .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[-‐‑–_.]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// ---------- Einsatzarchiv
+
+/** Rückmeldung zu einem archivierten Einsatz (aus BlaulichtSMS) */
+export type ArchiveResponder = AlarmResponder;
+
+export interface ArchiveEntry {
+  id: string;
+  startedAt: number;
+  endedAt: number | null;
+  /** Stichwort, z. B. „T UNWETTER 1, Baum auf Fahrbahn“ */
+  title: string;
+  /** Beschreibung aus Feuerwehr Einsatz Info */
+  description: string;
+  /** vollständiger Alarmtext aus BlaulichtSMS */
+  alarmText: string;
+  /** Straße/Ortsinfo */
+  address: string;
+  municipality: string;
+  /** alarmierte Dienststellen/Einheiten (Einsatz Info) */
+  units: string;
+  /** alarmierte BlaulichtSMS-Gruppen */
+  groups: string[];
+  /** Alarmgeber, z. B. „Leitstellenverbund Kärnten“ */
+  author: string;
+  level: string;
+  status: string;
+  lat: number | null;
+  lng: number | null;
+  responders: ArchiveResponder[];
+  alertedCount: number | null;
+  /** Notiz der Admins (z. B. eingesetzte Fahrzeuge, Übung, Fehlalarm) */
+  note: string;
+  sources: ('blaulichtsms' | 'einsatzinfo' | 'manuell')[];
+}
+
+export interface ArchiveList {
+  years: { year: number; count: number }[];
+  year: number;
+  entries: ArchiveEntry[];
+  /** nur für Admins */
+  visibility?: 'command' | 'all';
+}
+
+/** Eine Zeile aus der Einsatz-Info-Übersichtsliste (CSV „Als CSV herunterladen“) */
+export interface ArchiveImportRow {
+  datum: string;
+  ereignis: string;
+  beschreibung: string;
+  strasse: string;
+  hausnummer: string;
+  ortsinfo: string;
+  gemeinde: string;
+  dienststellen: string;
+  alarmstufe: string;
+  status: string;
+  link: string;
+  lat?: number | null;
+  lng?: number | null;
+}

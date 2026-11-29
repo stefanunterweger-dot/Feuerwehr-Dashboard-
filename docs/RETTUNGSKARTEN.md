@@ -116,9 +116,8 @@ erreichbar ist (Hersteller bauen ihre Seiten manchmal um). Nicht erreichbare Ein
 - Ergebnis: Marke, Type, Baujahr, Antriebsart – **kein** Rettungsdatenblatt. Danach in der App die
   Rettungskarte suchen. Nur österreichische Kennzeichen; ausländische Fahrzeuge über die Polizei.
 - **Einrichten:** bei feuerwehrapp.at angemeldet unter „Token verwalten“ einen Teilungs-Link erstellen,
-  im Admin-Bereich unter **Kennzeichenabfrage** einfügen. Unter „Wer darf abfragen?“ lässt er sich auf
-  Gruppen beschränken (z. B. eine Gruppe „Einsatzleitung“) – der ÖBFV hatte die Token-Links ursprünglich für
-  Einsatzleiter-Tablets gedacht; ob die Weitergabe an alle Mitglieder erlaubt ist, ist nicht geregelt. Abfragen laufen im Namen dessen, der den Link
+  im Admin-Bereich unter **Kennzeichenabfrage** einfügen. **Abfragen dürfen nur Administratoren und Mitglieder der
+  Gruppe „Kommandantschaft“** (der ÖBFV hatte die Token-Links für Einsatzleiter gedacht). Abfragen laufen im Namen dessen, der den Link
   erstellt hat; die App merkt sich zusätzlich, **wer den Link wann geöffnet hat** (Admin-Bereich →
   „Wer hat abgefragt?“, Einträge werden nach 3 Jahren gelöscht).
 - Link weitergegeben oder Verdacht auf Missbrauch: bei feuerwehrapp.at den Token deaktivieren und im
