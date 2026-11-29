@@ -174,7 +174,7 @@ async function setupThrottled(c: C): Promise<boolean> {
   return (await throttled(c, 'emergency', 10, HOUR)) || (await throttled(c, 'emergency-all', 30, HOUR, true));
 }
 
-const SETUP_CODE_HINT = 'SETUP_CODE in Cloudflare ist zu kurz – mindestens 8 Buchstaben/Ziffern (siehe Anleitung)';
+const SETUP_CODE_HINT = 'SETUP_CODE fehlt in Cloudflare oder ist zu kurz – mindestens 8 Buchstaben/Ziffern (siehe Anleitung)';
 
 /** Gerät, das diese Anfrage schickt (falls registriert) */
 async function currentDevice(c: C): Promise<{ id: string; member_id: string; name: string } | null> {
@@ -225,7 +225,9 @@ const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 export const app = new Hono<AppEnv>().basePath('/api');
 
-app.use('*', csrf());
+// Schutz vor fremden Webseiten (CSRF) – nicht für den Wecker: der ist kein Browser und hat seinen eigenen Schlüssel
+const csrfCheck = csrf();
+app.use('*', (c, next) => (c.req.path === '/api/cron/run' ? next() : csrfCheck(c, next)));
 let secretChecked = '';
 
 /**
@@ -240,6 +242,8 @@ async function checkSecret(c: C) {
   else if (row.value !== fp) {
     await c.env.DB.batch([
       c.env.DB.prepare(`DELETE FROM devices`),
+      c.env.DB.prepare(`DELETE FROM push_subs`),
+      c.env.DB.prepare(`DELETE FROM pair_codes`),
       c.env.DB.prepare(`UPDATE settings SET value = ? WHERE key = 'secretFingerprint'`).bind(fp),
     ]);
   }
@@ -1395,7 +1399,8 @@ app.delete('/admin/plate', async c => {
 // ---------------------------------------------------------------- Übungsplan (PDF je Jahr)
 
 const DOC_KINDS = new Set(['uebungsplan']);
-const MAX_DOC_BYTES = 15 * 1024 * 1024;
+// Gratis-Tarif: 10 ms CPU je Anfrage – auch der Transport zu/von D1 kostet Rechenzeit, deshalb höchstens 2 MB
+const MAX_DOC_BYTES = 2 * 1024 * 1024;
 const CHUNK = 1_000_000; // Bytes je Stück (als Base64 ≈ 1,34 MB – unter der D1-Grenze von 2 MB)
 
 const viennaYear = () => Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Vienna', year: 'numeric' }).format(new Date()));
@@ -1434,16 +1439,18 @@ app.get('/docs/:kind/:year/pdf', async c => {
   });
 });
 
+const DOC_TOO_BIG = 'Die Datei ist zu groß (höchstens 2 MB). Bitte das PDF verkleinern, z. B. beim Speichern als PDF „Minimale Größe“ wählen.';
+
 /** Hochladen/Ersetzen (Admin): Rohdaten des PDFs im Body, Dateiname im Kopf x-filename */
 app.put('/admin/docs/:kind/:year', async c => {
   const kind = c.req.param('kind');
   const year = Number(c.req.param('year'));
   if (!DOC_KINDS.has(kind)) return fail(c, 404, 'Unbekanntes Dokument');
   if (!Number.isInteger(year) || year < 2020 || year > 2100) return fail(c, 400, 'Ungültiges Jahr');
-  if (Number(c.req.header('content-length') ?? 0) > MAX_DOC_BYTES) return fail(c, 413, 'Die Datei ist zu groß (höchstens 15 MB)');
+  if (Number(c.req.header('content-length') ?? 0) > MAX_DOC_BYTES) return fail(c, 413, DOC_TOO_BIG);
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   if (!bytes.length) return fail(c, 400, 'Keine Datei');
-  if (bytes.length > MAX_DOC_BYTES) return fail(c, 413, 'Die Datei ist zu groß (höchstens 15 MB)');
+  if (bytes.length > MAX_DOC_BYTES) return fail(c, 413, DOC_TOO_BIG);
   if (!new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')) return fail(c, 400, 'Bitte eine PDF-Datei wählen');
   let name = 'Übungsplan.pdf';
   try {

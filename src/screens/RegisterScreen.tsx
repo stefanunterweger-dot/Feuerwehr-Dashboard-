@@ -328,7 +328,7 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
     return (
       <>
         <p className="small muted" style={{ margin: 0 }}>
-          Nur für den Notfall, z. B. wenn alle Admins ihr Handy verloren haben: Mit dem <b>Einrichtungscode</b>
+          Nur für den Notfall, z. B. wenn alle Admins ihr Handy verloren haben: Mit dem <b>Einrichtungscode</b>{' '}
           (SETUP_CODE aus KeePass) wird dieses Gerät als Admin registriert.
         </p>
         <form className="stack" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); void check(code); }}>
@@ -366,7 +366,7 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
       <div className="center stack" style={{ gap: 6 }}>
         <div className="small muted">Dieses Gerät wird registriert für</div>
         <div style={{ fontSize: 22, fontWeight: 700 }}>{chosen.name}</div>
-        <div className="banner orange">Die Person wird Admin. Ein vorhandenes Gerät wird ersetzt.</div>
+        <div className="banner orange">Die Person wird Admin. Alle bisher registrierten Geräte dieser Person werden abgemeldet.</div>
       </div>
       <button className="btn" onClick={() => void register()} disabled={busy}>{busy ? 'Registriere …' : 'Ja, das bin ich'}</button>
       <button className="btn ghost" onClick={() => setChosen(null)} disabled={busy}>Nein, zurück</button>
@@ -379,8 +379,8 @@ function InstallHint({ onContinue }: { onContinue: () => void }) {
     <div className="stack">
       <p className="small muted" style={{ margin: 0 }}>Zuerst die App auf den Home-Bildschirm legen, dann registrieren:</p>
       <ol className="steps">
-        <li>Unten auf <Share size={16} style={{ verticalAlign: '-3px' }} /> <b>Teilen</b> tippen</li>
-        <li><SquarePlus size={16} style={{ verticalAlign: '-3px' }} /> <b>Zum Home-Bildschirm</b> wählen und <b>Hinzufügen</b></li>
+        <li>In Safari auf <Share size={16} style={{ verticalAlign: '-3px' }} /> <b>Teilen</b> tippen (bei neueren iPhones zuerst auf <b>⋯</b>)</li>
+        <li>Nach unten scrollen → <SquarePlus size={16} style={{ verticalAlign: '-3px' }} /> <b>Zum Home-Bildschirm</b> → „Als Web-App öffnen“ eingeschaltet lassen → <b>Hinzufügen</b></li>
         <li>Die App <b>FF Sirnitz</b> am Home-Bildschirm öffnen und dort mit Vorname, Nachname und Feuerwehrpassnummer registrieren</li>
       </ol>
       <p className="small muted" style={{ margin: 0 }}>

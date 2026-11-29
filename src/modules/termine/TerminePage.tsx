@@ -124,7 +124,7 @@ export function TerminePage() {
         <h2 className="page-title">Termine</h2>
         {isAdmin && <button className="btn small" onClick={() => setEditing('new')}><Plus /> Neu</button>}
       </div>
-      {notice && <div className="banner green" role="status" onClick={() => setNotice('')}>{notice}</div>}
+      {notice && <div className={`banner ${notice.includes('niemand') ? 'orange' : 'green'}`} role="status" onClick={() => setNotice('')}>{notice}</div>}
       <div className="segmented" role="group" aria-label="Ansicht">
         <button aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
         <button aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>

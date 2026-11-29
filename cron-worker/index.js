@@ -4,7 +4,7 @@
 export default {
   async scheduled(_event, env) {
     for (let i = 0; i < 10; i++) {
-      const res = await fetch(`${env.APP_URL}/api/cron/run`, { method: 'POST', headers: { 'x-cron-key': env.CRON_KEY } });
+      const res = await fetch(`${env.APP_URL}/api/cron/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cron-key': env.CRON_KEY }, body: '{}' });
       if (!res.ok) {
         console.log('Wecker: Fehler', res.status, await res.text());
         return;

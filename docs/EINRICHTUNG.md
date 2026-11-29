@@ -19,8 +19,10 @@ Passwörter jeweils mit dem **KeePass-Passwortgenerator** erzeugen – nichts da
 | APP_SECRET | – | Generator: 48 Zeichen, nur Buchstaben + Ziffern | **Nie mehr ändern!** Sonst müssen sich alle Geräte neu registrieren |
 | SETUP_CODE | – | Generator: 12 Zeichen, nur Großbuchstaben + Ziffern (mind. 8) | Ersteinrichtung **und Notfall-Zugang** – gut aufheben! |
 
-Optional: Bei Cloudflare die Zwei-Faktor-Anmeldung einschalten (Profil → Authentication) und die
-Wiederherstellungscodes ebenfalls in KeePass ablegen.
+Dringend empfohlen: Bei Cloudflare die Zwei-Faktor-Anmeldung einschalten (Profil → My Profile → Authentication →
+„Mobile App Authentication“) und die Wiederherstellungscodes ebenfalls in KeePass ablegen. Richtest du sie am selben
+Handy ein, auf dem der QR-Code angezeigt wird: „Can't scan QR code“ wählen und den Schlüssel in die Authenticator-App
+kopieren.
 
 ---
 
@@ -111,10 +113,15 @@ Termine pflegst du direkt im Tab **Termine** (nur Admins): **Neu** → für wied
 „Wiederholen“ z. B. „monatlich am 1. Freitag“ wählen – damit ist der ganze Jahresplan in einem Schritt angelegt.
 Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender übernehmen.
 
+**Übungsplan:** Mehr → **Übungsplan** → unten „Übungsplan verwalten“ → Jahr wählen → PDF hochladen (höchstens 2 MB;
+zu groß? beim Speichern als PDF „Minimale Größe“ wählen). Die Kameraden sehen immer nur den Plan des laufenden Jahres –
+ein Plan für das nächste Jahr erscheint bei allen automatisch am 1. Jänner.
+
 ## Schritt 7: App am Handy installieren
 
-- **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm** → danach die App
-  vom Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
+- **iPhone:** Adresse in **Safari** öffnen → **Teilen** (bei neueren iPhones zuerst **⋯**) → nach unten scrollen →
+  **Zum Home-Bildschirm** → „Als Web-App öffnen“ eingeschaltet lassen → **Hinzufügen** → danach die App vom
+  Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
 - **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren** (oder „Zum Startbildschirm hinzufügen“).
 - **PC:** Adresse in Chrome oder Edge öffnen; über das Installieren-Symbol in der Adresszeile als App ablegen.
 
@@ -155,7 +162,7 @@ registrierte Kameraden.
 
 - **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird
   automatisch veröffentlicht. Damit Cloudflare für andere Branches keine zusätzlichen Adressen anlegt:
-  Projekt → **Settings → Builds → Branch control** → automatische Deployments für andere Branches auf
+  Projekt → **Settings → Build → Branch control** → automatische Deployments für andere Branches auf
   **None / Keine** stellen.
 - **Mehrere Geräte für Administratoren** (z. B. Handy und PC): Kameraden haben genau ein Gerät, Admins bis zu fünf.
   Am schon angemeldeten Gerät **Mein Konto (Personen-Symbol oben rechts) → Weiteres Gerät hinzufügen** → es erscheint

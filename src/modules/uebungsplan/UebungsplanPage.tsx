@@ -109,6 +109,9 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
 
   const upload = async () => {
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      return setMsg({ ok: false, text: `Die Datei hat ${(file.size / 1048576).toFixed(1)} MB – höchstens 2 MB. Bitte das PDF verkleinern (z. B. beim Speichern als PDF „Minimale Größe“ wählen).` });
+    }
     if (existing && !confirm(`Den vorhandenen Übungsplan ${year} ersetzen?`)) return;
     setBusy(true);
     setMsg(null);
@@ -120,7 +123,7 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
         body: file,
       });
       const body = await res.json().catch(() => ({})) as { error?: string };
-      if (!res.ok) throw new Error(body.error ?? `Fehler ${res.status}`);
+      if (!res.ok) throw new Error(body.error ?? `Hochladen nicht möglich (Fehler ${res.status}) – bitte ein kleineres PDF versuchen.`);
       setFile(null);
       setMsg({ ok: true, text: year === list.currentYear ? `Übungsplan ${year} ist jetzt für alle sichtbar.` : `Gespeichert – sichtbar für alle ab 1. Jänner ${year}.` });
       onChanged();
@@ -156,7 +159,10 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
         <button className="btn secondary" disabled={!file || busy} onClick={() => void upload()}>{busy ? 'Lädt hoch …' : existing ? 'Ersetzen' : 'Hochladen'}</button>
         {existing && <button className="btn danger" onClick={() => void remove()}><Trash2 /> Löschen</button>}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Die Kameraden sehen immer nur den Plan des aktuellen Jahres ({list.currentYear}).</p>
+      <p className="small muted" style={{ margin: 0 }}>
+        PDF, höchstens 2 MB. Die Kameraden sehen immer nur den Plan des aktuellen Jahres ({list.currentYear}) – ein Plan
+        für {list.currentYear + 1} erscheint bei allen am 1. Jänner.
+      </p>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>
   );

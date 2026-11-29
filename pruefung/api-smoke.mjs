@@ -387,9 +387,12 @@ await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit ein
 
 await step('Übungsplan: Admin lädt PDF je Jahr hoch, Kameraden sehen nur das aktuelle Jahr', async () => {
   const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Vienna', year: 'numeric' }).format(new Date()));
-  // kleines Test-PDF (> 1 MB, damit es in mehreren Stücken gespeichert wird)
-  const pdf = new Uint8Array(2_300_000).fill(65);
+  // Test-PDF (> 1 MB, damit es in mehreren Stücken gespeichert wird; höchstens 2 MB erlaubt)
+  const pdf = new Uint8Array(1_900_000).fill(65);
   pdf.set(new TextEncoder().encode('%PDF-1.4\n'), 0);
+  const tooBig = new Uint8Array(2_200_000).fill(65);
+  tooBig.set(new TextEncoder().encode('%PDF-1.4\n'), 0);
+  assert.equal((await admin.raw('PUT', `/admin/docs/uebungsplan/${year}`, tooBig, { 'content-type': 'application/pdf' })).status, 413, 'zu groß');
   assert.equal((await maxNow.raw('PUT', `/admin/docs/uebungsplan/${year}`, pdf, { 'content-type': 'application/pdf' })).status, 403);
   assert.equal((await admin.raw('PUT', `/admin/docs/uebungsplan/${year}`, new TextEncoder().encode('kein pdf'), { 'content-type': 'application/pdf' })).status, 400);
   const up = await admin.raw('PUT', `/admin/docs/uebungsplan/${year}`, pdf, { 'content-type': 'application/pdf', 'x-filename': encodeURIComponent('Übungsplan 2027.pdf') });

@@ -216,7 +216,7 @@ function Poster({ code, web }: { code: string; web: string }) {
         </figure>
       </div>
       <ol>
-        <li><b>iPhone:</b> in Safari öffnen → <b>Teilen → Zum Home-Bildschirm</b> → App am Home-Bildschirm öffnen</li>
+        <li><b>iPhone:</b> in Safari öffnen → <b>Teilen</b> (ggf. über <b>⋯</b>) → <b>Zum Home-Bildschirm</b> → „Als Web-App öffnen“ an → Hinzufügen → App am Home-Bildschirm öffnen</li>
         <li><b>Android:</b> in Chrome öffnen → Menü <b>⋮ → App installieren</b> (oder „Zum Startbildschirm hinzufügen“)</li>
         <li>In der App <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig. Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
       </ol>
@@ -684,7 +684,7 @@ function ResetRequestsCard({ onChanged }: { onChanged: () => void }) {
             {formatDateTime(r.createdAt)} · Anfrage von: {r.deviceLabel || 'unbekannt'} · registriert: {r.currentDevice ?? 'kein Gerät'}
           </div>
           {r.message && <div className="small">„{r.message}“</div>}
-          <div className="small muted">Name und Telefonnummer stimmen. Tipp: kurz zurückrufen und nachfragen.</div>
+          <div className="small muted">Die Angaben stimmen mit den hinterlegten Daten überein. Tipp: kurz zurückrufen und nachfragen.</div>
           <div className="stack" style={{ gap: 8 }}>
             {r.currentDevice
               ? <button className="btn" onClick={() => void done(r, true)}><Trash2 /> Altes Gerät entfernen & erledigt</button>
