@@ -3,7 +3,7 @@ import { ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
 import { getCached } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
-import { isIos } from '../../lib/device';
+import { blocksEmbeddedLogin } from '../../lib/device';
 import { useApiError } from '../../auth';
 import type { PageProps } from '../../App';
 import { EinsatzCard } from './EinsatzCard';
@@ -32,23 +32,31 @@ export function LivePage({ navigateTo }: PageProps) {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [alarmActive, setAlarmActive] = useState(false);
   // iPhone/iPad: Karte über die Durchleitung einbetten, sofern sie bereitsteht (sonst direkt + Hinweis)
-  const ios = isIos();
-  const proxy = useMemo(() => (ios ? fweiOrigin() : null), [ios]);
+  const blocked = blocksEmbeddedLogin();
+  const proxy = useMemo(() => (blocked ? fweiOrigin() : null), [blocked]);
   const [via, setVia] = useState<'checking' | 'proxy' | 'direct'>(proxy ? 'checking' : 'direct');
+  const [check, setCheck] = useState(0); // „Neu laden“ prüft die Durchleitung erneut
   useEffect(() => {
     if (!proxy) return;
+    let cancelled = false;
+    setVia('checking');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     fetch(`${proxy}/__ffs/ok`, { mode: 'cors', credentials: 'omit', cache: 'no-store', signal: ctrl.signal })
-      .then(r => setVia(r.ok ? 'proxy' : 'direct'))
-      .catch(() => setVia('direct'))
+      .then(r => r.ok, () => false)
+      .then(ok => { if (!cancelled) setVia(ok ? 'proxy' : 'direct'); })
       .finally(() => clearTimeout(timer));
-    return () => { ctrl.abort(); clearTimeout(timer); };
-  }, [proxy]);
+    return () => { cancelled = true; ctrl.abort(); clearTimeout(timer); };
+  }, [proxy, check]);
   const frameUrl = useMemo(() => {
     if (!liveUrl || via !== 'proxy' || !proxy) return liveUrl;
-    const u = new URL(liveUrl);
-    return `${proxy}${u.pathname}${u.search}${u.hash}`;
+    try {
+      const u = new URL(liveUrl);
+      if (u.hostname !== 'feuerwehr.einsatz.or.at') return liveUrl;
+      return `${proxy}${u.pathname}${u.search}${u.hash}`;
+    } catch {
+      return liveUrl;
+    }
   }, [liveUrl, via, proxy]);
   const openMap = () => window.open(liveUrl, '_blank', 'noopener');
 
@@ -125,7 +133,7 @@ export function LivePage({ navigateTo }: PageProps) {
         )}
       </div>
       <div className="btn-row">
-        <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
+        <button className="btn ghost" onClick={() => { setFrameKey(k => k + 1); setCheck(c => c + 1); }}><RefreshCw /> Neu laden</button>
         <button className="btn ghost" disabled={!liveUrl} onClick={openMap}><ExternalLink /> Im Browser</button>
       </div>
       {liveUrl && via === 'direct' && (

@@ -13,6 +13,12 @@ export function deviceLabel(): string {
 
 export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
+/** Browser, die Cookies fremder Seiten in eingebetteten Seiten sperren: alle Browser am iPhone/iPad, Safari am Mac */
+export const blocksEmbeddedLogin = () => {
+  const ua = navigator.userAgent;
+  return isIos() || (/Macintosh/.test(ua) && /Version\/[\d.]+.*Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox/.test(ua));
+};
+
 /** Läuft die App vom Home-Bildschirm (installiert) statt im Browser? */
 export const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;

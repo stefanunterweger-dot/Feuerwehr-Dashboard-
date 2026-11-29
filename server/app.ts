@@ -103,8 +103,26 @@ function deviceLabel(c: C, given: unknown): string {
   return 'Gerät';
 }
 
+/**
+ * Geräte-Cookie heißt __Host-ffs_device: so ein Cookie kann keine Unteradresse (z. B. die Einsatzkarten-Durchleitung
+ * fwei.<app>) setzen oder überschreiben. Der alte Name ffs_device wird beim nächsten Aufruf umgezogen.
+ */
 function setDeviceCookie(c: C, token: string) {
-  setCookie(c, DEVICE_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: DEVICE_MAX_AGE });
+  setCookie(c, DEVICE_COOKIE, token, { prefix: 'host', httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: DEVICE_MAX_AGE });
+  if (getCookie(c, DEVICE_COOKIE)) deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+}
+
+/** Geräte-Schlüssel aus dem Cookie (neuer Name zuerst, sonst alter Name) */
+function readDeviceToken(c: C): { token: string; legacy: boolean } | null {
+  const host = getCookie(c, DEVICE_COOKIE, 'host');
+  if (host) return { token: host, legacy: false };
+  const old = getCookie(c, DEVICE_COOKIE);
+  return old ? { token: old, legacy: true } : null;
+}
+
+function clearDeviceCookie(c: C) {
+  deleteCookie(c, DEVICE_COOKIE, { prefix: 'host', path: '/', secure: true });
+  if (getCookie(c, DEVICE_COOKIE)) deleteCookie(c, DEVICE_COOKIE, { path: '/' });
 }
 
 /** Push-Abos, deren Gerät es nicht mehr gibt, löschen (nach jedem Entfernen von Geräten mitschicken) */
@@ -179,7 +197,7 @@ const SETUP_CODE_HINT = 'SETUP_CODE fehlt in Cloudflare oder ist zu kurz – min
 
 /** Gerät, das diese Anfrage schickt (falls registriert) */
 async function currentDevice(c: C): Promise<{ id: string; member_id: string; name: string } | null> {
-  const token = getCookie(c, DEVICE_COOKIE);
+  const token = readDeviceToken(c)?.token;
   if (!token) return null;
   return c.env.DB.prepare(
     `SELECT d.id, d.member_id, m.name FROM devices d JOIN members m ON m.id = d.member_id WHERE d.token_hash = ?`,
@@ -189,8 +207,9 @@ async function currentDevice(c: C): Promise<{ id: string; member_id: string; nam
 // ---------------------------------------------------------------- Middleware
 
 const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const token = getCookie(c, DEVICE_COOKIE);
-  if (!token) return fail(c, 401, 'Dieses Gerät ist nicht registriert');
+  const found = readDeviceToken(c);
+  if (!found) return fail(c, 401, 'Dieses Gerät ist nicht registriert');
+  const token = found.token;
   const row = await c.env.DB.prepare(
     `SELECT m.*, d.id AS device_id, d.last_seen FROM devices d JOIN members m ON m.id = d.member_id
      WHERE d.token_hash = ? AND m.active = 1`,
@@ -198,14 +217,16 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     .bind(await tokenHash(c, token))
     .first<MemberRow & { device_id: string; last_seen: number }>();
   if (!row) {
-    deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+    clearDeviceCookie(c);
     return fail(c, 401, 'Dieses Gerät ist nicht (mehr) registriert');
   }
   c.set('user', toMe(row));
   c.set('deviceId', row.device_id);
-  // "zuletzt aktiv" höchstens stündlich schreiben und dabei das Cookie verlängern
+  // "zuletzt aktiv" höchstens stündlich schreiben und dabei das Cookie verlängern (altes Cookie sofort umziehen)
   if (Date.now() - row.last_seen > HOUR) {
     await c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(Date.now(), row.device_id).run();
+    setDeviceCookie(c, token);
+  } else if (found.legacy) {
     setDeviceCookie(c, token);
   }
   await next();
@@ -493,7 +514,7 @@ function removeDeviceStmts(db: D1Database, memberId: string, deviceId: string): 
 /** Dieses Gerät abmelden (andere Geräte eines Admins bleiben angemeldet) */
 app.post('/logout', async c => {
   await c.env.DB.batch(removeDeviceStmts(c.env.DB, c.get('user').id, c.get('deviceId')));
-  deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+  clearDeviceCookie(c);
   return c.json({ ok: true });
 });
 
@@ -518,7 +539,7 @@ app.delete('/account/devices/:id', async c => {
   const me = c.get('user');
   const res = await c.env.DB.batch(removeDeviceStmts(c.env.DB, me.id, id));
   if (!res[1].meta.changes) return fail(c, 404, 'Gerät nicht gefunden');
-  if (id === c.get('deviceId')) deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+  if (id === c.get('deviceId')) clearDeviceCookie(c);
   return c.json({ ok: true });
 });
 

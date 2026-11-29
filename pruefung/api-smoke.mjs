@@ -11,22 +11,36 @@ const SETUP_CODE = process.env.SETUP_CODE ?? 'TESTCODE2468';
 
 /** Ein "Gerät": merkt sich sein Cookie wie ein Browser */
 function device(extraHeaders = {}) {
-  let cookie = '';
+  const jar = new Map();
+  const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  const store = res => {
+    for (const sc of res.headers.getSetCookie()) {
+      const pair = sc.split(';')[0];
+      const i = pair.indexOf('=');
+      const name = pair.slice(0, i).trim();
+      const value = pair.slice(i + 1).trim();
+      if (!value || /max-age=0|expires=thu, 01 jan 1970/i.test(sc)) jar.delete(name);
+      else jar.set(name, value);
+    }
+  };
   const call = async (method, path, body) => {
+    const cookie = cookieHeader();
     const res = await fetch(BASE + '/api' + path, {
       method,
       headers: { 'content-type': 'application/json', ...extraHeaders, ...(cookie ? { cookie } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const sc = res.headers.get('set-cookie');
-    if (sc) cookie = /max-age=0|expires=thu, 01 jan 1970/i.test(sc) ? '' : sc.split(';')[0];
+    store(res);
     const data = await res.json().catch(() => null);
-    return { status: res.status, data, setCookie: sc };
+    return { status: res.status, data, setCookie: res.headers.getSetCookie().join(', ') };
   };
-  call.forget = () => { cookie = ''; };
+  call.forget = () => { jar.clear(); };
+  call.jar = jar;
   /** Rohdaten senden/empfangen (z. B. PDF hochladen) */
   call.raw = async (method, path, body, headers = {}) => {
+    const cookie = cookieHeader();
     const res = await fetch(BASE + '/api' + path, { method, headers: { ...headers, ...(cookie ? { cookie } : {}) }, body });
+    store(res);
     return { status: res.status, type: res.headers.get('content-type') ?? '', bytes: new Uint8Array(await res.arrayBuffer()) };
   };
   return call;
@@ -57,6 +71,17 @@ await step('Setup: falscher Code abgelehnt, richtiger Code legt Admin mit Passnu
   assert.match(r.setCookie, /SameSite=Strict/i);
   adminId = r.data.id;
   assert.equal((await device()('POST', '/setup', { code: SETUP_CODE, firstName: 'Zweiter', lastName: 'X', passNumber: '999002' })).status, 409);
+});
+
+await step('Geräte-Cookie heißt __Host-ffs_device; altes ffs_device wird beim nächsten Aufruf umgezogen', async () => {
+  assert.ok(admin.jar.has('__Host-ffs_device'), 'neuer Cookie-Name');
+  const token = admin.jar.get('__Host-ffs_device');
+  const old = device();
+  old.jar.set('ffs_device', token); // so wie ein Gerät vor der Umstellung
+  const r = await old('GET', '/me');
+  assert.equal(r.status, 200, 'alter Name gilt weiter');
+  assert.ok(old.jar.has('__Host-ffs_device') && !old.jar.has('ffs_device'), 'umgezogen');
+  assert.equal((await old('GET', '/me')).status, 200);
 });
 
 await step('Ohne registriertes Gerät kein Zugriff', async () => {

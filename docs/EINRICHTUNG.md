@@ -171,9 +171,11 @@ registrierte Kameraden.
 ## Gut zu wissen
 
 - **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird
-  automatisch veröffentlicht. Damit Cloudflare für andere Branches keine zusätzlichen Adressen anlegt:
-  Projekt → **Settings → Build → Branch control** → automatische Deployments für andere Branches auf
-  **None / Keine** stellen.
+  automatisch veröffentlicht. Damit Cloudflare nur noch das Nötige baut: Projekt → **Settings → Build → Branch control**
+  → Preview-Branches **Custom branches**, bei **Include Preview branches** nur `fwei` (nicht „None“ – sonst fehlt die
+  Einsatzkarten-Durchleitung fürs iPhone). Preview-Zugriffsschutz (Cloudflare Access) nicht einschalten, sonst ist die
+  Durchleitung gesperrt. Die Einsatzkarte am iPhone zählt auf das gemeinsame Gratis-Kontingent (100.000 Aufrufe/Tag) –
+  unter Metrics lässt sich das beobachten.
 - **Mehrere Geräte für Administratoren** (z. B. Handy und PC): Kameraden haben genau ein Gerät, Admins bis zu fünf.
   Am schon angemeldeten Gerät **Mein Konto (Personen-Symbol oben rechts) → Weiteres Gerät hinzufügen** → es erscheint
   ein QR-Code mit einem Kopplungscode (10 Minuten gültig, nur einmal). Am neuen Gerät den QR-Code scannen – oder die App
