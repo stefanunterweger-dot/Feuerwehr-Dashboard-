@@ -159,7 +159,7 @@ const MIGRATIONS: string[][] = [
       next_at INTEGER NOT NULL
     )`,
     `CREATE INDEX IF NOT EXISTS push_queue_next ON push_queue (next_at)`,
-    // Erinnerung 7 Tage vorher: reminder_at gesetzt = erledigt (gesendet oder bewusst ausgelassen)
+    // Erinnerung einige Tage vorher (Standard 4, einstellbar): reminder_at gesetzt = erledigt (gesendet oder bewusst ausgelassen)
     `CREATE TABLE IF NOT EXISTS event_push (
       event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
       reminder_at INTEGER

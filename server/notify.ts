@@ -1,4 +1,4 @@
-// Benachrichtigungen: Warteschlange, Termin-Erinnerung (Standard 7 Tage vorher, im Admin-Bereich einstellbar), sofortige Termin-Info – jeweils nur an die
+// Benachrichtigungen: Warteschlange, Termin-Erinnerung (Standard 4 Tage vorher, im Admin-Bereich einstellbar), sofortige Termin-Info – jeweils nur an die
 // Zielgruppen des Termins (leer = alle). Gesendet wird in kleinen Portionen, weil Cloudflare im Gratis-Tarif
 // höchstens 50 Unteranfragen pro Aufruf erlaubt. Ausgelöst wird durch normale App-Aufrufe (höchstens alle
 // 5 Minuten) und – falls eingerichtet – durch den täglichen Wecker (cron-worker/).
@@ -6,7 +6,7 @@ import type { Env } from './env';
 import { createVapid, sendPush, type Vapid } from './push';
 
 const DAY = 86400000;
-export const REMIND_DAYS_DEFAULT = 7;
+export const REMIND_DAYS_DEFAULT = 4;
 
 /** Vorlaufzeit der Termin-Erinnerung in Tagen (Einstellung der Admins, 1–30) */
 export async function getRemindDays(db: D1Database): Promise<number> {

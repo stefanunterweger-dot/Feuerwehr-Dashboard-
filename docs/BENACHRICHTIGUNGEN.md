@@ -2,7 +2,7 @@
 
 ## Was die App verschickt
 
-- **Termin-Erinnerung:** automatisch einige Tage vor jedem Termin (Standard **7 Tage**, im Admin-Bereich unter
+- **Termin-Erinnerung:** automatisch einige Tage vor jedem Termin (Standard **4 Tage**, im Admin-Bereich unter
   „Gruppen und Benachrichtigungen“ einstellbar, 1–30 Tage).
 - **„Push sofort versenden“:** Häkchen beim Anlegen oder Bearbeiten eines Termins – für kurzfristige Termine
   oder Änderungen. Kurzfristige Termine (näher als die Vorlaufzeit) werden **nicht** automatisch erinnert,

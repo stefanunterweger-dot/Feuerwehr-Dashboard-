@@ -293,7 +293,7 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [audienceIds, setAudienceIds] = useState<string[]>(tpl?.groups ?? []);
   const [notifyNow, setNotifyNow] = useState(false);
-  const [remindDays, setRemindDays] = useState(7);
+  const [remindDays, setRemindDays] = useState(4);
   useEffect(() => {
     api.get<{ remindDays: number }>('/push/status').then(r => setRemindDays(r.remindDays)).catch(() => {});
   }, []);
