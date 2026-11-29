@@ -148,12 +148,12 @@ export function LivePage({ navigateTo }: PageProps) {
       </div>
       <div className="btn-row">
         <button className="btn ghost" onClick={() => { setFrameKey(k => k + 1); setCheck(c => c + 1); }}><RefreshCw /> Neu laden</button>
-        <button className="btn ghost" disabled={!liveUrl} onClick={openMap}><ExternalLink /> Im Browser</button>
       </div>
+      {/* Nur als Notlösung, falls die Durchleitung (fwei.…) nicht erreichbar ist und das Gerät die Anmeldung in der Karte blockiert */}
       {liveUrl && via === 'direct' && (
         <p className="small muted" style={{ margin: 0 }}>
-          Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Dann blockiert das Gerät die Anmeldung in
-          eingebetteten Seiten – bitte „Im Browser“ öffnen.
+          Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Erst „Neu laden“ tippen. Hilft das nicht:{' '}
+          <button className="link small" onClick={openMap}><ExternalLink size={14} /> Karte im Browser öffnen</button>
         </p>
       )}
       {liveUrl && liveLogin === 'command' && (
