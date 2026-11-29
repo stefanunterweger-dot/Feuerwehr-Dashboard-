@@ -1,0 +1,246 @@
+{
+ "make": {
+  "id": "cupra",
+  "name": "CUPRA",
+  "portal": "https://www.cupra.com/en/owners/rescue-sheets",
+  "aliases": [
+   "Cupra",
+   "SEAT Cupra"
+  ],
+  "coverage": "Offizielles CUPRA-Portal (cupra.com, je Modell): Ateca (ab 2018), Formentor (2021, Facelift 2024, Ausgabe 2026, inkl. e-HYBRID), Leon und Leon Sportstourer (ab 2021 inkl. e-HYBRID), Born (2021/2024), Tavascan, Terramar (2024) und Raval (2026).",
+  "notes": "PDF-Links aus dem öffentlichen Datenblock der CUPRA-Modellseiten (cupra.com/content/dam/…); alle Blätter auf Deutsch verfügbar. Ältere Fahrzeuge mit \"Cupra\"-Bezeichnung (z. B. SEAT Leon Cupra, Ibiza Cupra vor 2018/2020) stehen bei SEAT. Zusätzlich CUPRA Emergency Response Guide (Rettungsleitfaden) unter cupra.com/en/owners/technical-support/rescue-guides."
+ },
+ "sheets": [
+  {
+   "model": "Ateca",
+   "variant": "KH7 Facelift 2020",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/ateca/2021/petrol/de/Cupra_Ateca__SUV_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ateca",
+   "variant": "KH7",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/ateca/2018/petrol/de/Cupra_Ateca__SUV_2018_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Born",
+   "variant": "K11 Facelift/Update 2024",
+   "body": "Schrägheck 5-Türer",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/born/2024/electric/de/Cupra_Born__Hatchback_2024_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Born",
+   "variant": "K11",
+   "body": "Schrägheck 5-Türer",
+   "from": 2021,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/born/2021/electric/de/CUPRA_Born__Hatchback_2021_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Formentor",
+   "variant": "KM Facelift (Ausgabe 2026)",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/formentor/2026/petrol/de/Cupra_Formentor__SUV_2026_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Formentor",
+   "variant": "KM Facelift 2024 e-HYBRID",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/formentor/2024/phev/de/Cupra_Formentor__SUV_2024_5d_Hybrid_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Formentor",
+   "variant": "KM Facelift 2024",
+   "body": "SUV",
+   "from": 2024,
+   "to": 2026,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/formentor/2024/petrol/de/Cupra_Formentor__SUV_2024_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Formentor",
+   "variant": "KM e-HYBRID",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/formentor/2021/phev/de/Cupra_Formentor_e-HYBRID_SUV_2021_5d_Hybrid%20%28Electric%29_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Formentor",
+   "variant": "KM (inkl. VZ5)",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/formentor/2021/petrol/de/Cupra_Formentor__SUV_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Facelift 2024 Sportstourer e-HYBRID",
+   "body": "Kombi (Sportstourer)",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon-sportstourer/2024/phev/de/Cupra_Leon__Sportstourer_Stationwagon_2024_5d_Hybrid_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Facelift 2024 Sportstourer",
+   "body": "Kombi (Sportstourer)",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon-sportstourer/2024/petrol/de/Cupra_Leon__Sportstourer_Stationwagon_2024_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Facelift 2024 e-HYBRID",
+   "body": "Schrägheck 5-Türer",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon/2024/phev/de/Cupra_Leon__Hatchback_2024_5d_Hybrid_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Facelift 2024",
+   "body": "Schrägheck 5-Türer",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon/2024/petrol/de/Cupra_Leon__Hatchback_2024_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Sportstourer e-HYBRID",
+   "body": "Kombi (Sportstourer)",
+   "from": 2021,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon-sportstourer/2021/phev/de/Cupra_Leon_e-HYBRID_Stationwagon_2021_5d_Hybrid%20%28Electric%29_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL Sportstourer",
+   "body": "Kombi (Sportstourer)",
+   "from": 2021,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon-sportstourer/2021/petrol/de/Cupra_Leon__Stationwagon_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL e-HYBRID",
+   "body": "Schrägheck 5-Türer",
+   "from": 2021,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon/2021/phev/de/Cupra_Leon_e-HYBRID_Hatchback_2021_5d_Hybrid%20%28Electric%29_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leon",
+   "variant": "KL",
+   "body": "Schrägheck 5-Türer",
+   "from": 2021,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/leon/2021/petrol/de/Cupra_Leon__Hatchback_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Raval",
+   "variant": "Raval",
+   "body": "Schrägheck 5-Türer",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/raval/2026/electric/de/Cupra_Raval__Hatchback_2026_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Tavascan",
+   "variant": "Tavascan",
+   "body": "SUV-Coupé",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/tavascan/2024/electric/de/Cupra_Tavascan__SUV_2024_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Terramar",
+   "variant": "Terramar e-HYBRID",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/terramar/2024/phev/de/Cupra_Terramar__SUV_2024_5d_Hybrid_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Terramar",
+   "variant": "Terramar",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.cupra.com/content/dam/public/cupra-website/new-owners/rescue-sheets/brochure/terramar/2024/petrol/de/Cupra_Terramar__SUV_2024_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

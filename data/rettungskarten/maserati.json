@@ -1,0 +1,26 @@
+{
+  "make": {
+    "id": "maserati",
+    "name": "Maserati",
+    "portal": "https://www.maserati.com/de/de/shopping-tools/aftersales-services",
+    "aliases": [
+      "Maserati",
+      "MASERATI"
+    ],
+    "coverage": "Offizielle Maserati-Seite (Deutschland, Aftersales-Services): eine Sammel-PDF \"Rettungsdatenblätter\" (Stand 05/2016) für die damaligen Modelle.",
+    "notes": "Maserati veröffentlicht online nur diese eine Sammel-PDF; für neuere Modelle (Grecale inkl. Folgore, MC20, GranTurismo/GranCabrio 2023+ inkl. Folgore-Elektro) wurde kein offizielles Rettungsdatenblatt gefunden – hier Euro NCAP Euro Rescue bzw. Maserati-Händler/Importeur nutzen. Auf der österreichischen Maserati-Seite (maserati.com/at/de/aftersales) kein Rettungsdatenblatt-Link."
+  },
+  "sheets": [
+    {
+      "model": "Sammlung (diverse Modelle)",
+      "variant": "Rettungsdatenblätter Stand 05/2016 (Modelle bis ca. Modelljahr 2016)",
+      "body": null,
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.maserati.com/content/dam/maserati/regional/de/Preislisten/Minibooks_MY_2020_Range/original/Maserati_Rettungsdatenblatter_5_2016.pdf",
+      "lang": "de",
+      "verified": true
+    }
+  ]
+}

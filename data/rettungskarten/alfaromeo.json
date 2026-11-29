@@ -1,0 +1,203 @@
+{
+  "make": {
+    "id": "alfaromeo",
+    "name": "Alfa Romeo",
+    "portal": "https://www.alfaromeo.de/rettungsdaten-blaetter",
+    "aliases": [
+      "Alfa Romeo",
+      "Alfa",
+      "ALFA ROMEO"
+    ],
+    "coverage": "Offizielle Alfa-Romeo-Seite (Deutschland): aktuelle Modelle Junior (Elektro/Hybrid, ab 2024), Tonale (Hybrid, Diesel, Plug-in), Stelvio, Giulia (inkl. Quadrifoglio) sowie ältere Modelle Giulietta, MiTo (inkl. LPG), 4C/4C Spider, Brera, GT, 159/159 SW, 147.",
+    "notes": "Die Herstellerseite untersagt per robots.txt den automatischen Abruf von PDF-Dateien (Disallow *.pdf); die Links wurden daher NICHT automatisch geprüft (verified=false), sondern unverändert von der offiziellen Seite übernommen. Baujahre/Generationen nennt die Seite nicht (from/to leer, außer Junior 2024 laut Dateiname). Nicht vorhanden u. a. 156, 166, Spider (939), 8C, 33 Stradale, Giulia/Stelvio der neuen Generation."
+  },
+  "sheets": [
+    {
+      "model": "Tonale",
+      "variant": "Hybrid (48-V-Mildhybrid, Benzin)",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "H",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Tonale.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Tonale",
+      "variant": "Plug-in-Hybrid Q4",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "P",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Tonale-Plug-In-Hybrid.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Tonale",
+      "variant": "Diesel",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Tonale_Diesel.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Stelvio",
+      "variant": null,
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Stelvio.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Giulia",
+      "variant": null,
+      "body": "Limousine (Stufenheck)",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Giulia.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Giulia",
+      "variant": "Quadrifoglio",
+      "body": "Limousine (Stufenheck)",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Giulia_Quadrifoglio.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Giulietta",
+      "variant": null,
+      "body": "Schrägheck 5-türig",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Giulietta.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "MiTo",
+      "variant": null,
+      "body": "Schrägheck 3-türig",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_MiTo.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "MiTo",
+      "variant": "LPG",
+      "body": "Schrägheck 3-türig",
+      "from": null,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_MiTo_LPG.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Junior",
+      "variant": "Elettrica (Elektro)",
+      "body": "SUV",
+      "from": 2024,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/Alfa_Romeo_JUNIOR_BEV__SUV_2024_5d_Electric_de.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Junior",
+      "variant": "Ibrida (48-V-Mildhybrid)",
+      "body": "SUV",
+      "from": 2024,
+      "to": null,
+      "drives": "H",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/Alfa_Romeo_JUNIOR_MHEV__SUV_2024_5d_FC_de.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "4C",
+      "variant": "4C Coupé / 4C Spider",
+      "body": "Coupé/Roadster",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_4C.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Brera",
+      "variant": null,
+      "body": "Coupé",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_Brera.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "GT",
+      "variant": null,
+      "body": "Coupé",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_GT.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "159",
+      "variant": "Limousine",
+      "body": "Limousine (Stufenheck)",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_159.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "159",
+      "variant": "Sportwagon (SW)",
+      "body": "Kombi",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_159SW.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "147",
+      "variant": null,
+      "body": "Schrägheck",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.alfaromeo.de/content/dam/alfa/cross/rettungsdatenblaetter/pdf/AlfaRomeo_147.pdf",
+      "lang": "de",
+      "verified": false
+    }
+  ]
+}

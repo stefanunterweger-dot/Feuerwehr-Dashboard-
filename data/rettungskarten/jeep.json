@@ -1,0 +1,169 @@
+{
+  "make": {
+    "id": "jeep",
+    "name": "Jeep",
+    "portal": "https://www.jeep.de/besitzer/rettungsdatenblatter",
+    "aliases": [
+      "Jeep",
+      "JEEP"
+    ],
+    "coverage": "Offizielle Jeep-Seite (Deutschland; frühere Adresse https://www.jeep.de/mopar/rettungsdatenblaetter leitet hierher weiter): Avenger (Benzin, e-Hybrid, Elektro), Renegade (inkl. e-Hybrid, 4xe), Compass (inkl. e-Hybrid, 4xe), Wrangler JL (2-/4-Türer, 4xe), Grand Cherokee 4xe, Gladiator.",
+    "notes": "Die Herstellerseite untersagt per robots.txt den automatischen Abruf von PDF-Dateien (Disallow *.pdf); die Links wurden daher NICHT automatisch geprüft (verified=false), sondern unverändert von der offiziellen Seite übernommen. Baujahre nennt die Seite nicht (from nur bei Wrangler JL laut Dateiname 2018). Ältere Modelle (Wrangler JK, Cherokee KL, Grand Cherokee WK2, Patriot, Compass MK) sowie der neue Compass 2025 sind nicht als Einzelblatt vorhanden."
+  },
+  "sheets": [
+    {
+      "model": "Grand Cherokee",
+      "variant": "4xe Plug-in-Hybrid",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "P",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/604-GRAND-CHEROKEE-4xe-PHEV.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Gladiator",
+      "variant": null,
+      "body": "Pick-up",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/559-GLADIATOR.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Renegade",
+      "variant": null,
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/609-RENEGADE.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Renegade",
+      "variant": "e-Hybrid (48-V-Mildhybrid)",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "H",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/609-RENEGADE-e-Hybrid.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Renegade",
+      "variant": "4xe Plug-in-Hybrid",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "P",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/609-RENEGADE-4xe-PHEV.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Avenger",
+      "variant": "Benziner",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/619-AVENGER-Benziner.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Avenger",
+      "variant": "e-Hybrid (48-V-Mildhybrid)",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "H",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/619-AVENGER-e-Hybrid.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Avenger",
+      "variant": "Elektro",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/420-AVENGER-Elektro.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Wrangler",
+      "variant": "JL 2-Türer",
+      "body": "Geländewagen 3-türig",
+      "from": 2018,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/57684-WRANGLERJL-18A-JL-002-DE-010918T.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Wrangler",
+      "variant": "JL 4-Türer (Unlimited)",
+      "body": "Geländewagen 5-türig",
+      "from": 2018,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/57685-WRANGLERJL00000000DE-010618TXX.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Wrangler",
+      "variant": "JL 4xe Plug-in-Hybrid",
+      "body": "Geländewagen 5-türig",
+      "from": null,
+      "to": null,
+      "drives": "P",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/685-WRANGLERJL-4xe-PHEV.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Compass",
+      "variant": null,
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/686-COMPASS.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Compass",
+      "variant": "e-Hybrid (48-V-Mildhybrid)",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "H",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/686-COMPASS-e-Hybrid.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Compass",
+      "variant": "4xe Plug-in-Hybrid",
+      "body": "SUV",
+      "from": null,
+      "to": null,
+      "drives": "P",
+      "url": "https://www.jeep.de/content/dam/jeep-ee/de/owner/rettungsdatenblaetter-/pdf/686-COMPASS-4xe-PHEV.pdf",
+      "lang": "de",
+      "verified": false
+    }
+  ]
+}

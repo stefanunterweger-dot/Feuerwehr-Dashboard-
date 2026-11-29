@@ -1,0 +1,159 @@
+{
+ "make": {
+  "id": "rollsroyce",
+  "name": "Rolls-Royce",
+  "portal": "https://aos.bmwgroup.com/services/rescue-information/rolls-royce/overview",
+  "aliases": [
+   "Rolls Royce",
+   "Rolls-Royce Motor Cars",
+   "RR"
+  ],
+  "coverage": "Offizielles BMW-Group-Portal (AOS): alle Rolls-Royce-Modelle der BMW-Ära ab 2003 (Phantom VII RR1) bis heute (Phantom VIII, Ghost RR21/RR22, Cullinan, Spectre BEV).",
+  "notes": "Links zeigen auf den öffentlichen Download-Endpunkt des BMW Group Aftersales Online System (AOS), den das Portal selbst beim Klick öffnet (ohne Login); er leitet jeweils auf eine frisch signierte, 2 Stunden gültige S3-Adresse weiter – daher den aos.bmwgroup.com-Link speichern, nicht die Weiterleitung. Alle Blätter auf Deutsch. Ältere Rolls-Royce (vor 2003, VW/Vickers-Ära) nicht im Portal. Dawn hat zwei unterschiedliche Blätter (RR6/RR06). \"bis\" aus Produktionsende abgeleitet."
+ },
+ "sheets": [
+  {
+   "model": "Cullinan",
+   "variant": "RR31",
+   "body": "SUV",
+   "from": 2018,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/Rolls%20Royce%20Cullinan%20RR31_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Dawn",
+   "variant": "RR6 (Ausgabe neu)",
+   "body": "Cabrio",
+   "from": 2016,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/coupe/Rolls_Royce_RR06_Dawn_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Dawn",
+   "variant": "RR6 Drophead Coupé",
+   "body": "Cabrio",
+   "from": 2016,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/convertible/de_RR6-Dawn-Drophead-Coupe.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ghost",
+   "variant": "RR4",
+   "body": "Limousine",
+   "from": 2009,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/de_RR4-Ghost-Limousine.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ghost",
+   "variant": "RR21",
+   "body": "Limousine",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/Rolls-Royce%20RR21%20GHOST_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ghost",
+   "variant": "RR22 Extended Wheelbase",
+   "body": "Limousine (lang)",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/Rolls-Royce%20RR22%20GHOST_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Phantom",
+   "variant": "RR1 (Phantom VII)",
+   "body": "Limousine",
+   "from": 2003,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/de_RR1-Phantom-Limousine.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Phantom",
+   "variant": "RR2 Drophead Coupé",
+   "body": "Cabrio",
+   "from": 2007,
+   "to": 2016,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/convertible/de_RR2-Phantom-Cabrio.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Phantom",
+   "variant": "RR3 Coupé",
+   "body": "Coupé",
+   "from": 2008,
+   "to": 2016,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/coupe/de_RR3-Phantom-Coupe.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Phantom",
+   "variant": "RR11 (Phantom VIII)",
+   "body": "Limousine",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/Rolls%20Royce%20RR11%20Phantom_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Phantom",
+   "variant": "RR12 Extended Wheelbase (Phantom VIII lang)",
+   "body": "Limousine (lang)",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/sedan/Rolls%20Royce%20RR12%20Phantom%20Extended%20Wheelbase_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Spectre",
+   "variant": "RR25",
+   "body": "Coupé",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/coupe/VUL-REK-P-RR25_BEVE_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Wraith",
+   "variant": "RR5",
+   "body": "Coupé",
+   "from": 2013,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/rolls-royce/coupe/de_RR5-Wraith-Coupe.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

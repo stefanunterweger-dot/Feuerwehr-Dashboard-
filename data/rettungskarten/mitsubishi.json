@@ -1,0 +1,324 @@
+{
+ "make": {
+  "id": "mitsubishi",
+  "name": "Mitsubishi",
+  "portal": "https://www.mitsubishi-motors.at/services/rettungskarten",
+  "aliases": [
+   "Mitsubishi",
+   "MITSUBISHI",
+   "Mitsubishi Motors"
+  ],
+  "coverage": "Offizielle Mitsubishi-Rettungskarten (deutsch) von mitsubishi-motors.at für die aktuellen und jüngeren Modelle (Space Star MY20, Colt MY23, ASX MY20/MY23/MY25 inkl. Hybrid/PHEV, Eclipse Cross, Outlander, Outlander PHEV bis MY25, L200 MY20). Ältere Baureihen (Pajero V80, Outlander GF0/CW0, L200 KJ0T, ASX/Space Star ab MY2016) und neue Modelle ohne deutsche Fassung (Grandis 2025, Eclipse Cross EV) ergänzt von den offiziellen Mitsubishi-Seiten Spanien (spanisch) bzw. Rumänien (englisch).",
+  "notes": "Die deutsche Seite mitsubishi-motors.de sperrt per robots.txt automatisierte KI-Zugriffe, das deutsche Publikationsportal (https://www.mitsubishi-publikationen.de/de/profiles/bf834dc9c730/editions/category/2756, evtl. mit weiteren deutschen Blättern älterer Modelle) sperrt per robots.txt alle Robots – beide wurden daher nicht ausgewertet, können aber im Browser manuell genutzt werden. Für Grandis (ab 2025) gibt es nur englische, für Eclipse Cross EV und ältere Baureihen nur spanische Blätter. Der Eintrag \"Outlander CW0\" folgt der Portalbezeichnung (Dateiname nennt \"ab MY 2016\") – Zuordnung unklar, daher ohne Jahre. Modelljahre folgen den Portalangaben (MY), Bis-Jahre sind Richtwerte. Nicht verfügbar: u. a. Lancer, Colt Z30 (2004–2012), i-MiEV, Pajero Pinin, Grandis (2003–2011), L200 vor 2015, Outlander I. Notfallleitfäden (ERG) wurden nicht aufgenommen."
+ },
+ "sheets": [
+  {
+   "model": "Space Star",
+   "variant": "A0A (MY20, Facelift)",
+   "body": "Kleinwagen",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/SpaceStar%6020.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Space Star",
+   "variant": "A00 (ab MY2016)",
+   "body": "Kleinwagen",
+   "from": 2016,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_Space_Star_desde_MY_2016_A00.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "Colt",
+   "variant": "MY23 (Benziner)",
+   "body": "Kleinwagen",
+   "from": 2023,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20COLT%20MY23.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Colt",
+   "variant": "MY23 Hybrid",
+   "body": "Kleinwagen",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20COLT%20MY23%20HYBRID.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "GA0 (ab MY2016)",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_ASX_GA0_desde_MY_2016.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "GA0 (MY20)",
+   "body": "SUV",
+   "from": 2020,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/ASX%6020.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "MY23 (Benziner)",
+   "body": "SUV",
+   "from": 2023,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20ASX%20MY23.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "MY23 Hybrid",
+   "body": "SUV",
+   "from": 2023,
+   "to": 2024,
+   "drives": "H",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20ASX%20MY23%20HYBRID.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "MY23 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2023,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20ASX%20MY23%20PLUG-IN-HYBRID.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "MY25 (Benziner)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20ASX%20MY25.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ASX",
+   "variant": "MY25 Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20ASX%20MY25%20HYBRID.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Grandis",
+   "variant": "HNXG (Benziner/Mild-Hybrid)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.mitsubishi-motors.ro/content/dam/mitsubishi-motors-ro/ro/pliante-si-brosuri/vehicle-rescue-sheets-2026/2026%20HN_RS_HNXG-ENRS-EN01.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Grandis",
+   "variant": "HNEH Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.mitsubishi-motors.ro/content/dam/mitsubishi-motors-ro/ro/pliante-si-brosuri/vehicle-rescue-sheets-2026/2026%20HNE_RS_HNEH-ENRS-EN01.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Eclipse Cross",
+   "variant": "GK (MY18)",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2021,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_Eclipse%20Cross.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Eclipse Cross",
+   "variant": "PHEV (MY21)",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_Eclipse%20Cross%20PHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Eclipse Cross",
+   "variant": "EV (YKEB)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja-Rescate-Eclipse-Cross.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "Outlander",
+   "variant": "CW0 (Bezeichnung laut Portal)",
+   "body": "SUV",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_Outlander_CW0_desde_MY_2016.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "Outlander",
+   "variant": "GF0 (ab MY2013)",
+   "body": "SUV",
+   "from": 2013,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_Outlander_GF0_desde_MY_2013.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "Outlander",
+   "variant": "GF (MY16)",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_Outlander.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Outlander PHEV",
+   "variant": "GG (MY16)",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2018,
+   "drives": "P",
+   "url": "https://www.mitsubishi-motors.ro/content/dam/mitsubishi-motors-ro/ro/pliante-si-brosuri/vehicle-rescue-sheets/OUTLANDER%20PHEV-16_GGW-ENRS-EN02.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Outlander PHEV",
+   "variant": "GG (MY19)",
+   "body": "SUV",
+   "from": 2019,
+   "to": 2021,
+   "drives": "P",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_OutlanderPHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Outlander PHEV",
+   "variant": "GN (MY25)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte%20Outlander%20PHEV%20MY25.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "L200",
+   "variant": "KJ0T Club Cab",
+   "body": "Pick-up (Eineinhalbkabine)",
+   "from": 2015,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_L200_KJ0T_CLUB_CAB.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "L200",
+   "variant": "KJ0T Doppelkabine",
+   "body": "Pick-up (Doppelkabine)",
+   "from": 2015,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_L200_KJ0T_Doble_cabina.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "L200",
+   "variant": "MY20 Klubkabine",
+   "body": "Pick-up (Eineinhalbkabine)",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_L200_KK.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "L200",
+   "variant": "MY20 Doppelkabine",
+   "body": "Pick-up (Doppelkabine)",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.at/content/dam/mitsubishi-motors-at/rettungskarten/Rettungskarte_L200_DK.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Pajero",
+   "variant": "V80 3-Türer (span. Montero)",
+   "body": "Geländewagen",
+   "from": 2007,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_Montero_V80_3P.pdf",
+   "lang": "es",
+   "verified": true
+  },
+  {
+   "model": "Pajero",
+   "variant": "V80 5-Türer (span. Montero)",
+   "body": "Geländewagen",
+   "from": 2007,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.mitsubishi-motors.es/content/dam/mitsubishi-motors-es/es/rescate/Hoja_de_rescate_Montero_V80_5P_desde_MY_2007.pdf",
+   "lang": "es",
+   "verified": true
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "make": {
+  "id": "lamborghini",
+  "name": "Lamborghini",
+  "portal": "https://www.lamborghini.com/de-en/guide-for-emergency-responders",
+  "aliases": [
+   "Automobili Lamborghini",
+   "Lambo"
+  ],
+  "coverage": "Offizielle Lamborghini-Seite \"Guide for Emergency Responders\": nur aktuelle Modelle Revuelto (ab 2023), Urus SE (ab 2024) und Temerario (ab 2024), alle Plug-in-Hybride; dazu ein Emergency Response Guide (EN).",
+  "notes": "Ältere Modelle (Huracán, Aventador, Urus bis 2024, Gallardo, Murciélago) werden auf dem Portal nicht angeboten. Revuelto auf Deutsch, Temerario nur Englisch, Urus SE ohne Sprachkennzeichnung (vermutlich Englisch). Emergency Response Guide V12 (EN): https://www.lamborghini.com/sites/it-en/files/DAM/lamborghini/legal/emergency/2026/01_13/EMERGENCY%20RESPONSE%20GUIDE_V12_EN_HQ.pdf (geprüft)."
+ },
+ "sheets": [
+  {
+   "model": "Revuelto",
+   "variant": "Revuelto (V12 PHEV)",
+   "body": "Coupé",
+   "from": 2023,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.lamborghini.com/sites/it-en/files/DAM/lamborghini/legal/emergency/2026/01_13/REVUELTO_RESCUE_DATA_SHEET_V12_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Temerario",
+   "variant": "Temerario (V8 PHEV)",
+   "body": "Coupé",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.lamborghini.com/sites/it-en/files/DAM/lamborghini/legal/emergency/2026/01_13/TEMERARIO_RESCUE%20DATA%20SHEET_V2_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Urus",
+   "variant": "Urus SE (PHEV)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.lamborghini.com/sites/it-en/files/DAM/lamborghini/legal/emergency/2024/11_20_emergency/URUS%20SE%20RESCUE%20DATA%20SHEET_V8.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

@@ -1,0 +1,389 @@
+{
+ "make": {
+  "id": "nissan",
+  "name": "Nissan",
+  "portal": "https://www.nissan.at/rescuers_page.html",
+  "aliases": [
+   "Nissan",
+   "NISSAN"
+  ],
+  "coverage": "Offizielle Nissan-Rettungsdatenblätter (deutsch) von nissan.at, ergänzt aus nissan.de (https://www.nissan.de/rettungsdatenblaetter.html): Modelle ab ca. 2007 (Qashqai J10, GT-R, 370Z, Juke F15) bis zu den neuesten 2025/2026 (Micra K15 Elektro, Leaf ZE2, Qashqai e-POWER 2025, Interstar 2024 inkl. Elektro) sowie Nutzfahrzeuge NV200, e-NV200, Townstar, NV250, NV300/Primastar, NV400/Interstar und Navara. Dazu ein Sammel-PDF (Stand 06/2019) mit älteren Modellen.",
+  "notes": "Das Portal nennt Jahr und Typcode; Bis-Jahre bei ausgelaufenen Baureihen (J11, T32, F15, K14, ZE1) wurden nach der Generationszuordnung ergänzt. Welche älteren Modelle im Sammel-PDF (06/2019, ca. 16 MB) stecken, ist nicht einzeln aufgeschlüsselt – es enthält die Rettungsdatenblätter älterer Baureihen (Inhalt nicht einzeln geprüft); bei älteren Nissan (vor ca. 2010, z. B. Note, Almera, Primera) zuerst dort nachsehen. Primastar ab 2021 gibt es nur auf Englisch (nissan.co.uk). Notfallleitfäden (ERG, z. B. Qashqai e-POWER 2025) wurden nicht aufgenommen. Interstar ab 2024: nissan.at und nissan.de führen zwei leicht unterschiedliche Fassungen, aufgenommen ist die von nissan.at."
+ },
+ "sheets": [
+  {
+   "model": "Ariya",
+   "variant": "FE0",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/ARIYA_2022/Nissan_Ariya__SUV_2022_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai",
+   "variant": "J12 e-POWER (ab 2025, Facelift)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/QQ_EPOWER/Nissan_Qashqai_e-Power_SUV_2025_5d_Hybrid_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai",
+   "variant": "J12 e-POWER",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/QQ_EPOWER/Nissan_Qashqai%20e-Power__SUV_2022_5d-_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai",
+   "variant": "J12 (Benziner/Mild-Hybrid 12 V)",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Qashqai/Nissan_Qashqai__SUV_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai",
+   "variant": "J11",
+   "body": "SUV",
+   "from": 2014,
+   "to": 2021,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Qashqai/Nissan_Qashqai__SUV_2014_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai",
+   "variant": "J10",
+   "body": "SUV",
+   "from": 2007,
+   "to": 2014,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Qashqai/Nissan_Qashqai_J10.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Qashqai+2",
+   "variant": "J10",
+   "body": "SUV (7-Sitzer)",
+   "from": 2008,
+   "to": 2014,
+   "drives": "V",
+   "url": "https://www.nissan.de/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Qashqai/Nissan_Qashqai+2_J10.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "X-Trail",
+   "variant": "T33 (Benziner/Mild-Hybrid 12 V)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/X-Trail/Nissan_X-Trail__SUV_2022_5d_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "X-Trail",
+   "variant": "T33 e-POWER",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/X-Trail/Nissan_X-Trail__SUV_2022_5d_Hybrid%20(Electric)_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "X-Trail",
+   "variant": "T32",
+   "body": "SUV",
+   "from": 2014,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/X-Trail/Nissan_X-Trail__SUV_2014_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Juke",
+   "variant": "F16 Hybrid",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Juke/Nissan_Juke%20Hybrid__SUV_2022_5d_Hybrid%20(Electric)_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Juke",
+   "variant": "F16",
+   "body": "SUV",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Juke/Nissan_Juke__SUV_2019_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Juke",
+   "variant": "F15",
+   "body": "SUV",
+   "from": 2010,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Juke/Nissan_Juke__SUV_2010_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Micra",
+   "variant": "K15 (Elektro)",
+   "body": "Kleinwagen",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Micra/Nissan_Micra_Electric_Hatchback_2025_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Micra",
+   "variant": "K14",
+   "body": "Kleinwagen",
+   "from": 2017,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Micra/Nissan_Micra__Hatchback_2017_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leaf",
+   "variant": "ZE2 (3. Generation)",
+   "body": "Crossover",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Leaf/Nissan_Leaf_RS_SUV_2026_5d_EV_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Leaf",
+   "variant": "ZE1 (2. Generation)",
+   "body": "Schrägheck",
+   "from": 2017,
+   "to": 2025,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Leaf/Nissan_Leaf__Hatchback_2017_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Navara",
+   "variant": "D23 Crew Cab",
+   "body": "Pick-up (Doppelkabine)",
+   "from": 2015,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Navara/Nissan_Navara_Crew-Cab_Pick-up_2015_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Navara",
+   "variant": "D23 King Cab",
+   "body": "Pick-up (Eineinhalbkabine)",
+   "from": 2015,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Navara/Nissan_Navara_King-Cab_Pick-up_2015_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "370Z",
+   "variant": "Z34 Roadster",
+   "body": "Cabrio",
+   "from": 2010,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/370Z/Nissan_370Z__Cabrio_2010_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "370Z",
+   "variant": "Z34 Coupé",
+   "body": "Coupé",
+   "from": 2009,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/370Z/Nissan_370Z__Coup%C3%A9_2009_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "GT-R",
+   "variant": "R35",
+   "body": "Coupé",
+   "from": 2008,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/GT-R/Nissan_GT-R__Coup%C3%A9_2008_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "e-NV200",
+   "variant": "ME0M (inkl. Evalia)",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2014,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/e-NV200/Nissan_e-NV200__MPV_2014_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NV200",
+   "variant": "M20M / Evalia",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2011,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV200-Evalia/Nissan_NV200_Evalia_MPV_2011_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Townstar",
+   "variant": "XFK EV",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Townstar/Nissan_Townstar%20electric__MPV_2022_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Townstar",
+   "variant": "XFK",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/Townstar/Nissan_Townstar__MPV_2021_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NV250",
+   "variant": "L1 W",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV250/Nissan_NV250_L1_MPV_2019_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NV250",
+   "variant": "L2 W",
+   "body": "Hochdachkombi/Kastenwagen",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV250/Nissan_NV250_L2_MPV_2019_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NV300",
+   "variant": "X82 (NV300 / Primastar)",
+   "body": "Kastenwagen/Bus",
+   "from": 2016,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV300/Nissan_NV300__MPV_2016_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Primastar",
+   "variant": "X82 (ab 2021)",
+   "body": "Kastenwagen",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.co.uk/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/EN/NV300/Nissan_Primastar__Van_2021_2d_GD_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "NV400",
+   "variant": "M9 (NV400 / Interstar)",
+   "body": "Kastenwagen/Bus/Fahrgestell",
+   "from": 2011,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV400/Nissan_NV400__MPV_2011_5d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Interstar",
+   "variant": "XDD (ab 2024)",
+   "body": "Kastenwagen",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.nissan.at/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV400/Nissan_Interstar__Van_TYPE-XDD_2024_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Interstar",
+   "variant": "EXDD Elektro (ab 2024)",
+   "body": "Kastenwagen",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nissan.de/content/dam/Nissan/nissan_europe/TDIEU_MY_Rescuers_page/Rescue_PDF/DE/NV400/Nissan_Interstar__Van_2024_2d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ältere Modelle (Sammeldokument)",
+   "variant": "Nissan-Rettungsdatenblätter Stand 06/2019",
+   "body": null,
+   "from": null,
+   "to": null,
+   "drives": "VE",
+   "url": "https://www.nissan.at/content/dam/Nissan/de/brochures/sonstige/Nissan_Rettungsdatenblaetter_06_2019.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

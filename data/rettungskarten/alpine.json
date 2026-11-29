@@ -1,0 +1,49 @@
+{
+ "make": {
+  "id": "alpine",
+  "name": "Alpine",
+  "portal": "https://www.alpinecars.de/rettungskarte.html",
+  "aliases": [
+   "Alpine",
+   "ALPINE",
+   "Alpine Renault"
+  ],
+  "coverage": "Offizielle Alpine-Rettungskarten (deutsch) von alpinecars.de: A110 (ab 2017), A290 (ab 2024) und A390 (ab 2025).",
+  "notes": "Das Portal enthält nur die aktuellen Modelle; historische Alpine-Fahrzeuge (A110 bis 1977, A310, GTA, A610) sind nicht enthalten. Für Österreich gibt es keine eigene Alpine-Seite mit Rettungskarten."
+ },
+ "sheets": [
+  {
+   "model": "A110",
+   "variant": null,
+   "body": "Coupé",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/alp/de/pdf/Alpine_A110_DE_Hatchback.pdf.asset.pdf/1743151116699.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "A290",
+   "variant": null,
+   "body": "Schrägheck",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.group.renault.com/alp/de/pdf/Alpine_A290__Hatchback_2024_5d_Electric_DE.pdf.asset.pdf/1743151140430.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "A390",
+   "variant": null,
+   "body": "SUV-Coupé",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.group.renault.com/alp/de/pdf/Alpine_A390_Hatchback_Electric_DE.pdf.asset.pdf/1768919486145.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

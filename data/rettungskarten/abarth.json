@@ -1,0 +1,81 @@
+{
+  "make": {
+    "id": "abarth",
+    "name": "Abarth",
+    "portal": "https://www.abarth.de/rettungsdatenblaetter",
+    "aliases": [
+      "Abarth",
+      "Fiat Abarth"
+    ],
+    "coverage": "Offizielle Abarth-Seite (Deutschland): 595, 695 Tributo Ferrari, Grande Punto, 124 Spider sowie die Elektromodelle Abarth 500e und 600e.",
+    "notes": "Die Herstellerseite untersagt per robots.txt den automatischen Abruf von PDF-Dateien (Disallow *.pdf); die Links wurden daher NICHT automatisch geprüft (verified=false), sondern unverändert von der offiziellen Seite übernommen. Baujahre nennt die Seite nicht; bei 500e/600e ist das Markteinführungsjahr eingetragen. Nicht vorhanden u. a. Punto Evo, 500 (2008–2015) als eigenes Blatt."
+  },
+  "sheets": [
+    {
+      "model": "595",
+      "variant": null,
+      "body": "Schrägheck/Cabrio",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/abarth_595.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "124 Spider",
+      "variant": null,
+      "body": "Roadster",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/66_348_SPIDER_000_00_000_DE_01_09_16_T_XX.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "695",
+      "variant": "695 Tributo Ferrari",
+      "body": "Schrägheck",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/abarth_695_tribute_ferrari.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Grande Punto",
+      "variant": "Abarth Grande Punto",
+      "body": "Schrägheck",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/abarth_grande_punto.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "500e",
+      "variant": "Elektro",
+      "body": "Schrägheck/Cabrio",
+      "from": 2023,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/66_332_ABARTH500e_000_00_000_DE_01_03_23_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "600e",
+      "variant": "Elektro",
+      "body": "SUV",
+      "from": 2024,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.abarth.de/content/dam/abarth/rettungsdatenblaetter/66_365_ABARTH600e_000_00_000_DE_01_05_24_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    }
+  ]
+}

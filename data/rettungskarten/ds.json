@@ -1,0 +1,220 @@
+{
+  "make": {
+    "id": "ds",
+    "name": "DS Automobiles",
+    "portal": "https://public.servicebox-parts.com/DS/secours/DS/documents/de_DE/index.html",
+    "aliases": [
+      "DS",
+      "DS Automobiles",
+      "Citroën DS",
+      "Citroen DS",
+      "DS3",
+      "DS4",
+      "DS5",
+      "DS7",
+      "DS9"
+    ],
+    "coverage": "Offizielles Stellantis-Servicebox-Portal (Rettungskarten, deutsch): DS 3 (ab 2009, ehem. Citroën DS3), DS 4 (ab 2011), DS 5 (ab 2011), DS 3/DS 7 Crossback, DS 9 sowie die neuesten Modelle 2025 (N°4, N°7, N°8) inkl. E-TENSE Plug-in-Hybrid und Elektro.",
+    "notes": "Erreichbar auch über dsautomobiles.de (Weiterleitung auf dieses Portal). Das Portal nennt nur das Startjahr; 'to' ist leer. Bei N°7 sind die Elektro-Blätter im Portal unter der MHEV-Überschrift einsortiert (Dateiname weist 'Electric' aus) – hier korrigiert. Notfallhandbücher (ERG, z. B. N°8) wurden nicht aufgenommen."
+  },
+  "sheets": [
+    {
+      "model": "N°4",
+      "variant": "Elektro FWD (1SD4)",
+      "body": null,
+      "from": 2025,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N4_FWD_2025_Electric_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "N°7",
+      "variant": "Hybrid MHEV (1SD7)",
+      "body": null,
+      "from": 2025,
+      "to": null,
+      "drives": "H",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N7_MHEV_2025_Hybrid_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "N°7",
+      "variant": "Elektro FWD (1SD7)",
+      "body": null,
+      "from": 2025,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N7_FWD_2025_Electric_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "N°7",
+      "variant": "Elektro AWD (1SD7)",
+      "body": null,
+      "from": 2025,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N7_AWD_2025_Electric_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "N°8",
+      "variant": "Elektro FWD (1SQ8)",
+      "body": "Schrägheck",
+      "from": 2025,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N8_FWD_Hatchback_2025_5d_Electric_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "N°8",
+      "variant": "Elektro AWD (1SQ8)",
+      "body": "Schrägheck",
+      "from": 2025,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/DS_N8_AWD_Hatchback_2025_5d_Electric_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 3 Crossback",
+      "variant": "E-TENSE Elektro (1SD3)",
+      "body": null,
+      "from": 2019,
+      "to": null,
+      "drives": "E",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_3_CROSSBACK_E_TENSE_1SD3_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 3",
+      "variant": "1CYA (ehem. Citroën DS3)",
+      "body": null,
+      "from": 2009,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_3_1CYA_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 3 Crossback",
+      "variant": "1SD3",
+      "body": null,
+      "from": 2019,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_3_CROSSBACK_1SD3_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 4",
+      "variant": "1CB7 (ehem. Citroën DS4)",
+      "body": null,
+      "from": 2011,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_4_1CB7_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 4",
+      "variant": "1SD4",
+      "body": null,
+      "from": 2020,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_4_1SD4_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 4",
+      "variant": "E-TENSE Plug-in-Hybrid (1SD4)",
+      "body": null,
+      "from": 2020,
+      "to": null,
+      "drives": "P",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_4_E_TENSE_1SD4_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 5",
+      "variant": "Hybrid4 Diesel-Hybrid (1CB8)",
+      "body": null,
+      "from": 2015,
+      "to": null,
+      "drives": "H",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_5_Hybrid_1CB8_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 5",
+      "variant": "1CB8 (ehem. Citroën DS5)",
+      "body": null,
+      "from": 2011,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_5_1CB8_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 7 Crossback",
+      "variant": "1SX8",
+      "body": null,
+      "from": 2018,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_7_CROSSBACK_1SX8_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 7 Crossback",
+      "variant": "E-TENSE Plug-in-Hybrid (1SX8)",
+      "body": null,
+      "from": 2019,
+      "to": null,
+      "drives": "P",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_7_CROSSBACK_E_TENSE_1SX8_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 9",
+      "variant": "E-TENSE Plug-in-Hybrid (1SXC)",
+      "body": null,
+      "from": 2021,
+      "to": null,
+      "drives": "P",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_9_E_TENSE_1SXC_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    },
+    {
+      "model": "DS 9",
+      "variant": "1SXC",
+      "body": null,
+      "from": 2021,
+      "to": null,
+      "drives": "V",
+      "url": "https://public.servicebox-parts.com/DS/secours/DS/documents/PDF_FAD/FAD_DS_9_1SXC_de_DE.pdf",
+      "lang": "de",
+      "verified": true
+    }
+  ]
+}

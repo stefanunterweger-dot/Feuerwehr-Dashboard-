@@ -1,0 +1,301 @@
+{
+ "make": {
+  "id": "dacia",
+  "name": "Dacia",
+  "portal": "https://www.dacia.at/rettungskarten.html",
+  "aliases": [
+   "Dacia",
+   "DACIA"
+  ],
+  "coverage": "Offizielle Dacia-Rettungskarten (deutsch) von dacia.at, ergänzt um zusätzliche Blätter von dacia.de (https://www.dacia.de/rettungskarten.html): Logan ab 2005, Sandero ab 2008, Duster ab 2010 bis zu den neuesten Modellen 2025/2026 (Bigster, Duster III Hybrid/LPG, Jogger Hybrid, Spring 2026) sowie Dokker/Dokker Van.",
+  "notes": "dacia.at hat weniger Blätter als dacia.de; Hybrid-, LPG- und neue Modelle (Bigster, Duster III, Spring ab 2024) stehen nur auf dacia.de und wurden von dort übernommen. Gleiche Blätter auf beiden Seiten sind nur einmal enthalten (bei abweichender Fassung die jüngere). Die Bis-Jahre stammen aus der Generationszuordnung, nicht aus dem Portal. Nicht im Portal: Duster III mit TCe 130 (48-V-Mild-Hybrid), Logan III (2021), Sandero/Duster vor 2008 als Renault-Varianten."
+ },
+ "sheets": [
+  {
+   "model": "Bigster",
+   "variant": "TCe / Mild-Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "VH",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Bigster__SUV_2025_5d_GD_DE.pdf.asset.pdf/1742371919513.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Bigster",
+   "variant": "Hybrid 155",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Bigster_Hybrid_SUV_2025_5d_Hybrid_(Electric)_DE.pdf.asset.pdf/1742373567391.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Dokker",
+   "variant": null,
+   "body": "Hochdachkombi",
+   "from": 2012,
+   "to": 2021,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dokker_DE.pdf.asset.pdf/1647511556900.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Dokker",
+   "variant": "Van / Dokker Express",
+   "body": "Kastenwagen",
+   "from": 2012,
+   "to": 2021,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Dokker_Van_2012.pdf.asset.pdf/1644887885028.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Duster",
+   "variant": "I Phase 1",
+   "body": "SUV",
+   "from": 2010,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Duster_ph1_2010.pdf.asset.pdf/1644887885125.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Duster",
+   "variant": "I Phase 2",
+   "body": "SUV",
+   "from": 2014,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Duster_ph2_2016.pdf.asset.pdf/1644887885199.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Duster",
+   "variant": "II (HJD)",
+   "body": "SUV",
+   "from": 2017,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Duster-2-rettungskarte.pdf.asset.pdf/1671444777304.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Duster",
+   "variant": "III Hybrid 140",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Duster_3_Hybrid_140-DE.pdf.asset.pdf/1727868431643.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Duster",
+   "variant": "III LPG (Eco-G)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "VG",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Duster3_LPG_DE.pdf.asset.pdf/1762946255593.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Jogger",
+   "variant": null,
+   "body": "Kombi/Van",
+   "from": 2022,
+   "to": null,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Jogger_2022.pdf.asset.pdf/1660678238865.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Jogger",
+   "variant": "LPG (Eco-G)",
+   "body": "Kombi/Van",
+   "from": 2022,
+   "to": null,
+   "drives": "VG",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Jogger_MPV_2022_5d_LPG_DE.pdf.asset.pdf/1661263141319.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Jogger",
+   "variant": "Hybrid 140",
+   "body": "Kombi/Van",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Jogger-Full-Hybrid-MPV-2023-5d-Hybrid-Electric-DE.pdf.asset.pdf/1699461856320.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lodgy",
+   "variant": null,
+   "body": "Van",
+   "from": 2012,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Lodgy_DE.pdf.asset.pdf/1647511556098.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Logan",
+   "variant": "I",
+   "body": "Limousine",
+   "from": 2005,
+   "to": 2012,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Logan_2005.pdf.asset.pdf/1644887884620.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Logan MCV",
+   "variant": "I",
+   "body": "Kombi",
+   "from": 2007,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Logan_MCV_2007-2013.pdf.asset.pdf/1644887884650.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Logan MCV",
+   "variant": "II",
+   "body": "Kombi",
+   "from": 2013,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Logan_MCV_2013.pdf.asset.pdf/1644887884676.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Logan Pick-Up",
+   "variant": null,
+   "body": "Pick-up",
+   "from": 2008,
+   "to": 2012,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Logan_Pick_Up_2008.pdf.asset.pdf/1644887884706.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero",
+   "variant": "I",
+   "body": "Schrägheck",
+   "from": 2008,
+   "to": 2012,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Sandero_2008-2012.pdf.asset.pdf/1644887884734.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero Stepway",
+   "variant": "I",
+   "body": "Schrägheck (Crossover)",
+   "from": 2008,
+   "to": 2012,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Stepway_2008-2012.pdf.asset.pdf/1644887884787.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero",
+   "variant": "II (2012)",
+   "body": "Schrägheck",
+   "from": 2012,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Sandero_2012.pdf.asset.pdf/1644887884761.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero",
+   "variant": "II Facelift (2016)",
+   "body": "Schrägheck",
+   "from": 2016,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Sandero2_Hatchback_2016_5d_GD_DE_aktuell.pdf.asset.pdf/1658820589812.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero",
+   "variant": "III (inkl. Stepway)",
+   "body": "Schrägheck",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Sandero_2021.pdf.asset.pdf/1644887885477.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sandero",
+   "variant": "III LPG (Eco-G)",
+   "body": "Schrägheck",
+   "from": 2021,
+   "to": null,
+   "drives": "VG",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Rettungskarte-Dacia-Sandero-3-LPG-DE-2021.pdf.asset.pdf/1644888238050.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Spring",
+   "variant": "2021",
+   "body": "Kleinwagen",
+   "from": 2021,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://cdn.group.renault.com/dac/at/service-and-accessoires/emergency-cards/RDB_Spring_2021.pdf.asset.pdf/1644887885439.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Spring",
+   "variant": "ab 2024",
+   "body": "Kleinwagen",
+   "from": 2024,
+   "to": 2025,
+   "drives": "E",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Spring_Hatchback_2024_5d_Electric_DE.pdf.asset.pdf/1727868432166.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Spring",
+   "variant": "Neuer Spring (2026)",
+   "body": "Kleinwagen",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.group.renault.com/dac/de/editorial/rettungsdatenblaetter/Dacia_Spring__Hatchback_2026_5d_Electric_DE.pdf.asset.pdf/1795517946335.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

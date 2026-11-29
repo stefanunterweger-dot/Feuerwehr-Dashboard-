@@ -1,0 +1,13 @@
+{
+ "make": {
+  "id": "bentley",
+  "name": "Bentley",
+  "portal": "https://www.bentleymotors.com/en/pages/other-vehicle-information.html",
+  "aliases": [
+   "Bentley Motors"
+  ],
+  "coverage": "Offizielle Bentley-Seite \"Other Vehicle Information\" mit Rescue Sheets je Modell und Sprache (Continental GT/GTC, Flying Spur, Bentayga inkl. Hybrid), PDFs auf cdn.bentleymotors.com.",
+  "notes": "Portal blockiert automatischen Zugriff (HTTP 403, auch robots.txt) – nur Portal-Link, keine Einzelblätter erfasst. Rettungsdatenblatt bitte manuell über das Portal (Modell + Sprache wählen) öffnen."
+ },
+ "sheets": []
+}

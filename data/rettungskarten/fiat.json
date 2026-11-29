@@ -1,0 +1,149 @@
+{
+  "make": {
+    "id": "fiat",
+    "name": "Fiat",
+    "portal": "https://www.fiat.de/besitzer/rettungsdatenblaetter",
+    "aliases": [
+      "Fiat",
+      "FIAT",
+      "Fiat Professional",
+      "Fiat Transporter"
+    ],
+    "coverage": "Offizielle Fiat-Seite (Deutschland) mit wenigen Einzelblättern (500, 500 Hybrid, 500 Elektro, 600, 124 Spider, Tipo) plus einer Sammel-PDF (Stand 01/2012) für ältere Modelle (u. a. Panda, Ulysse, Ducato, Scudo, Doblò); Fiat Professional (https://www.fiat.de/professional/besitzer/rettungsdatenblaetter): E-Ducato, E-Scudo, E-Doblò.",
+    "notes": "Die Herstellerseite untersagt per robots.txt den automatischen Abruf von PDF-Dateien (Disallow *.pdf); die Links wurden daher NICHT automatisch geprüft (verified=false), sondern unverändert von der offiziellen Seite übernommen. Die Seite bietet nur eine kleine Auswahl: Modelle wie Panda (2012/2024 Pandina), Grande Panda, 500X, 500L, Ducato/Doblò/Scudo-Verbrenner ab 2012, Ulysse 2022, Topolino fehlen als Einzelblatt – für diese Euro NCAP Euro Rescue bzw. Rückfrage beim Importeur nötig. Baujahre nennt die Seite nicht; from/to daher meist leer. Fiat 500 Hybrid ist ein 12-V-Mildhybrid (kein Hochvolt)."
+  },
+  "sheets": [
+    {
+      "model": "Sammlung (diverse Modelle)",
+      "variant": "Rettungsdatenblätter-Sammlung Stand 01/2012 (u. a. 500, Panda, Ulysse, Ducato, Scudo, Doblò)",
+      "body": null,
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/ShedaSoccorso_DE_01_01_12_T.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "500",
+      "variant": "500 Elektro (500e)",
+      "body": "Schrägheck/Cabrio",
+      "from": 2020,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/500e-Rettungsdatenblatt.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "500",
+      "variant": "500 (Verbrenner)",
+      "body": "Schrägheck/Cabrio",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/Fiat_500.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "500",
+      "variant": "500 Hybrid (12-V-Mildhybrid)",
+      "body": "Schrägheck/Cabrio",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/00_150_500_Hybrid.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "600",
+      "variant": "600e (Elektro, Datenblatt Stand 06/2023)",
+      "body": "SUV",
+      "from": 2023,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/365_FIAT_DE_01_06_23_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "124 Spider",
+      "variant": null,
+      "body": "Roadster",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/Fiat_124_Spider.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Tipo",
+      "variant": "5-Türer",
+      "body": "Schrägheck 5-türig",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/Fiat_Tipo_5Tuerer.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Tipo",
+      "variant": "Limousine",
+      "body": "Limousine (Stufenheck)",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/Fiat_Tipo_Limousine.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Tipo",
+      "variant": "Kombi",
+      "body": "Kombi",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/aftersales-rettungsdatenblaetter/Fiat_Tipo_5Tuerer_Kombi.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ducato",
+      "variant": "E-Ducato (Elektro, Datenblatt Stand 02/2021)",
+      "body": "Transporter",
+      "from": null,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/fiat-pro-rettungsdatenblaetter/77_505_EDUCATO_000_00_000_DE_01_02_21_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Scudo",
+      "variant": "E-Scudo (Elektro, Datenblatt Stand 02/2022)",
+      "body": "Transporter",
+      "from": null,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/fiat-pro-rettungsdatenblaetter/77_506_SCUDO_000_00_000_DE_01_02_22_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Doblò",
+      "variant": "E-Doblò (Elektro, Datenblatt Stand 06/2022)",
+      "body": "Hochdachkombi/Kastenwagen",
+      "from": null,
+      "to": null,
+      "drives": "E",
+      "url": "https://www.fiat.de/content/dam/fiat2023/de/fiat-pro-rettungsdatenblaetter/77_276_NUOVODOBL%C3%92_000_00_000_DE_01_06_22_T_TE.pdf",
+      "lang": "de",
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+ "make": {
+  "id": "mini",
+  "name": "MINI",
+  "portal": "https://aos.bmwgroup.com/services/rescue-information/mini/overview",
+  "aliases": [
+   "Mini",
+   "BMW MINI",
+   "MINI Cooper",
+   "MINI One",
+   "John Cooper Works"
+  ],
+  "coverage": "Offizielles BMW-Group-Portal (AOS): MINI ab 2001 (R50/R53) über R5x/F5x bis zu den aktuellen Modellen 2024/2025 (Cooper F65/F66/J01, Cabrio F67, Countryman U25, Aceman J05); Verbrenner, Plug-in-Hybrid und Elektro.",
+  "notes": "Links zeigen auf den öffentlichen Download-Endpunkt des BMW Group Aftersales Online System (AOS), den das Portal selbst beim Klick öffnet (ohne Login); er leitet jeweils auf eine frisch signierte, 2 Stunden gültige S3-Adresse weiter – daher den aos.bmwgroup.com-Link speichern, nicht die Weiterleitung. Alle Blätter auf Deutsch. Model \"Cooper\" steht für die Schrägheck-Modelle (One/Cooper/Cooper S/JCW, 3- bzw. 5-Türer). Paceman R61: Portal nennt fälschlich 06/2008–06/2009, eingetragen ist die tatsächliche Bauzeit 2013–2016. MINI Cooper SE F56 ohne Datumsangabe im Portal (Bauzeit 2020–2024 eingetragen). \"bis\" aus Folgegeneration abgeleitet."
+ },
+ "sheets": [
+  {
+   "model": "Aceman",
+   "variant": "J05",
+   "body": "SUV (kompakt)",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/J05/Mini_Aceman_J05_Limousine_5d_Elekctric_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cabrio",
+   "variant": "R52",
+   "body": "Cabrio",
+   "from": 2004,
+   "to": 2008,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/r52/de_MINI-Cabrio-R52.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cabrio",
+   "variant": "R57",
+   "body": "Cabrio",
+   "from": 2008,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/r57/de_MINI-Cabrio-R57.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cabrio",
+   "variant": "F57",
+   "body": "Cabrio",
+   "from": 2015,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/f57/de_MINI-Cabrio-F57.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cabrio",
+   "variant": "F57 Cooper SE Cabrio (Elektro)",
+   "body": "Cabrio",
+   "from": 2023,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/f57/VUL-REK-P-MINI_F57_E_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cabrio",
+   "variant": "F67 Cooper Cabrio",
+   "body": "Cabrio",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/f67/VUL-BMW_F67_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Clubman",
+   "variant": "R55",
+   "body": "Kombi",
+   "from": 2007,
+   "to": 2014,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/clubman/r55/de_MINI-Clubman-R55.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Clubman",
+   "variant": "F54",
+   "body": "Kombi 6-Türer",
+   "from": 2015,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/clubman/f54/de_MINI-Clubman-F54.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "R50 (One/Cooper/One D)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2001,
+   "to": 2006,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/r50/de_MINI-R50.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "R53 Cooper S",
+   "body": "Schrägheck 3-Türer",
+   "from": 2001,
+   "to": 2006,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/r53/de_MINI-Cooper-S-R53.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "R56 (3-Türer)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2006,
+   "to": 2014,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/r56/de_MINI-R56.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "F55 (5-Türer)",
+   "body": "Schrägheck 5-Türer",
+   "from": 2014,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/f55/de_MINI-F55.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "F56 (3-Türer)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2014,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/f56/de_MINI-F56.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "F56 Cooper SE (Elektro)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2020,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/f56/VUL-REK-P-MINI_F56BN_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "J01 Cooper E/SE (Elektro)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/J01/MINI_Cooper_J01_2023_3d_Electric_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "F65 (5-Türer)",
+   "body": "Schrägheck 5-Türer",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/clubman/F65/VUL-MINI_Cooper_F65_Hatchback_2024_5d_GD_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Cooper",
+   "variant": "F66 (3-Türer, Verbrenner)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/F66/VUL-REK-P-F66ICE_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Countryman",
+   "variant": "R60",
+   "body": "SUV",
+   "from": 2010,
+   "to": 2016,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/r60/de_MINI-Countryman-R60.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Countryman",
+   "variant": "F60",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/f60/Countryman%20F60_de.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Countryman",
+   "variant": "F60 Plug-in-Hybrid (Cooper SE ALL4)",
+   "body": "SUV",
+   "from": 2017,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/f60/VUL-REK-P-F60_PHEV_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Countryman",
+   "variant": "U25 (Verbrenner)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/u25/MINI_Countryman_U25_SUV_2023_5d_GD_de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Countryman",
+   "variant": "U25 Elektro (Countryman E/SE)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/countryman/u25/VUL-MINI_Countryman_U25_SUV_2024_5d_Electric__de-DE.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Coupé",
+   "variant": "R58",
+   "body": "Coupé",
+   "from": 2011,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/r58/de_MINI-Coupe-R58.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MINI E",
+   "variant": "R56 (Elektro-Versuchsflotte)",
+   "body": "Schrägheck 3-Türer",
+   "from": 2008,
+   "to": 2009,
+   "drives": "E",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/e/de_MINI-E.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Paceman",
+   "variant": "R61",
+   "body": "SUV-Coupé 3-Türer",
+   "from": 2013,
+   "to": 2016,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/coupe/r61/de_MINI-Paceman-R61.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Roadster",
+   "variant": "R59",
+   "body": "Roadster",
+   "from": 2011,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://aos.bmwgroup.com/api/v2/downloads?key=Rescue-information/mini/convertible/r59/de_MINI-Roadster-R59.pdf&client=ROW&signed=true",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

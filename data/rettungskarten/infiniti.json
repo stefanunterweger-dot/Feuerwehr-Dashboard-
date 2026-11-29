@@ -1,0 +1,37 @@
+{
+ "make": {
+  "id": "infiniti",
+  "name": "Infiniti",
+  "portal": "https://www.infinitiusa.com/owners/manuals-warranties.html",
+  "aliases": [
+   "Infiniti",
+   "INFINITI"
+  ],
+  "coverage": "Kein offizielles europäisches Rettungskarten-Portal mehr: Infiniti hat Europa 2020 verlassen, die Seiten infiniti.eu/.de/.at sind nicht mehr erreichbar. Enthalten sind nur die offiziellen englischen \"First Responder's Guides\" von Infiniti USA für den Q50 Hybrid (MY2016/2017).",
+  "notes": "Die First Responder's Guides sind Notfallleitfäden (US-Ausführung, englisch), keine ISO-17840-Rettungskarten im A4-Format; der in Europa verkaufte Q50 Hybrid (2014–2019) ist technisch weitgehend gleich, Abweichungen sind aber möglich. Für alle anderen in Österreich verkauften Infiniti (G37, EX/QX50, FX/QX70, M/Q70 inkl. M35h/Q70 Hybrid, Q30/QX30, Q60) gibt es keine offizielle Herstellerquelle mehr – nur über Drittportale (z. B. Euro Rescue). Der Datenbankzugang der Infiniti-USA-Handbuchseite (/content/infiniti_prod/…) ist per robots.txt gesperrt und wurde nicht abgefragt; ein M-Hybrid-Leitfaden 2013 auf einem Infiniti-Testserver war nicht erreichbar (502)."
+ },
+ "sheets": [
+  {
+   "model": "Q50",
+   "variant": "Hybrid – First Responder's Guide MY2016 (US-Ausführung)",
+   "body": "Limousine",
+   "from": 2016,
+   "to": 2016,
+   "drives": "H",
+   "url": "https://admin.owners.infinitiusa.com/content/manualsandguides/Q50_Hybrid/2016/2016-Q50-hybrid-first-responders-guide.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Q50",
+   "variant": "Hybrid – First Responder's Guide MY2017 (US-Ausführung)",
+   "body": "Limousine",
+   "from": 2017,
+   "to": null,
+   "drives": "H",
+   "url": "https://admin.owners.infinitiusa.com/content/manualsandguides/Q50_Hybrid/2017/2017-Q50-hybrid-first-responders-guide.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

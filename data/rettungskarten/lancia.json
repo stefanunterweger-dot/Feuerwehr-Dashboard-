@@ -1,0 +1,169 @@
+{
+  "make": {
+    "id": "lancia",
+    "name": "Lancia",
+    "portal": "https://www.lancia.de/mopar/rettungsdatenblaetter",
+    "aliases": [
+      "Lancia",
+      "LANCIA"
+    ],
+    "coverage": "Offizielle Lancia-Seite (Deutschland): ältere Modelle Ypsilon (843 und ab 2011, inkl. LPG/Erdgas), Delta (inkl. LPG), Musa (inkl. LPG), Phedra, Thema, Voyager, Flavia.",
+    "notes": "Die Herstellerseite untersagt per robots.txt den automatischen Abruf von PDF-Dateien (Disallow *.pdf); die Links wurden daher NICHT automatisch geprüft (verified=false), sondern unverändert von der offiziellen Seite übernommen. Die neue Ypsilon (ab 2024, Hybrid/Elektro) ist auf der Seite nicht enthalten. Zwei Ypsilon-LPG-Links sind auf der Seite beide als 'Ypsilon 2011 LPG' beschriftet (Dateinamen unterscheiden sich); Flavia ist zweimal verlinkt (zwei verschiedene Dateien). Die Seite verlinkt die PDFs mit http://, hier auf https:// umgestellt."
+  },
+  "sheets": [
+    {
+      "model": "Delta",
+      "variant": null,
+      "body": "Schrägheck 5-türig",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_delta.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Delta",
+      "variant": "LPG",
+      "body": "Schrägheck 5-türig",
+      "from": null,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_delta_lpg.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Musa",
+      "variant": null,
+      "body": "Kompaktvan",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_musa.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Musa",
+      "variant": "LPG",
+      "body": "Kompaktvan",
+      "from": null,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_musa_lpg.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Phedra",
+      "variant": null,
+      "body": "Van",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_phedra.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Thema",
+      "variant": null,
+      "body": "Limousine (Stufenheck)",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_thema.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Voyager",
+      "variant": null,
+      "body": "Van",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_voyager.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ypsilon",
+      "variant": "843 (bis 2011)",
+      "body": "Schrägheck 3-türig",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_ypsilon.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ypsilon",
+      "variant": "846 (ab 2011)",
+      "body": "Schrägheck 5-türig",
+      "from": 2011,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_ypsilon_2011.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ypsilon",
+      "variant": "846 (ab 2011) LPG",
+      "body": "Schrägheck 5-türig",
+      "from": 2011,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_ypsilon_2011_lpg.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ypsilon",
+      "variant": "846 (ab 2011) Natural Power (Erdgas/CNG)",
+      "body": "Schrägheck 5-türig",
+      "from": 2011,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_ypsilon_2011_natural_power.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Ypsilon",
+      "variant": "LPG (Datei lancia_ypsilon_lpg; im Portal ebenfalls \"Ypsilon 2011 LPG\" beschriftet)",
+      "body": "Schrägheck",
+      "from": null,
+      "to": null,
+      "drives": "VG",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/lancia_ypsilon_lpg.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Flavia",
+      "variant": null,
+      "body": "Cabrio",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/moc/lancia/de/pdf/Lancia_Flavia.pdf",
+      "lang": "de",
+      "verified": false
+    },
+    {
+      "model": "Flavia",
+      "variant": "Datenblatt 70_406 (Stand 05/2012)",
+      "body": "Cabrio",
+      "from": null,
+      "to": null,
+      "drives": "V",
+      "url": "https://www.lancia.de/content/dam/lancia2023/pdf/70_406_FLAVIA_000.00.000_DE_01_05.12_T.pdf",
+      "lang": "de",
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+ "make": {
+  "id": "porsche",
+  "name": "Porsche",
+  "portal": "https://www.porsche.com/international/accessoriesandservice/porscheservice/vehicleinformation/documents/",
+  "aliases": [
+   "Porsche AG",
+   "Dr. Ing. h.c. F. Porsche"
+  ],
+  "coverage": "Porsche stellt die Rettungsdatenblätter nur als zwei Sammel-PDFs bereit: \"Rescue Data Sheets\" (alle aktuellen/jüngeren Baureihen: 911, 718 Boxster/Cayman, Taycan, Panamera, Cayenne, Macan inkl. E-Hybrid/Elektro) und \"Rescue Data Sheets Classic\" (ältere Baureihen). Die deutsche Porsche-Seite (Informationen zur Unfallrettung) verlinkt auf diese internationale Seite.",
+  "notes": "Keine Einzel-PDFs je Modell – Link öffnet ein großes Sammeldokument (ca. 57 MB, Ausgabe 2025), darin das Modell suchen. Sprache vermutlich Englisch (internationale Seite); Modell-/Jahresumfang innerhalb der PDFs nicht einzeln erfasst, da nur der PDF-Anfang geprüft wurde. Classic-Sammlung umfasst laut Porsche die älteren Baureihen; genaue Modellliste nicht erfasst."
+ },
+ "sheets": [
+  {
+   "model": "Alle Modelle (911, 718 Boxster/Cayman, Taycan, Panamera, Cayenne, Macan)",
+   "variant": "Sammeldokument Rescue Data Sheets 2025",
+   "body": "alle Karosserien",
+   "from": null,
+   "to": null,
+   "drives": "VHPE",
+   "url": "https://files.porsche.com/f/332100/30c576197d/rescue-data-sheets-2025.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Classic-Modelle (ältere Baureihen, u. a. 911 bis 2006)",
+   "variant": "Sammeldokument Rescue Data Sheets Classic",
+   "body": "alle Karosserien",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://files.porsche.com/f/332100/79e38d0525/rescue-data-sheets-classic.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}
