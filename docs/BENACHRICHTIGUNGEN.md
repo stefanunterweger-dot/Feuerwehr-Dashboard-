@@ -16,6 +16,9 @@
     die E-Mail-Adresse der Admins und der E-Mail-Dienst eingerichtet sind (siehe unten).
   - **Neues Feedback** (Problem oder Änderungswunsch aus dem Reiter „Feedback“) – nur als Push; der Eingang steht
     im Reiter Feedback.
+- **Nachricht an alle (nur Administratoren):** Reiter **Nachrichten** (unter „Mehr“, nur für Admins sichtbar) → Empfänger
+  „Alle“ oder Gruppen wählen → Text → senden. Die Nachricht kommt als Push und steht 7 Tage oben im Live-Reiter
+  (dort pro Gerät wegtippbar). Ein Protokoll zeigt, wer wann was an wen geschickt hat. Für Alarmierungen weiterhin BlaulichtSMS.
 - In der Benachrichtigung steht das App-Symbol (Wappen + Feuerwehr-Logo) vorne, dahinter der Text.
   Android zeigt in der Statusleiste eine einfarbige Flamme (Android-Vorgabe).
 

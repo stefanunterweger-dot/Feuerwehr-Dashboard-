@@ -6,6 +6,7 @@ import { geocode, openNavigation } from '../../lib/geo';
 import { blocksEmbeddedLogin } from '../../lib/device';
 import { useApiError } from '../../auth';
 import type { PageProps } from '../../App';
+import { Mitteilungen } from './Mitteilungen';
 import { EinsatzCard } from './EinsatzCard';
 
 /**
@@ -122,6 +123,7 @@ export function LivePage({ navigateTo }: PageProps) {
         <span className="live-pill">Live</span>
       </div>
 
+      <Mitteilungen />
       <EinsatzCard navigateTo={navigateTo} onActiveChange={setAlarmActive} />
 
       {alarmActive ? (

@@ -1137,3 +1137,8 @@ a.link svg { width: 16px; height: 16px; }
 .member-chip button { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-3); }
 .member-chip button:active { background: var(--surface-2); }
 .member-chip.busy { opacity: 0.5; }
+
+/* Nachrichten der Admins im Live-Reiter */
+.msg-banner { display: flex; flex-direction: column; gap: 6px; }
+.msg-banner-head { display: flex; align-items: center; gap: 8px; margin: -6px -6px 0 0; }
+.msg-banner-head svg { flex: none; }

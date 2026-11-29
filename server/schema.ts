@@ -307,6 +307,19 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS feedback_created ON feedback (created_at)`,
   ],
+  // Nachrichten an alle (Push) – Protokoll, und zum Nachlesen im Live-Reiter
+  [
+    `CREATE TABLE IF NOT EXISTS broadcasts (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      groups_json TEXT NOT NULL DEFAULT '[]',
+      sent_by TEXT NOT NULL,
+      sent_at INTEGER NOT NULL,
+      devices INTEGER NOT NULL DEFAULT 0
+    )`,
+    `CREATE INDEX IF NOT EXISTS broadcasts_sent ON broadcasts (sent_at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

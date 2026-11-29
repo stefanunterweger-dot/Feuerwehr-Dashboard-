@@ -26,7 +26,7 @@ export interface Me {
 }
 
 /** Alle Bereiche der App (Reihenfolge = Standard) – die ersten vier sichtbaren stehen in der Leiste unten */
-export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'feedback', 'admin'] as const;
+export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'feedback', 'nachrichten', 'admin'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Reihenfolge prüfen: nur bekannte Bereiche, keine doppelten, fehlende hinten in Standard-Reihenfolge */
@@ -424,4 +424,27 @@ export interface FeedbackList {
   mine: FeedbackItem[];
   /** alle Meldungen – nur für Admins */
   inbox?: FeedbackItem[];
+}
+
+// ---------- Nachrichten an alle (Push, nur Administratoren)
+
+export interface Broadcast {
+  id: string;
+  title: string;
+  body: string;
+  /** Zielgruppen (leer = alle) */
+  groups: string[];
+  sentBy: string;
+  sentAt: number;
+  /** an so viele Geräte verschickt */
+  devices: number;
+}
+
+export interface BroadcastInfo {
+  log: Broadcast[];
+  /** aktive Mitglieder insgesamt / davon mit eingeschalteten Benachrichtigungen */
+  members: number;
+  pushMembers: number;
+  /** je Gruppe: Mitglieder mit eingeschalteten Benachrichtigungen */
+  pushByGroup: Record<string, number>;
 }

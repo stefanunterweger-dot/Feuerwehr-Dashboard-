@@ -457,7 +457,7 @@ await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wied
   const r = await admin('PUT', '/admin/tab-order', { order: ['termine', 'live', 'gibtsnicht', 'live', 'wetter'] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.tabOrder.slice(0, 4), ['termine', 'live', 'wetter', 'gefahrstoff']);
-  assert.equal(r.data.tabOrder.length, 11, 'fehlende Reiter hinten angehängt');
+  assert.equal(r.data.tabOrder.length, 12, 'fehlende Reiter hinten angehängt');
   assert.deepEqual((await maxNow('GET', '/me')).data.tabOrder.slice(0, 3), ['termine', 'live', 'wetter']);
   assert.equal((await admin('PUT', '/admin/tab-order', { order: [] })).status, 200);
   assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined);
@@ -523,6 +523,29 @@ await step('Feedback: Kamerad meldet, nur Admins sehen den Eingang und erledigen
   assert.equal(reopened.reply, 'Behoben in der Suche');
   assert.equal((await admin('DELETE', '/admin/feedback/' + item.id)).status, 200);
   assert.equal((await maxNow('GET', '/feedback')).data.mine.length, 1);
+});
+
+await step('Nachrichten an alle: nur Admins senden; Kameraden sehen sie zum Nachlesen, Gruppen-Nachrichten nur ihre Gruppe', async () => {
+  assert.equal((await maxNow('GET', '/admin/nachrichten')).status, 403);
+  assert.equal((await maxNow('POST', '/admin/nachrichten', { body: 'Hallo' })).status, 403);
+  assert.equal((await admin('POST', '/admin/nachrichten', { body: ' ' })).status, 400);
+  const all = await admin('POST', '/admin/nachrichten', { title: 'Fahrzeugpflege', body: 'Morgen 18:00 im Feuerwehrhaus', groups: [] });
+  assert.equal(all.status, 200, JSON.stringify(all.data));
+  assert.equal(typeof all.data.devices, 'number');
+  const kdo = await admin('POST', '/admin/nachrichten', { body: 'Nur fürs Kommando', groups: ['kommandantschaft'] });
+  assert.equal(kdo.status, 200);
+  const seen = (await maxNow('GET', '/mitteilungen')).data;
+  assert.ok(seen.some(m => m.title === 'Fahrzeugpflege'), 'Nachricht an alle sichtbar');
+  assert.ok(!seen.some(m => m.body === 'Nur fürs Kommando'), 'Gruppen-Nachricht nur für die Gruppe');
+  assert.ok((await admin('GET', '/mitteilungen')).data.some(m => m.body === 'Nur fürs Kommando'), 'Admins sehen alle');
+  const info = (await admin('GET', '/admin/nachrichten')).data;
+  assert.equal(info.log.length, 2);
+  assert.equal(info.log[1].title, 'Fahrzeugpflege');
+  assert.equal(info.log[0].title, 'Mitteilung FF Sirnitz', 'Standard-Überschrift');
+  assert.ok(info.members >= 2);
+  assert.equal((await admin('DELETE', '/admin/nachrichten/' + all.data.id)).status, 200);
+  assert.ok(!(await maxNow('GET', '/mitteilungen')).data.some(m => m.title === 'Fahrzeugpflege'));
+  await admin('DELETE', '/admin/nachrichten/' + kdo.data.id);
 });
 
 await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {

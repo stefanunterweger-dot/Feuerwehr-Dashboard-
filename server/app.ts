@@ -28,6 +28,8 @@ import {
   type BlsExportRow,
   type EventImport,
   type FeedbackItem,
+  type Broadcast,
+  type BroadcastInfo,
   type FeedbackList,
   type EventImportResult,
   type Member,
@@ -1264,6 +1266,72 @@ app.delete('/admin/termine/plan/:year', async c => {
     .all<{ event_id: string }>()).results.map(r => r.event_id);
   if (ids.length) await c.env.DB.batch(planDeleteStmts(c.env.DB, ids));
   return c.json({ removed: ids.length });
+});
+
+// ---------------------------------------------------------------- Nachrichten an alle (Push, nur Administratoren)
+
+type BroadcastRow = { id: string; title: string; body: string; groups_json: string; sent_by: string; sent_at: number; devices: number };
+const toBroadcast = (r: BroadcastRow): Broadcast => {
+  let groups: string[] = [];
+  try { groups = JSON.parse(r.groups_json); } catch { /* leer = alle */ }
+  return { id: r.id, title: r.title, body: r.body, groups, sentBy: r.sent_by, sentAt: r.sent_at, devices: r.devices };
+};
+
+/** Protokoll und wie viele Mitglieder Benachrichtigungen eingeschaltet haben (gesamt und je Gruppe) */
+app.get('/admin/nachrichten', async c => {
+  const [log, totals, byGroup] = await c.env.DB.batch([
+    c.env.DB.prepare(`SELECT * FROM broadcasts ORDER BY sent_at DESC LIMIT 30`),
+    c.env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM members WHERE active = 1) AS members,
+              (SELECT COUNT(DISTINCT s.member_id) FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1) AS push_members`,
+    ),
+    c.env.DB.prepare(
+      `SELECT g.group_id, COUNT(DISTINCT s.member_id) AS n FROM member_groups g
+       JOIN push_subs s ON s.member_id = g.member_id JOIN members m ON m.id = g.member_id AND m.active = 1 GROUP BY g.group_id`,
+    ),
+  ]);
+  const t = (totals.results[0] ?? {}) as { members?: number; push_members?: number };
+  return c.json({
+    log: (log.results as BroadcastRow[]).map(toBroadcast),
+    members: t.members ?? 0,
+    pushMembers: t.push_members ?? 0,
+    pushByGroup: Object.fromEntries((byGroup.results as { group_id: string; n: number }[]).map(r => [r.group_id, r.n])),
+  } satisfies BroadcastInfo);
+});
+
+/** Nachricht senden: an alle oder an Gruppen; wird abgewartet (kein paralleler Doppelversand) */
+app.post('/admin/nachrichten', async c => {
+  const b = await body<{ title: string; body: string; groups: string[] }>(c);
+  const text = str(b.body, 500);
+  if (text.length < 2) return fail(c, 400, 'Bitte einen Text eingeben.');
+  const title = str(b.title, 80) || 'Mitteilung FF Sirnitz';
+  const groups = (await validGroups(c, b.groups)) ?? [];
+  const me = c.get('user');
+  if (await throttled(c, `broadcast-${me.id}`, 20, HOUR)) return fail(c, 429, 'Zu viele Nachrichten in kurzer Zeit – bitte später nochmal.');
+  const id = randomHex(8);
+  const devices = await enqueue(c.env.DB, groups, { title, body: text, url: '/#live', tag: `msg-${id}` });
+  await c.env.DB.prepare(`INSERT INTO broadcasts (id, title, body, groups_json, sent_by, sent_at, devices) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .bind(id, title, text, JSON.stringify(groups), me.name, Date.now(), devices).run();
+  await processQueue(c.env.DB, new URL(c.req.url).origin).catch(() => 0);
+  return c.json({ id, devices });
+});
+
+app.delete('/admin/nachrichten/:id', async c => {
+  await c.env.DB.prepare(`DELETE FROM broadcasts WHERE id = ?`).bind(c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+
+/** Zum Nachlesen im Live-Reiter: Nachrichten der letzten 7 Tage, die an alle oder an eine eigene Gruppe gingen */
+app.use('/mitteilungen', requireUser);
+app.get('/mitteilungen', async c => {
+  const me = c.get('user');
+  const [{ results }, { results: mine }] = await Promise.all([
+    c.env.DB.prepare(`SELECT * FROM broadcasts WHERE sent_at > ? ORDER BY sent_at DESC LIMIT 10`).bind(Date.now() - 7 * DAY).all<BroadcastRow>(),
+    c.env.DB.prepare(`SELECT group_id FROM member_groups WHERE member_id = ?`).bind(me.id).all<{ group_id: string }>(),
+  ]);
+  const my = new Set(mine.map(r => r.group_id));
+  const list = results.map(toBroadcast).filter(m => me.role === 'admin' || !m.groups.length || m.groups.some(g => my.has(g)));
+  return c.json(list.slice(0, 3).map(m => ({ ...m, devices: 0 })));
 });
 
 // ---------------------------------------------------------------- Feedback (Probleme, Änderungswünsche)

@@ -25,6 +25,7 @@ const loaders = {
   admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
   archiv: () => import('./modules/archiv/ArchivPage').then(m => ({ default: m.ArchivPage })),
   feedback: () => import('./modules/feedback/FeedbackPage').then(m => ({ default: m.FeedbackPage })),
+  nachrichten: () => import('./modules/nachrichten/NachrichtenPage').then(m => ({ default: m.NachrichtenPage })),
 };
 const LivePage = lazy(loaders.live);
 const WetterPage = lazy(loaders.wetter);
@@ -37,6 +38,7 @@ const UebungsplanPage = lazy(loaders.uebungsplan);
 const AdminPage = lazy(loaders.admin);
 const ArchivPage = lazy(loaders.archiv);
 const FeedbackPage = lazy(loaders.feedback);
+const NachrichtenPage = lazy(loaders.nachrichten);
 
 /** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
 export interface PageProps {
@@ -59,6 +61,7 @@ const PAGES: Record<TabId, ComponentType<PageProps>> = {
   ausbildung: AusbildungPage,
   archiv: ArchivPage,
   feedback: FeedbackPage,
+  nachrichten: NachrichtenPage,
   admin: AdminPage,
 };
 
