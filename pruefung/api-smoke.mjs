@@ -143,6 +143,15 @@ await step('Registrierung: falsche Angaben abgelehnt, richtige registrieren das 
   assert.equal((await admin('DELETE', '/members/' + annaId + '/device')).status, 200);
 });
 
+await step('Doppelter Vorname: auch nur der erste Vorname genügt (Passnummer muss stimmen)', async () => {
+  const add = await admin('POST', '/members', { firstName: 'Adolf Johann', lastName: 'Winkler', passNumber: '40997' });
+  assert.equal(add.status, 200, JSON.stringify(add.data));
+  assert.equal((await device()('POST', '/register', { firstName: 'Adolf', lastName: 'Winkler', passNumber: '40998' })).status, 403, 'falsche Passnummer');
+  assert.equal((await device()('POST', '/register', { firstName: 'Johann', lastName: 'Winkler', passNumber: '40997' })).status, 403, 'zweiter Vorname allein reicht nicht');
+  assert.equal((await device()('POST', '/register', { firstName: 'Adolf', lastName: 'Winkler', passNumber: '40997' })).status, 200);
+  assert.equal((await admin('DELETE', '/members/' + add.data.id)).status, 200);
+});
+
 await step('Ein Gerät pro Kamerad; ein registriertes Gerät kann keine zweite Person übernehmen', async () => {
   const other = device();
   const r = await other('POST', '/register', MAX);

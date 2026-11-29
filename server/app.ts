@@ -352,7 +352,9 @@ async function verifyLogin(c: C, b: { firstName?: unknown; lastName?: unknown; p
     `SELECT m.*, l.first_name, l.last_name, l.pass_number FROM member_login l JOIN members m ON m.id = l.member_id
      WHERE l.pass_number = ? AND m.active = 1`,
   ).bind(pass).first<LoginRow>();
-  const ok = !!row && safeEqual(foldName(row.first_name), first) && safeEqual(foldName(row.last_name), last);
+  // Doppelte Vornamen („Adolf Johann“, „Peter Paul“): auch nur der erste Vorname genügt – die Passnummer bleibt das Geheimnis
+  const firstOk = (stored: string) => safeEqual(stored, first) || safeEqual(stored.split(' ')[0], first) || safeEqual(first.split(' ')[0], stored);
+  const ok = !!row && firstOk(foldName(row.first_name)) && safeEqual(foldName(row.last_name), last);
   return row && ok ? row : fail(c, 403, LOGIN_FAILED);
 }
 
