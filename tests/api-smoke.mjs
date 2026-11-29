@@ -24,6 +24,11 @@ function device(extraHeaders = {}) {
     return { status: res.status, data, setCookie: sc };
   };
   call.forget = () => { cookie = ''; };
+  /** Rohdaten senden/empfangen (z. B. PDF hochladen) */
+  call.raw = async (method, path, body, headers = {}) => {
+    const res = await fetch(BASE + '/api' + path, { method, headers: { ...headers, ...(cookie ? { cookie } : {}) }, body });
+    return { status: res.status, type: res.headers.get('content-type') ?? '', bytes: new Uint8Array(await res.arrayBuffer()) };
+  };
   return call;
 }
 
@@ -342,6 +347,34 @@ await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit ein
   assert.equal((await maxNow('DELETE', '/push/subscribe')).status, 200);
   assert.equal((await maxNow('GET', '/push/status')).data.subscribed, false);
   for (const id of [as.data.id, all.data.id, quiet.data.id]) assert.equal((await admin('DELETE', '/events/' + id)).status, 200);
+});
+
+await step('Übungsplan: Admin lädt PDF je Jahr hoch, Kameraden sehen nur das aktuelle Jahr', async () => {
+  const year = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Vienna', year: 'numeric' }).format(new Date()));
+  // kleines Test-PDF (> 1 MB, damit es in mehreren Stücken gespeichert wird)
+  const pdf = new Uint8Array(2_300_000).fill(65);
+  pdf.set(new TextEncoder().encode('%PDF-1.4\n'), 0);
+  assert.equal((await maxNow.raw('PUT', `/admin/docs/uebungsplan/${year}`, pdf, { 'content-type': 'application/pdf' })).status, 403);
+  assert.equal((await admin.raw('PUT', `/admin/docs/uebungsplan/${year}`, new TextEncoder().encode('kein pdf'), { 'content-type': 'application/pdf' })).status, 400);
+  const up = await admin.raw('PUT', `/admin/docs/uebungsplan/${year}`, pdf, { 'content-type': 'application/pdf', 'x-filename': encodeURIComponent('Übungsplan 2027.pdf') });
+  assert.equal(up.status, 200);
+  const next = await admin.raw('PUT', `/admin/docs/uebungsplan/${year + 1}`, pdf.slice(0, 5000), { 'content-type': 'application/pdf' });
+  assert.equal(next.status, 200);
+  const mine = (await maxNow('GET', '/docs/uebungsplan')).data;
+  assert.equal(mine.currentYear, year);
+  assert.deepEqual(mine.docs.map(d => d.year), [year], 'Kameraden: nur aktuelles Jahr');
+  assert.equal(mine.docs[0].name, 'Übungsplan 2027.pdf');
+  assert.deepEqual((await admin('GET', '/docs/uebungsplan')).data.docs.map(d => d.year), [year + 1, year], 'Admins: alle');
+  const got = await maxNow.raw('GET', `/docs/uebungsplan/${year}/pdf`);
+  assert.equal(got.status, 200);
+  assert.match(got.type, /pdf/);
+  assert.equal(got.bytes.length, pdf.length, 'zusammengesetzt wie hochgeladen');
+  assert.ok(got.bytes.every((b, i) => b === pdf[i]));
+  assert.equal((await maxNow.raw('GET', `/docs/uebungsplan/${year + 1}/pdf`)).status, 403, 'nächstes Jahr noch nicht sichtbar');
+  assert.equal((await admin.raw('GET', `/docs/uebungsplan/${year + 1}/pdf`)).status, 200, 'Admin-Vorschau');
+  assert.equal((await anon.raw('GET', `/docs/uebungsplan/${year}/pdf`)).status, 401);
+  assert.equal((await admin('DELETE', `/admin/docs/uebungsplan/${year + 1}`)).status, 200);
+  assert.equal((await admin('GET', '/docs/uebungsplan')).data.docs.length, 1);
 });
 
 await step('Fremde Webseite (CSRF) wird mit 403 abgewiesen, nicht mit 500', async () => {

@@ -110,6 +110,7 @@ export function TerminePage() {
       <div className="chips">
         <button className="chip" aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
         <button className="chip" aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
+        <button className="chip" onClick={() => { location.hash = 'uebungsplan'; }}>Übungsplan (PDF)</button>
         {groupInfo && groupInfo.mine.length > 0 && (
           <button className="chip" aria-pressed={onlyMine} onClick={toggleMine}><Users size={14} /> Nur meine</button>
         )}

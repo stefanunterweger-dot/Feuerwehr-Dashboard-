@@ -21,14 +21,18 @@ function loadPdfjs() {
 
 const MAX_CANVAS_PIXELS = 12_000_000; // iPhones verweigern sehr große Zeichenflächen (≈16 Mio. Pixel)
 
-export function PdfViewer({ title, data, fromDevice, pinned, canPin, onTogglePin, onClose }: {
+export function PdfViewer({ title, subtitle, data, fromDevice = false, pinned = false, canPin = false, onTogglePin, onClose, inline = false }: {
   title: string;
+  /** Zeile unter dem Titel (sonst Herkunft der Rettungskarte) */
+  subtitle?: string;
   data: ArrayBuffer;
-  fromDevice: boolean;
-  pinned: boolean;
-  canPin: boolean;
-  onTogglePin: () => void;
-  onClose: () => void;
+  fromDevice?: boolean;
+  pinned?: boolean;
+  canPin?: boolean;
+  onTogglePin?: () => void;
+  onClose?: () => void;
+  /** im Reiter eingebettet statt bildschirmfüllend */
+  inline?: boolean;
 }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState('');
@@ -114,12 +118,12 @@ export function PdfViewer({ title, data, fromDevice, pinned, canPin, onTogglePin
   gestureRef.current = gesture;
 
   return (
-    <div className="pdf-viewer" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`pdf-viewer${inline ? ' inline' : ''}`} {...(inline ? {} : { role: 'dialog', 'aria-modal': true })} aria-label={title}>
       <div className="pdf-bar">
-        <button className="icon-btn" onClick={onClose} aria-label="Zurück"><ArrowLeft /></button>
+        {onClose && <button className="icon-btn" onClick={onClose} aria-label="Zurück"><ArrowLeft /></button>}
         <div className="pdf-title">
           <div className="t">{title}</div>
-          <div className="s">{fromDevice ? 'Offline vom Gerät' : 'Offizielle Rettungskarte des Herstellers'}</div>
+          <div className="s">{subtitle ?? (fromDevice ? 'Offline vom Gerät' : 'Offizielle Rettungskarte des Herstellers')}</div>
         </div>
         {canPin && (
           <button className={`icon-btn ${pinned ? 'active' : ''}`} onClick={onTogglePin}

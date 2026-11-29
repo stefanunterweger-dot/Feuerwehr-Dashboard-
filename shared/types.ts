@@ -92,6 +92,23 @@ export interface Settings {
   liveCode: string;
 }
 
+// ---------- Dokumente (Übungsplan)
+
+export interface DocInfo {
+  year: number;
+  name: string;
+  size: number;
+  uploadedBy: string;
+  uploadedAt: number;
+}
+
+export interface DocList {
+  /** aktuelles Kalenderjahr (Österreich) – Kameraden sehen nur den Plan dieses Jahres */
+  currentYear: number;
+  /** für Mitglieder höchstens der Plan des aktuellen Jahres, für Admins alle */
+  docs: DocInfo[];
+}
+
 // ---------- Rettungskarten
 
 /** Antriebsarten: V Verbrenner, H Hybrid, P Plug-in-Hybrid, E Elektro, G Gas (CNG/LPG), W Wasserstoff */

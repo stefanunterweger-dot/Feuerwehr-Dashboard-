@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
 import {
-  BookOpen, CalendarDays, CarFront, ChevronRight, CloudSun, Ellipsis, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound,
+  BookOpen, CalendarDays, CarFront, ChevronRight, ClipboardList, CloudSun, Ellipsis, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound,
 } from 'lucide-react';
 import { Sheet } from './components/Sheet';
 import { useAuth } from './auth';
@@ -21,6 +21,7 @@ const loaders = {
   ausbildung: () => import('./modules/ausbildung/AusbildungPage').then(m => ({ default: m.AusbildungPage })),
   termine: () => import('./modules/termine/TerminePage').then(m => ({ default: m.TerminePage })),
   rettungskarten: () => import('./modules/rettungskarten/RettungskartenPage').then(m => ({ default: m.RettungskartenPage })),
+  uebungsplan: () => import('./modules/uebungsplan/UebungsplanPage').then(m => ({ default: m.UebungsplanPage })),
   admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
 };
 const LivePage = lazy(loaders.live);
@@ -30,6 +31,7 @@ const NaviPage = lazy(loaders.navi);
 const AusbildungPage = lazy(loaders.ausbildung);
 const TerminePage = lazy(loaders.termine);
 const RettungskartenPage = lazy(loaders.rettungskarten);
+const UebungsplanPage = lazy(loaders.uebungsplan);
 const AdminPage = lazy(loaders.admin);
 
 /** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
@@ -60,6 +62,7 @@ const TABS: Tab[] = [
   { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage, primary: true },
   { id: 'rettungskarten', label: 'Rettungskarten', icon: CarFront, page: RettungskartenPage, primary: true },
   { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage, primary: true },
+  { id: 'uebungsplan', label: 'Übungsplan', icon: ClipboardList, page: UebungsplanPage, hint: 'Übungsplan des Jahres (PDF)' },
   { id: 'navi', label: 'Navi', icon: MapPin, page: NaviPage, hint: 'Karte, Route zum Einsatzort' },
   { id: 'wetter', label: 'Wetter', icon: CloudSun, page: WetterPage, hint: 'Wetter am Gerätehaus, Wind, Warnungen' },
   { id: 'ausbildung', label: 'Ausbildung', icon: BookOpen, page: AusbildungPage, hint: 'Wissenstest und Quiz' },

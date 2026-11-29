@@ -171,6 +171,26 @@ const MIGRATIONS: string[][] = [
       WHERE starts_at <= (CAST(strftime('%s', 'now') AS INTEGER) + 7 * 86400) * 1000`,
     `INSERT OR IGNORE INTO settings (key, value) VALUES ('pushTick', '0')`,
   ],
+  // 8: Dokumente (z. B. Übungsplan je Jahr) – das PDF liegt in Stücken in der Datenbank (D1: max. 2 MB pro Zeile)
+  [
+    `CREATE TABLE IF NOT EXISTS documents (
+      kind TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      pages INTEGER,
+      uploaded_by TEXT NOT NULL,
+      uploaded_at INTEGER NOT NULL,
+      PRIMARY KEY (kind, year)
+    )`,
+    `CREATE TABLE IF NOT EXISTS document_chunks (
+      kind TEXT NOT NULL,
+      year INTEGER NOT NULL,
+      idx INTEGER NOT NULL,
+      data TEXT NOT NULL,
+      PRIMARY KEY (kind, year, idx)
+    )`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

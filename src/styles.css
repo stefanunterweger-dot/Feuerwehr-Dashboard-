@@ -345,3 +345,6 @@ button.link { color: var(--red-ink); text-decoration: underline; font-size: inhe
 .pdf-page { display: block; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); margin: 0 auto; }
 .pdf-tools { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 6px 8px calc(var(--safe-bottom) + 6px); background: #111214; }
 .pdf-tools .btn.ghost { color: #fff; border-color: #3f3f46; min-width: 76px; }
+.pdf-viewer.inline { position: relative; inset: auto; z-index: auto; height: calc(100dvh - 230px); min-height: 420px; border-radius: var(--radius); overflow: hidden; }
+.pdf-viewer.inline .pdf-bar { padding-top: 6px; }
+.pdf-viewer.inline .pdf-tools { padding-bottom: 6px; }

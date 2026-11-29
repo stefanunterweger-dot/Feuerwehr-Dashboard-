@@ -22,6 +22,7 @@ import {
   type QuizCategory,
   type QuizQuestion,
   type QuizStatsMember,
+  type DocList,
   type Group,
   type ImportResult,
   type PlateLinkInfo,
@@ -50,7 +51,7 @@ const LOGIN_FAILED = 'Angaben stimmen nicht. Bitte Vorname, Nachname und Feuerwe
 
 type C = Context<AppEnv>;
 
-const fail = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503, message: string) =>
+const fail = (c: C, status: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500 | 502 | 503 | 504, message: string) =>
   c.json({ error: message }, status);
 
 interface MemberRow {
@@ -967,7 +968,7 @@ app.get('/rk/pdf', async c => {
       },
     });
   } catch (err) {
-    if (err instanceof SourceError) return fail(c, err.status as 400, err.message);
+    if (err instanceof SourceError) return fail(c, err.status as 400 | 404 | 413 | 422 | 502 | 504, err.message);
     throw err;
   }
 });
@@ -1051,6 +1052,88 @@ app.put('/admin/plate', async c => {
 
 app.delete('/admin/plate', async c => {
   await c.env.DB.prepare(`DELETE FROM settings WHERE key = 'plateLink'`).run();
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Übungsplan (PDF je Jahr)
+
+const DOC_KINDS = new Set(['uebungsplan']);
+const MAX_DOC_BYTES = 15 * 1024 * 1024;
+const CHUNK = 1_000_000; // Bytes je Stück (als Base64 ≈ 1,34 MB – unter der D1-Grenze von 2 MB)
+
+const viennaYear = () => Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Vienna', year: 'numeric' }).format(new Date()));
+
+app.use('/docs/*', requireUser);
+
+app.get('/docs/:kind', async c => {
+  const kind = c.req.param('kind');
+  if (!DOC_KINDS.has(kind)) return fail(c, 404, 'Unbekanntes Dokument');
+  const year = viennaYear();
+  const admin = c.get('user').role === 'admin';
+  const { results } = await c.env.DB.prepare(
+    `SELECT year, name, size, uploaded_by, uploaded_at FROM documents WHERE kind = ? ${admin ? '' : 'AND year = ?'} ORDER BY year DESC`,
+  ).bind(...(admin ? [kind] : [kind, year])).all<{ year: number; name: string; size: number; uploaded_by: string; uploaded_at: number }>();
+  return c.json({
+    currentYear: year,
+    docs: results.map(r => ({ year: r.year, name: r.name, size: r.size, uploadedBy: r.uploaded_by, uploadedAt: r.uploaded_at })),
+  } satisfies DocList);
+});
+
+/** PDF ausliefern – Kameraden nur das aktuelle Jahr, Admins jedes (Vorschau) */
+app.get('/docs/:kind/:year/pdf', async c => {
+  const kind = c.req.param('kind');
+  const year = Number(c.req.param('year'));
+  if (!DOC_KINDS.has(kind) || !Number.isInteger(year)) return fail(c, 404, 'Nicht gefunden');
+  if (c.get('user').role !== 'admin' && year !== viennaYear()) return fail(c, 403, 'Dieser Übungsplan ist noch nicht freigegeben');
+  const { results } = await c.env.DB.prepare(`SELECT data FROM document_chunks WHERE kind = ? AND year = ? ORDER BY idx`)
+    .bind(kind, year).all<{ data: string }>();
+  if (!results.length) return fail(c, 404, 'Kein Übungsplan für dieses Jahr');
+  const parts = results.map(r => Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0)));
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return new Response(out, {
+    headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline', 'cache-control': 'private, no-cache', 'x-content-type-options': 'nosniff' },
+  });
+});
+
+/** Hochladen/Ersetzen (Admin): Rohdaten des PDFs im Body, Dateiname im Kopf x-filename */
+app.put('/admin/docs/:kind/:year', async c => {
+  const kind = c.req.param('kind');
+  const year = Number(c.req.param('year'));
+  if (!DOC_KINDS.has(kind)) return fail(c, 404, 'Unbekanntes Dokument');
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) return fail(c, 400, 'Ungültiges Jahr');
+  if (Number(c.req.header('content-length') ?? 0) > MAX_DOC_BYTES) return fail(c, 413, 'Die Datei ist zu groß (höchstens 15 MB)');
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (!bytes.length) return fail(c, 400, 'Keine Datei');
+  if (bytes.length > MAX_DOC_BYTES) return fail(c, 413, 'Die Datei ist zu groß (höchstens 15 MB)');
+  if (!new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')) return fail(c, 400, 'Bitte eine PDF-Datei wählen');
+  let name = 'Übungsplan.pdf';
+  try {
+    name = str(decodeURIComponent(c.req.header('x-filename') ?? ''), 120) || name;
+  } catch { /* Dateiname unlesbar – Standardname */ }
+  const stmts = [
+    c.env.DB.prepare(`DELETE FROM document_chunks WHERE kind = ? AND year = ?`).bind(kind, year),
+    c.env.DB.prepare(`INSERT OR REPLACE INTO documents (kind, year, name, size, pages, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?, NULL, ?, ?)`)
+      .bind(kind, year, name, bytes.length, c.get('user').name, Date.now()),
+  ];
+  for (let i = 0, idx = 0; i < bytes.length; i += CHUNK, idx++) {
+    let bin = '';
+    const part = bytes.subarray(i, i + CHUNK);
+    for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
+    stmts.push(c.env.DB.prepare(`INSERT INTO document_chunks (kind, year, idx, data) VALUES (?, ?, ?, ?)`).bind(kind, year, idx, btoa(bin)));
+  }
+  await c.env.DB.batch(stmts);
+  return c.json({ ok: true, size: bytes.length });
+});
+
+app.delete('/admin/docs/:kind/:year', async c => {
+  const kind = c.req.param('kind');
+  const year = Number(c.req.param('year'));
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM document_chunks WHERE kind = ? AND year = ?`).bind(kind, year),
+    c.env.DB.prepare(`DELETE FROM documents WHERE kind = ? AND year = ?`).bind(kind, year),
+  ]);
   return c.json({ ok: true });
 });
 
