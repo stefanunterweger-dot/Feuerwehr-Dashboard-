@@ -35,6 +35,7 @@ export interface ImportRow {
   rank?: string;
   /** Zuteilungen (Gruppen-IDs) */
   groups?: string[];
+  phone?: string;
 }
 
 export interface ImportResult {
@@ -63,6 +64,23 @@ export interface Member extends Me {
   quizCount: number;
   /** Zuteilungen (Gruppen-IDs) */
   groups: string[];
+  /** Telefonnummer (für die Prüfung bei „Zurücksetzung beantragen“), nur für Admins */
+  phone: string | null;
+}
+
+/** Anfrage auf Zurücksetzung (neues Handy, Daten vergessen) */
+export interface ResetRequest {
+  id: string;
+  memberId: string;
+  name: string;
+  createdAt: number;
+  deviceLabel: string;
+  message: string;
+  status: 'open' | 'done';
+  doneBy: string;
+  doneAt: number | null;
+  /** aktuell registriertes Gerät des Mitglieds */
+  currentDevice: string | null;
 }
 
 export interface QuizCategory {
@@ -221,6 +239,15 @@ export const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g
 
 /** Feuerwehrpassnummer vergleichbar machen: Leerzeichen, Bindestriche, Punkte egal */
 export const normalizePass = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Telefonnummer vereinheitlichen (Österreich): +43 664 …, 0043 664 …, 0664 … → 43664… */
+export function normalizePhone(s: string): string {
+  let d = s.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) d = d.slice(1);
+  else if (d.startsWith('00')) d = d.slice(2);
+  else if (d.startsWith('0')) d = `43${d.slice(1)}`;
+  return d.replace(/\D/g, '');
+}
 
 /** Namen vergleichbar machen: Groß/klein, Umlaute (ä = ae), Akzente, Bindestriche und doppelte Leerzeichen egal */
 export const foldName = (s: string) =>

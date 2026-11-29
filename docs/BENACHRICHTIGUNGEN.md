@@ -45,6 +45,39 @@ sind. Damit sie auch kommen, wenn ein paar Stunden niemand die App öffnet, gibt
 Alternativ mit der Kommandozeile im Ordner `cron-worker/`: `npx wrangler deploy` und
 `npx wrangler secret put CRON_KEY`.
 
+## Zurücksetzung beantragen (neues Handy, Daten vergessen)
+
+- **Neues Handy, altes noch registriert:** Der Kamerad gibt am neuen Handy Vorname, Nachname und
+  Feuerwehrpassnummer ein → Hinweis „bereits ein anderes Gerät registriert“ → Knopf **„Admin um Freigabe
+  bitten“**. Hat er das alte Handy noch: dort „Mein Konto → Dieses Gerät abmelden“.
+- **Daten vergessen:** Link „Neues Handy oder Daten vergessen? Zurücksetzung beantragen“ → Vorname,
+  Nachname, **Telefonnummer**. Nur wenn alles mit den hinterlegten Daten übereinstimmt, werden die Admins
+  informiert. Die Antwort ist **immer** „Zurücksetzung wurde beantragt“ (so lässt sich nichts ausprobieren).
+  Dafür muss beim Mitglied im Admin-Bereich die **Telefonnummer** hinterlegt sein (auch im Listen-Import
+  als 6. Spalte).
+- Die Admins bekommen eine **Push-Nachricht**, eine **E-Mail** (wenn eingerichtet, siehe unten) und einen
+  Eintrag **„Offene Anfragen auf Zurücksetzung“** oben im Admin-Bereich → **„Altes Gerät entfernen &
+  erledigt“**. Danach kann sich der Kamerad am neuen Handy registrieren. Zurückgesetzt wird nie automatisch.
+
+## E-Mail an die Admins einrichten (kostenlos, Resend)
+
+Cloudflare kann im Gratis-Tarif ohne eigene Domain keine E-Mails verschicken. Dafür gibt es den
+Gratis-Dienst **Resend** (3.000 E-Mails pro Monat). **Ohne eigene Domain schickt Resend nur an die
+E-Mail-Adresse, mit der das Konto angelegt wurde** – diese Adresse ist dann die Admin-Adresse
+(z. B. eine gemeinsame Kommando-Adresse, auf die alle Admins Zugriff haben).
+
+1. Auf **resend.com** mit der Admin-Adresse ein kostenloses Konto anlegen (Zugang in KeePass speichern).
+2. In Resend → **API Keys → Create API Key** (Berechtigung „Sending access“) → Schlüssel kopieren und in
+   KeePass speichern.
+3. **Cloudflare → Workers & Pages → ff-sirnitz → Settings → Variables and Secrets → Add**:
+   Type **Secret**, Name `RESEND_API_KEY`, Wert = der Schlüssel. Danach **Deployments → ⋯ → Retry deployment**.
+4. In der App: **Admin-Bereich → E-Mail an die Admins** → dieselbe Adresse eintragen → **Speichern** →
+   **Probe-E-Mail**. (Die erste E-Mail kann im Spam-Ordner landen – als „kein Spam“ markieren.)
+
+Mit eigener Domain (siehe Frage zur Adresse) kann Resend an beliebige Adressen senden; dann zusätzlich die
+Domain in Resend bestätigen und in Cloudflare die Variable `MAIL_FROM` (z. B. `FF Sirnitz <app@ff-sirnitz.at>`)
+setzen.
+
 ## Grenzen (ehrlich)
 
 - Web-Push ist kein Alarm: kein eigener Alarmton, kein Durchbrechen von „Nicht stören“. Alarmiert wird

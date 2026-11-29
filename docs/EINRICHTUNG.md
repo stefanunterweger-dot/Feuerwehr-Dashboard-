@@ -149,6 +149,9 @@ registrierte Kameraden.
 - **Neues oder verlorenes Handy:** Admin-Bereich → Mitglied antippen → **Gerät entfernen**. Danach registriert
   sich der Kamerad am neuen Handy wieder mit Vorname, Nachname und Feuerwehrpassnummer. Das alte Gerät ist
   sofort abgemeldet.
+- **Neues Handy / Daten vergessen:** Die Kameraden können in der App eine Zurücksetzung beantragen; die Admins
+  bekommen Push, E-Mail (wenn eingerichtet) und eine Liste im Admin-Bereich – siehe [BENACHRICHTIGUNGEN.md](BENACHRICHTIGUNGEN.md).
+  Dafür bei den Mitgliedern die Telefonnummer hinterlegen.
 - **Anmeldung klappt nicht:** Admin-Bereich → Mitglied antippen und Vorname, Nachname, Passnummer mit dem
   Feuerwehrpass vergleichen. Die Meldung „bereits ein anderes Gerät registriert“ heißt: altes Gerät entfernen.
 - **Feuerwehrpassnummer weitergegeben?** Solange das eigene Handy registriert ist, kann sich niemand anderer mit

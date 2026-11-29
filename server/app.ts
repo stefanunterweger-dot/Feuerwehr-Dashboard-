@@ -6,6 +6,7 @@ import type { AppEnv } from './env';
 import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
 import { enqueue, eventLine, getRemindDays, getVapid, markReminder, processQueue, pushTick, queueReminders, queueSize } from './notify';
 import { validEndpoint } from './push';
+import { mailConfigured, parseEmails, sendMail } from './mail';
 import {
   checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
 } from './rettungskarten';
@@ -16,6 +17,7 @@ import {
   foldName,
   normalizeCode,
   normalizePass,
+  normalizePhone,
   type EventItem,
   type Me,
   type Member,
@@ -28,6 +30,7 @@ import {
   type PlateLinkInfo,
   type RescuePack,
   type RescueSheet,
+  type ResetRequest,
   type ImportRow,
   type RegisterMember,
   type Role,
@@ -269,8 +272,10 @@ app.post('/setup', async c => {
  * Limits (gezählt vor der Prüfung): 100 Versuche/Stunde je Anschluss (ganze Mannschaft im Feuerwehrhaus-WLAN)
  * und 10 Versuche/Stunde je Name – so lässt sich eine Passnummer nicht durchprobieren.
  */
-app.post('/register', async c => {
-  const b = await body<{ firstName: string; lastName: string; passNumber: string; deviceLabel: string }>(c);
+type LoginRow = MemberRow & { first_name: string; last_name: string; pass_number: string };
+
+/** Vorname + Nachname + Feuerwehrpassnummer prüfen (mit Begrenzung der Versuche); Mitglied oder Fehlerantwort */
+async function verifyLogin(c: C, b: { firstName?: unknown; lastName?: unknown; passNumber?: unknown }): Promise<LoginRow | Response> {
   const first = foldName(str(b.firstName, 80));
   const last = foldName(str(b.lastName, 80));
   const pass = normalizePass(str(b.passNumber, 40));
@@ -282,17 +287,40 @@ app.post('/register', async c => {
   const row = await c.env.DB.prepare(
     `SELECT m.*, l.first_name, l.last_name, l.pass_number FROM member_login l JOIN members m ON m.id = l.member_id
      WHERE l.pass_number = ? AND m.active = 1`,
-  ).bind(pass).first<MemberRow & { first_name: string; last_name: string; pass_number: string }>();
+  ).bind(pass).first<LoginRow>();
   const ok = !!row && safeEqual(foldName(row.first_name), first) && safeEqual(foldName(row.last_name), last);
-  if (!row || !ok) return fail(c, 403, LOGIN_FAILED);
+  return row && ok ? row : fail(c, 403, LOGIN_FAILED);
+}
+
+app.post('/register', async c => {
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; deviceLabel: string }>(c);
+  const row = await verifyLogin(c, b);
+  if (row instanceof Response) return row;
 
   const already = await currentDevice(c);
   if (already && already.member_id !== row.id) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert.`);
   if (already) return c.json(toMe(row)); // schon für diese Person registriert
   if (!(await registerDevice(c, row.id, deviceLabel(c, b.deviceLabel), false))) {
-    return fail(c, 409, 'Für dich ist bereits ein anderes Gerät registriert. Ein Admin kann das alte Gerät entfernen.');
+    // altes Handy noch registriert → die App bietet „Admin um Freigabe bitten“ an
+    return c.json({ error: 'Für dich ist bereits ein anderes Gerät registriert (z. B. dein altes Handy).', code: 'device-exists' }, 409);
   }
   return c.json(toMe(row));
+});
+
+/** Neues Handy, altes noch registriert: mit den (geprüften) Anmeldedaten die Admins um Freigabe bitten */
+app.post('/register/request-reset', async c => {
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; deviceLabel: string; message: string }>(c);
+  const row = await verifyLogin(c, b);
+  if (row instanceof Response) return row;
+  const device = await c.env.DB.prepare(`SELECT label FROM devices WHERE member_id = ?`).bind(row.id).first<{ label: string }>();
+  if (!device) return c.json({ ok: true, registerNow: true, message: 'Es ist kein altes Gerät mehr registriert – du kannst dich jetzt registrieren.' });
+  const label = deviceLabel(c, b.deviceLabel);
+  const message = str(b.message, 300);
+  if (await createResetRequest(c, row.id, label, message)) {
+    notifyReset(c, { id: row.id, name: row.name, device: device.label }, label, message,
+      'Vorname, Nachname und Feuerwehrpassnummer stimmen (Registrierung am neuen Gerät).');
+  }
+  return c.json({ ok: true, registerNow: false, message: 'Anfrage gesendet. Sobald ein Admin dein altes Gerät entfernt hat, tippe nochmal auf „Gerät registrieren“.' });
 });
 
 /** Notfall-Zugang: mit dem SETUP_CODE dieses Gerät als Admin registrieren (ersetzt ein altes Gerät) */
@@ -319,6 +347,83 @@ app.post('/emergency', async c => {
   await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
   const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
   return c.json(toMe(m!));
+});
+
+// ---------- Zurücksetzung beantragen (neues Handy, Daten vergessen)
+
+const RESET_DONE = 'Zurücksetzung wurde beantragt. Ein Admin meldet sich bei dir.';
+
+/** Admins informieren (Push + E-Mail), im Hintergrund */
+function notifyReset(c: C, member: { id: string; name: string; device: string | null }, label: string, message: string, check: string) {
+  const origin = new URL(c.req.url).origin;
+  const notify = async () => {
+    await c.env.DB.prepare(
+      `INSERT INTO push_queue (sub_id, payload, next_at)
+       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id WHERE m.role = 'admin' AND m.active = 1`,
+    ).bind(JSON.stringify({ title: 'Zurücksetzung beantragt', body: `${member.name} – bitte im Admin-Bereich erledigen`, url: '/#admin', tag: `reset-${member.id}` }), Date.now()).run();
+    await processQueue(c.env.DB, origin);
+    const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'notifyEmail'`).first<{ value: string }>();
+    const when = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+    await sendMail(c.env, parseEmails(row?.value ?? ''), `FF Sirnitz App: Zurücksetzung beantragt – ${member.name}`, [
+      `${member.name} hat am ${when} eine Zurücksetzung beantragt.`,
+      check,
+      '',
+      `Bisher registriertes Gerät: ${member.device ?? 'keines'}`,
+      `Gerät der Anfrage: ${label}`,
+      message ? `Nachricht: ${message}` : '',
+      '',
+      `Erledigen im Admin-Bereich der App (altes Gerät entfernen): ${origin}/#admin`,
+      'Danach kann sich der Kamerad am neuen Gerät mit Vorname, Nachname und Feuerwehrpassnummer registrieren.',
+      '',
+      'Diese E-Mail wurde automatisch von der FF-Sirnitz-App verschickt.',
+    ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n'));
+  };
+  try {
+    c.executionCtx.waitUntil(notify().catch(() => {}));
+  } catch {
+    void notify().catch(() => {});
+  }
+}
+
+/** Offene Anfrage anlegen (höchstens eine pro Stunde und Mitglied); true = neu angelegt */
+async function createResetRequest(c: C, memberId: string, label: string, message: string): Promise<boolean> {
+  const recent = await c.env.DB.prepare(`SELECT 1 FROM reset_requests WHERE member_id = ? AND status = 'open' AND created_at > ?`)
+    .bind(memberId, Date.now() - HOUR).first();
+  if (recent) return false;
+  await c.env.DB.prepare(`INSERT INTO reset_requests (id, member_id, created_at, device_label, message) VALUES (?, ?, ?, ?, ?)`)
+    .bind(randomHex(8), memberId, Date.now(), label, message).run();
+  return true;
+}
+
+/**
+ * Stimmen Vorname, Nachname und die hinterlegte Telefonnummer überein, werden die Admins informiert
+ * (E-Mail, Push, Liste im Admin-Bereich). Die Antwort ist IMMER dieselbe – so lässt sich nicht ausprobieren,
+ * welche Namen oder Nummern es gibt. Zurückgesetzt wird nie automatisch, das macht ein Admin.
+ */
+app.post('/reset-request', async c => {
+  const b = await body<{ firstName: string; lastName: string; phone: string; message: string; deviceLabel: string }>(c);
+  const first = foldName(str(b.firstName, 80));
+  const last = foldName(str(b.lastName, 80));
+  const phone = normalizePhone(str(b.phone, 40));
+  if (!first || !last || phone.length < 6) return fail(c, 400, 'Bitte Vorname, Nachname und Telefonnummer eingeben.');
+  if ((await throttled(c, 'reset', 10, HOUR)) || (await throttled(c, 'reset-all', 60, HOUR, true))) {
+    return fail(c, 429, 'Zu viele Anfragen. Bitte später nochmal probieren oder einen Admin direkt anrufen.');
+  }
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.id, m.name, l.first_name, l.last_name, d.label AS device, d.last_seen
+     FROM member_phone p JOIN members m ON m.id = p.member_id AND m.active = 1
+     JOIN member_login l ON l.member_id = m.id LEFT JOIN devices d ON d.member_id = m.id
+     WHERE p.phone = ?`,
+  ).bind(phone).all<{ id: string; name: string; first_name: string; last_name: string; device: string | null; last_seen: number | null }>();
+  const hit = results.find(r => foldName(r.first_name) === first && foldName(r.last_name) === last);
+  if (hit) {
+    const label = deviceLabel(c, b.deviceLabel);
+    const message = str(b.message, 300);
+    if (await createResetRequest(c, hit.id, label, message)) {
+      notifyReset(c, hit, label, message, 'Vorname, Nachname und Telefonnummer stimmen mit den hinterlegten Daten überein.');
+    }
+  }
+  return c.json({ ok: true, message: RESET_DONE });
 });
 
 // ---------- Angemeldet
@@ -454,12 +559,13 @@ app.get('/members', async c => {
     `SELECT m.*, d.label AS device_label, d.created_at AS device_created, d.last_seen AS device_seen,
             l.first_name, l.last_name, l.pass_number,
             (SELECT GROUP_CONCAT(g.group_id) FROM member_groups g WHERE g.member_id = m.id) AS group_ids,
+            (SELECT p.phone FROM member_phone p WHERE p.member_id = m.id) AS phone,
             (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
      FROM members m LEFT JOIN devices d ON d.member_id = m.id LEFT JOIN member_login l ON l.member_id = m.id
      ORDER BY m.name`,
   ).all<MemberRow & {
     device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number;
-    first_name: string | null; last_name: string | null; pass_number: string | null; group_ids: string | null;
+    first_name: string | null; last_name: string | null; pass_number: string | null; group_ids: string | null; phone: string | null;
   }>();
   const members: Member[] = results.map(r => ({
     ...toMe(r),
@@ -472,12 +578,22 @@ app.get('/members', async c => {
     device: r.device_created ? { label: r.device_label ?? '', createdAt: r.device_created, lastSeen: r.device_seen ?? r.device_created } : null,
     quizCount: r.quiz_count,
     groups: r.group_ids ? r.group_ids.split(',') : [],
+    phone: r.phone,
   }));
   // nach Nachname, dann Vorname (ä wie ae – wie im Telefonbuch)
   const key = (m: Member) => `${foldName(m.lastName)}\u0000${foldName(m.firstName)}`;
   members.sort((a, b) => Number(b.active) - Number(a.active) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
   return c.json(members);
 });
+
+/** Telefonnummer prüfen: leer = keine; sonst 6–15 Ziffern (international) */
+function readPhone(v: unknown): string | null | 'invalid' {
+  if (v === undefined) return null;
+  const raw = str(v, 40);
+  if (!raw) return '';
+  const p = normalizePhone(raw);
+  return p.length >= 6 && p.length <= 15 ? p : 'invalid';
+}
 
 /** Gruppen-IDs prüfen: nur vorhandene Gruppen, ohne Doppelte */
 async function validGroups(c: C, v: unknown): Promise<string[] | null> {
@@ -506,11 +622,13 @@ async function passTakenBy(c: C, pass: string, exceptId = ''): Promise<string | 
 }
 
 app.post('/members', async c => {
-  const b = await body<{ firstName: string; lastName: string; passNumber: string; rank: string; groups: string[] }>(c);
+  const b = await body<{ firstName: string; lastName: string; passNumber: string; rank: string; groups: string[]; phone: string }>(c);
   const login = readLogin(b);
   if (typeof login === 'string') return fail(c, 400, login);
   const taken = await passTakenBy(c, login.passNumber);
   if (taken) return fail(c, 409, `Diese Feuerwehrpassnummer ist schon bei ${taken} hinterlegt`);
+  const phone = readPhone(b.phone);
+  if (phone === 'invalid') return fail(c, 400, 'Telefonnummer ungültig');
   const id = randomHex(8);
   // Neue Mitglieder sind immer "Mitglied" – die Admin-Rolle vergibt ein Admin danach
   await c.env.DB.batch([
@@ -518,6 +636,7 @@ app.post('/members', async c => {
       .bind(id, `${login.firstName} ${login.lastName}`, str(b.rank, 60) || 'Feuerwehrmann/-frau', Date.now()),
     c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
     ...((await validGroups(c, b.groups)) ?? []).map(g => c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(id, g)),
+    ...(phone ? [c.env.DB.prepare(`INSERT INTO member_phone VALUES (?, ?)`).bind(id, phone)] : []),
   ]);
   return c.json({ id });
 });
@@ -550,6 +669,7 @@ app.post('/members/import', async c => {
       c.env.DB.prepare(`INSERT INTO member_login VALUES (?, ?, ?, ?)`).bind(id, login.firstName, login.lastName, login.passNumber),
       ...[...new Set(Array.isArray(row.groups) ? row.groups : [])].filter(g => knownGroups.has(g))
         .map(g => c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(id, g)),
+      ...((p => (p && p !== 'invalid' ? [c.env.DB.prepare(`INSERT INTO member_phone VALUES (?, ?)`).bind(id, p)] : []))(readPhone(row.phone))),
     );
     out.created++;
   });
@@ -561,7 +681,7 @@ app.patch('/members/:id', async c => {
   const id = c.req.param('id');
   const b = await body<{
     firstName: string; lastName: string; passNumber: string; rank: string; role: Role; aiAccess: boolean;
-    quizAccess: string[] | null; active: boolean; groups: string[];
+    quizAccess: string[] | null; active: boolean; groups: string[]; phone: string;
   }>(c);
   const me = c.get('user');
   const sets: string[] = [];
@@ -598,12 +718,19 @@ app.patch('/members/:id', async c => {
     set('active', b.active ? 1 : 0);
   }
   const groupIds = b.groups !== undefined ? await validGroups(c, b.groups) : null;
-  if (!sets.length && !groupIds) return fail(c, 400, 'Keine Änderung');
+  const phone = readPhone(b.phone);
+  if (phone === 'invalid') return fail(c, 400, 'Telefonnummer ungültig');
+  if (!sets.length && !groupIds && phone === null) return fail(c, 400, 'Keine Änderung');
 
   const stmts = sets.length ? [c.env.DB.prepare(`UPDATE members SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id)] : [];
   if (login) {
     stmts.push(c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
       .bind(id, login.firstName, login.lastName, login.passNumber));
+  }
+  if (phone !== null) {
+    stmts.push(phone
+      ? c.env.DB.prepare(`INSERT OR REPLACE INTO member_phone VALUES (?, ?)`).bind(id, phone)
+      : c.env.DB.prepare(`DELETE FROM member_phone WHERE member_id = ?`).bind(id));
   }
   if (groupIds) {
     stmts.push(c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ?`).bind(id));
@@ -634,6 +761,8 @@ app.delete('/members/:id', async c => {
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM member_phone WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM reset_requests WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM member_login WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
@@ -784,6 +913,62 @@ app.delete('/events/:id', requireAdmin, async c => {
     c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Anfragen auf Zurücksetzung (Admin)
+
+app.get('/admin/reset-requests', async c => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT r.*, m.name, d.label AS current_device FROM reset_requests r JOIN members m ON m.id = r.member_id
+     LEFT JOIN devices d ON d.member_id = r.member_id
+     WHERE r.status = 'open' OR r.created_at > ? ORDER BY r.status = 'open' DESC, r.created_at DESC LIMIT 50`,
+  ).bind(Date.now() - 30 * DAY).all<{
+    id: string; member_id: string; name: string; created_at: number; device_label: string; message: string;
+    status: 'open' | 'done'; done_by: string; done_at: number | null; current_device: string | null;
+  }>();
+  return c.json(results.map((r): ResetRequest => ({
+    id: r.id, memberId: r.member_id, name: r.name, createdAt: r.created_at, deviceLabel: r.device_label, message: r.message,
+    status: r.status, doneBy: r.done_by, doneAt: r.done_at, currentDevice: r.current_device,
+  })));
+});
+
+/** Erledigen – auf Wunsch das alte Gerät gleich entfernen (dann kann sich der Kamerad neu registrieren) */
+app.post('/admin/reset-requests/:id/done', async c => {
+  const b = await body<{ removeDevice: boolean }>(c);
+  const req = await c.env.DB.prepare(`SELECT member_id FROM reset_requests WHERE id = ?`).bind(c.req.param('id')).first<{ member_id: string }>();
+  if (!req) return fail(c, 404, 'Anfrage nicht gefunden');
+  const me = c.get('user');
+  if (b.removeDevice && req.member_id === me.id) return fail(c, 400, 'Dein eigenes Gerät meldest du unter „Mein Konto“ ab');
+  await c.env.DB.batch([
+    ...(b.removeDevice ? [
+      c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(req.member_id),
+      c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(req.member_id),
+    ] : []),
+    // alle offenen Anfragen dieses Mitglieds erledigen
+    c.env.DB.prepare(`UPDATE reset_requests SET status = 'done', done_by = ?, done_at = ? WHERE member_id = ? AND status = 'open'`)
+      .bind(me.name, Date.now(), req.member_id),
+  ]);
+  return c.json({ ok: true });
+});
+
+app.get('/admin/notify-settings', async c => {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'notifyEmail'`).first<{ value: string }>();
+  return c.json({ email: row?.value ?? '', mailConfigured: mailConfigured(c.env) });
+});
+
+app.put('/admin/notify-settings', async c => {
+  const raw = str((await body<{ email: string }>(c)).email, 300);
+  const emails = parseEmails(raw);
+  if (raw && !emails.length) return fail(c, 400, 'Bitte eine gültige E-Mail-Adresse eingeben');
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('notifyEmail', ?)`).bind(emails.join(', ')).run();
+  return c.json({ email: emails.join(', ') });
+});
+
+app.post('/admin/notify-settings/test', async c => {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'notifyEmail'`).first<{ value: string }>();
+  const res = await sendMail(c.env, parseEmails(row?.value ?? ''), 'FF Sirnitz App: Probe-E-Mail',
+    `Diese Probe-E-Mail hat ${c.get('user').name} im Admin-Bereich ausgelöst. Der E-Mail-Versand funktioniert.`);
+  return res.ok ? c.json({ ok: true }) : fail(c, 503, res.error ?? 'Versand fehlgeschlagen');
 });
 
 // ---------------------------------------------------------------- Gruppen (Züge, Atemschutz, Maschinisten …)

@@ -10,6 +10,10 @@ export interface Env {
   BLAULICHTSMS_CUSTOMER_ID?: string;
   BLAULICHTSMS_USERNAME?: string;
   BLAULICHTSMS_PASSWORD?: string;
+  /** E-Mail an die Admins über Resend (optional, Secret) – siehe docs/BENACHRICHTIGUNGEN.md */
+  RESEND_API_KEY?: string;
+  /** Absender, nur mit eigener Domain bei Resend nötig (Standard: onboarding@resend.dev) */
+  MAIL_FROM?: string;
   /** Schlüssel für den täglichen Wecker (Termin-Erinnerungen), optional – siehe cron-worker/ */
   CRON_KEY?: string;
   /** Nur für Tests: andere Adresse der BlaulichtSMS-Schnittstelle */

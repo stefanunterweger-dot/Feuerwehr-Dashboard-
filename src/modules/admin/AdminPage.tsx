@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import {
-  foldName, RANKS, type Group, type ImportResult, type ImportRow, type Member, type QuizCategory, type Role, type Settings,
+  foldName, RANKS, type Group, type ImportResult, type ImportRow, type Member, type QuizCategory, type ResetRequest, type Role, type Settings,
 } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -49,6 +49,8 @@ export function AdminPage() {
       <h2 className="page-title">Administration</h2>
       {error && <div className="banner red">{error}</div>}
 
+      <ResetRequestsCard onChanged={load} />
+
       <div className="row">
         <h3 className="grow" style={{ margin: 0 }}>Mitglieder ({active.length})</h3>
         <button className="btn small secondary" onClick={() => setImporting(true)}><ClipboardList /> Liste</button>
@@ -86,6 +88,7 @@ export function AdminPage() {
 
       <QrCard />
       <GroupsCard groups={groupList} members={active} onChanged={load} />
+      <NotifyMailCard />
       <LiveCodeCard />
       <PlateLinkCard />
       <RescueAdminCard />
@@ -256,6 +259,7 @@ function AddMemberSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose
   const [passNumber, setPassNumber] = useState('');
   const [rank, setRank] = useState<string>('Feuerwehrmann/-frau');
   const [memberGroups, setMemberGroups] = useState<string[]>([]);
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -263,7 +267,7 @@ function AddMemberSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose
     if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) return setError('Vorname, Nachname und Feuerwehrpassnummer angeben.');
     setBusy(true);
     try {
-      await api.post('/members', { firstName, lastName, passNumber, rank, groups: memberGroups });
+      await api.post('/members', { firstName, lastName, passNumber, rank, groups: memberGroups, phone });
       onSaved();
     } catch (err) {
       setError(toError(err));
@@ -282,6 +286,7 @@ function AddMemberSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose
           <label htmlFor="m-rank">Funktion</label>
           <select id="m-rank" className="input" value={rank} onChange={e => setRank(e.target.value)}>{RANKS.map(r => <option key={r}>{r}</option>)}</select>
         </div>
+        <PhoneField value={phone} onChange={setPhone} />
         <GroupPicker groups={groups} value={memberGroups} onChange={setMemberGroups} />
         <p className="small muted" style={{ margin: 0 }}>
           Danach öffnet das Mitglied die App und registriert sein Handy mit genau diesen drei Angaben.
@@ -349,7 +354,7 @@ function ImportSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose: (
       <div className="stack">
         <h2>Mitglieder aus Liste</h2>
         <p className="small muted" style={{ margin: 0 }}>
-          Pro Zeile ein Mitglied: <b>Vorname; Nachname; Feuerwehrpassnummer</b> (optional <b>; Funktion; Zuteilung</b>, z. B. „1. Zug / Atemschutz“).
+          Pro Zeile ein Mitglied: <b>Vorname; Nachname; Feuerwehrpassnummer</b> (optional <b>; Funktion; Zuteilung; Telefon</b>, Zuteilung z. B. „1. Zug / Atemschutz“).
           Spalten aus Excel kopieren geht auch. Schon vorhandene Passnummern werden übersprungen.
         </p>
         <textarea className="input" rows={7} value={text} onChange={e => { setText(e.target.value); setResult(null); }}
@@ -402,10 +407,10 @@ function parseList(text: string, groups: Group[] = []): ImportRow[] {
     }
     // Kopfzeile aus Excel überspringen
     if (/^vorname$/i.test(parts[0] ?? '')) return [];
-    const [firstName = '', lastName = '', passNumber = '', rank = '', zuteilung = ''] = parts;
+    const [firstName = '', lastName = '', passNumber = '', rank = '', zuteilung = '', phone = ''] = parts;
     const ids = zuteilung.split(/[,/+]/).map(x => foldName(x)).filter(Boolean)
       .map(n => groups.find(g => foldName(g.name) === n)?.id).filter((x): x is string => !!x);
-    return [{ firstName, lastName, passNumber, ...(rank ? { rank } : {}), ...(ids.length ? { groups: ids } : {}) }];
+    return [{ firstName, lastName, passNumber, ...(rank ? { rank } : {}), ...(ids.length ? { groups: ids } : {}), ...(phone ? { phone } : {}) }];
   });
 }
 
@@ -420,6 +425,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
   const [passNumber, setPassNumber] = useState(member.passNumber ?? '');
   const [rank, setRank] = useState(member.rank);
   const [memberGroups, setMemberGroups] = useState<string[]>(member.groups);
+  const [phone, setPhone] = useState(member.phone ? formatPhone(member.phone) : '');
   const [role, setRole] = useState<Role>(member.role);
   const [allQuiz, setAllQuiz] = useState(member.quizAccess === null);
   const [quiz, setQuiz] = useState<string[]>(member.quizAccess ?? []);
@@ -439,6 +445,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
   const save = () => void run(() => api.patch(`/members/${member.id}`, {
     ...(loginChanged ? { firstName, lastName, passNumber } : {}),
     rank, role, quizAccess: allQuiz ? null : quiz, groups: memberGroups,
+    ...(phone !== (member.phone ? formatPhone(member.phone) : '') ? { phone } : {}),
   }));
 
   const removeDevice = () => {
@@ -496,6 +503,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
           </select>
           {self && <span className="small muted">Die eigene Admin-Rolle kann nur ein anderer Admin ändern.</span>}
         </div>
+        <PhoneField value={phone} onChange={setPhone} />
         <GroupPicker groups={groups} value={memberGroups} onChange={setMemberGroups} />
         <div className="field">
           <label>Ausbildung – freigegebene Kategorien</label>
@@ -600,6 +608,115 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
           value={days ?? ''} onChange={e => setDays(Number(e.target.value) || null)} />
         <button className="btn small secondary" disabled={!days} onClick={saveDays}>Speichern</button>
       </div>
+      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+    </div>
+  );
+}
+
+/** 436641234567 → +43 664 1234567 (nur Anzeige) */
+function formatPhone(p: string): string {
+  return p.startsWith('43') ? `+43 ${p.slice(2, 5)} ${p.slice(5)}` : `+${p}`;
+}
+
+function PhoneField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor="m-phone">Telefonnummer (optional)</label>
+      <input id="m-phone" className="input" type="tel" inputMode="tel" value={value} onChange={e => onChange(e.target.value)}
+        placeholder="z. B. 0664 1234567" autoComplete="off" />
+      <span className="small muted">Damit kann das Mitglied „Zurücksetzung beantragen“ (neues Handy, Daten vergessen).</span>
+    </div>
+  );
+}
+
+/** Offene Anfragen auf Zurücksetzung (Name + Telefonnummer haben gepasst) */
+function ResetRequestsCard({ onChanged }: { onChanged: () => void }) {
+  const toError = useApiError();
+  const [list, setList] = useState<ResetRequest[]>([]);
+  const [error, setError] = useState('');
+  const load = useCallback(() => {
+    api.get<ResetRequest[]>('/admin/reset-requests').then(setList).catch(() => {});
+  }, []);
+  useEffect(load, [load]);
+
+  const done = async (r: ResetRequest, removeDevice: boolean) => {
+    if (removeDevice && !confirm(`Altes Gerät von ${r.name} entfernen? Danach kann sich ${r.name} mit Vorname, Nachname und Feuerwehrpassnummer neu registrieren.`)) return;
+    try {
+      await api.post(`/admin/reset-requests/${r.id}/done`, { removeDevice });
+      load();
+      onChanged();
+    } catch (err) {
+      setError(toError(err));
+    }
+  };
+
+  const open = list.filter(r => r.status === 'open');
+  if (!open.length) return null;
+  return (
+    <div className="card stack" style={{ borderLeft: '4px solid var(--orange)' }}>
+      <h3><TriangleAlert /> Offene Anfragen auf Zurücksetzung ({open.length})</h3>
+      {open.map(r => (
+        <div key={r.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
+          <div style={{ fontWeight: 700 }}>{r.name}</div>
+          <div className="small muted">
+            {formatDateTime(r.createdAt)} · Anfrage von: {r.deviceLabel || 'unbekannt'} · registriert: {r.currentDevice ?? 'kein Gerät'}
+          </div>
+          {r.message && <div className="small">„{r.message}“</div>}
+          <div className="small muted">Name und Telefonnummer stimmen. Tipp: kurz zurückrufen und nachfragen.</div>
+          <div className="btn-row">
+            {r.currentDevice
+              ? <button className="btn small" onClick={() => void done(r, true)}>Altes Gerät entfernen & erledigt</button>
+              : <button className="btn small" onClick={() => void done(r, false)}>Erledigt</button>}
+            {r.currentDevice && <button className="btn small ghost" onClick={() => void done(r, false)}>Nur erledigt</button>}
+          </div>
+        </div>
+      ))}
+      {error && <div className="msg error">{error}</div>}
+    </div>
+  );
+}
+
+/** E-Mail-Adresse der Admins für Benachrichtigungen (z. B. Zurücksetzung beantragt) */
+function NotifyMailCard() {
+  const toError = useApiError();
+  const [email, setEmail] = useState('');
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    api.get<{ email: string; mailConfigured: boolean }>('/admin/notify-settings')
+      .then(r => { setEmail(r.email); setConfigured(r.mailConfigured); }).catch(() => {});
+  }, []);
+  const save = async () => {
+    try {
+      const r = await api.put<{ email: string }>('/admin/notify-settings', { email });
+      setEmail(r.email);
+      setMsg({ ok: true, text: 'Gespeichert.' });
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  const test = async () => {
+    try {
+      await api.post('/admin/notify-settings/test');
+      setMsg({ ok: true, text: 'Probe-E-Mail verschickt.' });
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  return (
+    <div className="card stack">
+      <h3><Share2 /> E-Mail an die Admins</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        An diese Adresse(n) geht z. B. „Zurücksetzung beantragt“. Mehrere Adressen mit Komma trennen.
+        {configured === false && ' Noch nicht aktiv: dafür in Cloudflare das Secret RESEND_API_KEY hinterlegen (Anleitung: docs/BENACHRICHTIGUNGEN.md). Bis dahin informiert die App die Admins per Push und hier in der Liste.'}
+      </p>
+      <form className="stack" style={{ gap: 8 }} onSubmit={e => { e.preventDefault(); void save(); }}>
+        <input className="input small" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="admin@beispiel.at" aria-label="Admin-E-Mail-Adresse" />
+        <div className="btn-row">
+          <button className="btn secondary">Speichern</button>
+          <button type="button" className="btn ghost" disabled={!configured || !email} onClick={() => void test()}>Probe-E-Mail</button>
+        </div>
+      </form>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
     </div>
   );

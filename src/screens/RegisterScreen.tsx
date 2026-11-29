@@ -6,7 +6,7 @@ import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
 import { LoginLogos } from '../components/LoginLogos';
 
-type Mode = 'register' | 'emergency';
+type Mode = 'register' | 'emergency' | 'reset';
 
 /**
  * Gerät registrieren: einmal Vorname, Nachname und Feuerwehrpassnummer eingeben – stimmen die Angaben mit
@@ -30,13 +30,15 @@ export function RegisterScreen() {
     <div className="login">
       <LoginLogos />
       <h1>FF Sirnitz</h1>
-      <div className="sub">{mode === 'register' ? 'Gerät registrieren' : 'Notfall-Zugang für Admins'}</div>
+      <div className="sub">{mode === 'register' ? 'Gerät registrieren' : mode === 'reset' ? 'Zurücksetzung beantragen' : 'Notfall-Zugang für Admins'}</div>
 
       <div className="login-card">
         {needsInstall ? (
           <InstallHint onContinue={() => setNeedsInstall(false)} />
         ) : mode === 'register' ? (
-          <RegisterForm setError={setError} />
+          <RegisterForm setError={setError} onReset={() => switchMode('reset')} />
+        ) : mode === 'reset' ? (
+          <ResetForm setError={setError} onBack={() => switchMode('register')} />
         ) : (
           <EmergencyFlow setError={setError} />
         )}
@@ -45,7 +47,7 @@ export function RegisterScreen() {
         {startError && (
           <button type="button" className="btn ghost small" onClick={() => void refresh()}>Erneut verbinden</button>
         )}
-        {!needsInstall && (
+        {!needsInstall && mode !== 'reset' && (
           <button type="button" className="link small" style={{ alignSelf: 'center' }}
             onClick={() => switchMode(mode === 'register' ? 'emergency' : 'register')}>
             {mode === 'register' ? <><KeyRound size={13} style={{ verticalAlign: '-2px' }} /> Notfall-Zugang für Admins</> : 'Zurück zur normalen Registrierung'}
@@ -56,7 +58,7 @@ export function RegisterScreen() {
   );
 }
 
-function RegisterForm({ setError }: { setError: (s: string) => void }) {
+function RegisterForm({ setError, onReset }: { setError: (s: string) => void; onReset: () => void }) {
   const { signedIn } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -64,6 +66,9 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
   const [busy, setBusy] = useState(false);
   // nach falschen Daten alle drei Felder rot markieren (welches falsch ist, verrät der Server bewusst nicht)
   const [wrong, setWrong] = useState(false);
+  // neues Handy, altes noch registriert → Admin um Freigabe bitten
+  const [deviceExists, setDeviceExists] = useState(false);
+  const [requested, setRequested] = useState('');
   const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setWrong(false); };
 
   const submit = async () => {
@@ -73,10 +78,35 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
     setBusy(true);
     setError('');
     setWrong(false);
+    setDeviceExists(false);
     try {
       signedIn(await api.post<Me>('/register', { firstName, lastName, passNumber, deviceLabel: deviceLabel() }));
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) setWrong(true);
+      if (err instanceof ApiError && err.code === 'device-exists') {
+        setDeviceExists(true);
+        return;
+      }
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestReset = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post<{ message: string; registerNow: boolean }>('/register/request-reset', {
+        firstName, lastName, passNumber, deviceLabel: deviceLabel(), message: 'Neues Handy',
+      });
+      if (r.registerNow) {
+        setDeviceExists(false);
+        setBusy(false);
+        return void submit();
+      }
+      setRequested(r.message);
+    } catch (err) {
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -104,10 +134,88 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
           autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" required />
         <div className="small muted">So wie sie in deinem Feuerwehrpass steht.</div>
       </div>
+      {deviceExists && (
+        <div className="banner orange stack" style={{ gap: 8 }}>
+          <div>
+            <b>Für dich ist bereits ein anderes Gerät registriert</b> (z. B. dein altes Handy).
+            {requested ? <> {requested}</> : <> Hast du das alte Handy noch: dort unter „Mein Konto → Dieses Gerät abmelden“. Sonst die Admins um Freigabe bitten:</>}
+          </div>
+          {!requested && (
+            <button type="button" className="btn small" disabled={busy} onClick={() => void requestReset()}>Admin um Freigabe bitten</button>
+          )}
+        </div>
+      )}
       <button className="btn" disabled={busy}>{busy ? 'Prüfe …' : 'Gerät registrieren'}</button>
       <p className="small muted" style={{ margin: 0 }}>
         Klappt es nicht? Ein Admin prüft deine Daten in der App oder entfernt dein altes Handy.
       </p>
+      <button type="button" className="link small" style={{ alignSelf: 'flex-start' }} onClick={onReset}>
+        Neues Handy oder Daten vergessen? Zurücksetzung beantragen
+      </button>
+    </form>
+  );
+}
+
+/** Zurücksetzung beantragen: Vorname, Nachname, Telefonnummer – die Antwort ist immer gleich */
+function ResetForm({ setError, onBack }: { setError: (s: string) => void; onBack: () => void }) {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState('');
+
+  const submit = async () => {
+    if (!firstName.trim() || !lastName.trim() || !phone.trim()) return setError('Bitte Vorname, Nachname und Telefonnummer eingeben.');
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post<{ message: string }>('/reset-request', { firstName, lastName, phone, message, deviceLabel: deviceLabel() });
+      setDone(r.message);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <div className="stack" style={{ gap: 12 }}>
+        <div className="banner green">{done}</div>
+        <p className="small muted" style={{ margin: 0 }}>
+          Sobald ein Admin dein altes Gerät entfernt hat, kannst du dich hier mit Vorname, Nachname und Feuerwehrpassnummer neu registrieren.
+        </p>
+        <button className="btn secondary" onClick={onBack}>Zurück zur Registrierung</button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="stack" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
+      <p className="small muted" style={{ margin: 0 }}>
+        Für ein neues Handy oder wenn du deine Daten nicht mehr weißt: Ein Admin wird informiert und meldet sich bei dir.
+      </p>
+      <div className="field">
+        <label htmlFor="z-first">Vorname</label>
+        <input id="z-first" className="input" value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" required />
+      </div>
+      <div className="field">
+        <label htmlFor="z-last">Nachname</label>
+        <input id="z-last" className="input" value={lastName} onChange={e => setLastName(e.target.value)} autoComplete="family-name" required />
+      </div>
+      <div className="field">
+        <label htmlFor="z-phone">Telefonnummer</label>
+        <input id="z-phone" className="input" type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)}
+          autoComplete="tel" placeholder="z. B. 0664 1234567" required />
+        <div className="small muted">Die Nummer, die bei der Feuerwehr hinterlegt ist.</div>
+      </div>
+      <div className="field">
+        <label htmlFor="z-msg">Nachricht (optional)</label>
+        <input id="z-msg" className="input" value={message} onChange={e => setMessage(e.target.value)} maxLength={300} placeholder="z. B. neues Handy" />
+      </div>
+      <button className="btn" disabled={busy}>{busy ? 'Sendet …' : 'Zurücksetzung beantragen'}</button>
+      <button type="button" className="btn ghost" onClick={onBack}>Zurück</button>
     </form>
   );
 }

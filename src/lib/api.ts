@@ -2,7 +2,7 @@
 // so lässt sich der Server-Anbieter später wechseln, ohne die Oberfläche anzufassen.
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public code?: string) {
     super(message);
   }
 }
@@ -39,7 +39,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch {
     throw new OfflineError(); // Antwort abgebrochen (schwaches Netz) – nie als leeren Erfolg werten
   }
-  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error ?? `Fehler ${res.status}`);
+  if (!res.ok) {
+    const d = data as { error?: string; code?: string };
+    throw new ApiError(res.status, d.error ?? `Fehler ${res.status}`, d.code);
+  }
   window.dispatchEvent(new Event('ffs-server-ok')); // App weiß: Server ist wieder erreichbar
   return data as T;
 }

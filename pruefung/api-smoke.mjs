@@ -388,6 +388,57 @@ await step('Übungsplan: Admin lädt PDF je Jahr hoch, Kameraden sehen nur das a
   assert.equal((await admin('GET', '/docs/uebungsplan')).data.docs.length, 1);
 });
 
+await step('Zurücksetzung: Name + Telefon prüfen, immer gleiche Antwort, Admin erledigt', async () => {
+  assert.equal((await admin('PATCH', '/members/' + maxId, { phone: 'abc' })).status, 400);
+  assert.equal((await admin('PATCH', '/members/' + maxId, { phone: '0664 / 123 45 67' })).status, 200);
+  assert.equal((await admin('GET', '/members')).data.find(m => m.id === maxId).phone, '436641234567');
+  const msg = 'Zurücksetzung wurde beantragt. Ein Admin meldet sich bei dir.';
+  const wrong = await anon('POST', '/reset-request', { firstName: 'Max', lastName: 'Muster', phone: '0664 9999999' });
+  assert.equal(wrong.status, 200);
+  assert.equal(wrong.data.message, msg, 'gleiche Antwort ohne Treffer');
+  assert.equal((await admin('GET', '/admin/reset-requests')).data.length, 0, 'ohne Treffer keine Anfrage');
+  const right = await anon('POST', '/reset-request', { firstName: 'max', lastName: 'MUSTER', phone: '+43 664 1234567', message: 'neues Handy' });
+  assert.equal(right.data.message, msg);
+  await anon('POST', '/reset-request', { firstName: 'Max', lastName: 'Muster', phone: '00436641234567' });
+  const list = (await admin('GET', '/admin/reset-requests')).data;
+  assert.equal(list.length, 1, 'höchstens eine offene Anfrage pro Stunde');
+  assert.equal(list[0].name, 'Max Muster');
+  assert.equal(list[0].message, 'neues Handy');
+  assert.equal((await maxNow('GET', '/admin/reset-requests')).status, 403);
+  assert.equal((await admin('POST', `/admin/reset-requests/${list[0].id}/done`, { removeDevice: false })).status, 200);
+  assert.equal((await admin('GET', '/admin/reset-requests')).data[0].status, 'done');
+  assert.equal((await anon('POST', '/reset-request', { firstName: 'Max' })).status, 400);
+});
+
+await step('Neues Handy, altes noch registriert: Admin um Freigabe bitten, Admin entfernt altes Gerät', async () => {
+  const phone2 = device();
+  const r = await phone2('POST', '/register', MAX);
+  assert.equal(r.status, 409);
+  assert.equal(r.data.code, 'device-exists');
+  assert.equal((await phone2('POST', '/register/request-reset', { ...MAX, passNumber: '000000' })).status, 403, 'nur mit richtigen Daten');
+  const req = await phone2('POST', '/register/request-reset', { ...MAX, deviceLabel: 'Neues iPhone' });
+  assert.equal(req.status, 200);
+  assert.equal(req.data.registerNow, false);
+  const open = (await admin('GET', '/admin/reset-requests')).data.filter(x => x.status === 'open');
+  assert.equal(open.length, 1);
+  assert.equal(open[0].deviceLabel, 'Neues iPhone');
+  assert.equal((await admin('POST', `/admin/reset-requests/${open[0].id}/done`, { removeDevice: true })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).status, 401, 'altes Gerät abgemeldet');
+  assert.equal((await phone2('POST', '/register', MAX)).status, 200, 'neues Handy kann sich registrieren');
+  maxNow = phone2;
+});
+
+await step('Admin-E-Mail-Adresse: nur gültige Adressen, Probe ohne E-Mail-Dienst meldet das deutlich', async () => {
+  assert.equal((await maxNow('PUT', '/admin/notify-settings', { email: 'a@b.at' })).status, 403);
+  assert.equal((await admin('PUT', '/admin/notify-settings', { email: 'kein-mail' })).status, 400);
+  assert.equal((await admin('PUT', '/admin/notify-settings', { email: 'kommando@ff-beispiel.at, ' })).data.email, 'kommando@ff-beispiel.at');
+  const s = (await admin('GET', '/admin/notify-settings')).data;
+  assert.equal(s.mailConfigured, false);
+  const t = await admin('POST', '/admin/notify-settings/test', {});
+  assert.equal(t.status, 503);
+  assert.match(t.data.error, /RESEND_API_KEY/);
+});
+
 await step('Fremde Webseite (CSRF) wird mit 403 abgewiesen, nicht mit 500', async () => {
   const res = await fetch(BASE + '/api/logout', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'https://evil.example' }, body: 'x=1' });
   assert.equal(res.status, 403);

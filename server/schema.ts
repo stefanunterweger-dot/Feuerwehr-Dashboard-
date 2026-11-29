@@ -191,6 +191,24 @@ const MIGRATIONS: string[][] = [
       PRIMARY KEY (kind, year, idx)
     )`,
   ],
+  // 9: Telefonnummer je Mitglied, Anfragen auf Zurücksetzung (neues Handy / Daten vergessen)
+  [
+    `CREATE TABLE IF NOT EXISTS member_phone (
+      member_id TEXT PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+      phone TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS reset_requests (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      device_label TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      done_by TEXT NOT NULL DEFAULT '',
+      done_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS reset_requests_status ON reset_requests (status, created_at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;
