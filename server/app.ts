@@ -47,7 +47,7 @@ const DAY = 86_400_000;
 const HOUR = 3_600_000;
 const LIVE_HOST = 'feuerwehr.einsatz.or.at';
 const PASS_RULE = /^[A-Z0-9]{3,20}$/;
-const LOGIN_FAILED = 'Angaben stimmen nicht. Bitte Vorname, Nachname und Feuerwehrpassnummer genau so eingeben, wie sie im Feuerwehrpass stehen – oder einen Admin fragen.';
+const LOGIN_FAILED = 'Daten falsch – bitte geben Sie die korrekten Daten ein (Vorname, Nachname und Feuerwehrpassnummer wie im Feuerwehrpass).';
 
 type C = Context<AppEnv>;
 

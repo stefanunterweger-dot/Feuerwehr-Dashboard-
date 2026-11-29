@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, KeyRound, Share, SquarePlus } from 'lucide-react';
 import type { Me, RegisterMember } from '../../shared/types';
-import { api, errorText } from '../lib/api';
+import { api, ApiError, errorText } from '../lib/api';
 import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
 import { LoginLogos } from '../components/LoginLogos';
@@ -62,6 +62,9 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
   const [lastName, setLastName] = useState('');
   const [passNumber, setPassNumber] = useState('');
   const [busy, setBusy] = useState(false);
+  // nach falschen Daten alle drei Felder rot markieren (welches falsch ist, verrät der Server bewusst nicht)
+  const [wrong, setWrong] = useState(false);
+  const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setWrong(false); };
 
   const submit = async () => {
     if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) {
@@ -69,9 +72,11 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
     }
     setBusy(true);
     setError('');
+    setWrong(false);
     try {
       signedIn(await api.post<Me>('/register', { firstName, lastName, passNumber, deviceLabel: deviceLabel() }));
     } catch (err) {
+      if (err instanceof ApiError && err.status === 403) setWrong(true);
       setError(errorText(err));
     } finally {
       setBusy(false);
@@ -85,17 +90,17 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
       </p>
       <div className="field">
         <label htmlFor="r-first">Vorname</label>
-        <input id="r-first" className="input" value={firstName} onChange={e => setFirstName(e.target.value)}
+        <input id="r-first" className="input" value={firstName} onChange={edit(setFirstName)} aria-invalid={wrong || undefined}
           autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" required />
       </div>
       <div className="field">
         <label htmlFor="r-last">Nachname</label>
-        <input id="r-last" className="input" value={lastName} onChange={e => setLastName(e.target.value)}
+        <input id="r-last" className="input" value={lastName} onChange={edit(setLastName)} aria-invalid={wrong || undefined}
           autoComplete="family-name" autoCapitalize="words" enterKeyHint="next" required />
       </div>
       <div className="field">
         <label htmlFor="r-pass">Feuerwehrpassnummer</label>
-        <input id="r-pass" className="input" value={passNumber} onChange={e => setPassNumber(e.target.value)}
+        <input id="r-pass" className="input" value={passNumber} onChange={edit(setPassNumber)} aria-invalid={wrong || undefined}
           autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" required />
         <div className="small muted">So wie sie in deinem Feuerwehrpass steht.</div>
       </div>
