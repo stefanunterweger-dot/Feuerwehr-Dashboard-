@@ -1,0 +1,13 @@
+{
+ "make": {
+  "id": "ferrari",
+  "name": "Ferrari",
+  "portal": "https://techinfo.ferrari.com/static/security",
+  "aliases": [
+   "Ferrari S.p.A."
+  ],
+  "coverage": "Ferrari TechInfo, Bereich „Security“ für Pannenhilfe, Rettungskräfte und Feuerwehr: laut Suchmaschinen-Auszug der Seite Rescue Sheets (Englisch/Französisch) und Emergency Response Guides u. a. für 812 Competizione, Daytona SP3, Purosangue, 12Cilindri (Verbrenner) sowie SF90, 296 GTB/GTS, SF90XX, F80, 849 Testarossa (Hybrid).",
+  "notes": "Seite war aus unserer Umgebung nicht abrufbar (TLS-Fehler über den Proxy bzw. HTTP 503; ferrari.com selbst liefert HTTP 403) – nur Portal-Link, keine Einzel-PDFs. Deutsche Blätter nicht bekannt."
+ },
+ "sheets": []
+}

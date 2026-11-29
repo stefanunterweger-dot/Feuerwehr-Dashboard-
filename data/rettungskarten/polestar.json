@@ -1,0 +1,40 @@
+{
+ "make": {
+  "id": "polestar",
+  "name": "Polestar",
+  "portal": "https://www.polestartechhub.com/",
+  "aliases": [
+   "Polestar Performance",
+   "PS1",
+   "PS2",
+   "PS3",
+   "PS4"
+  ],
+  "coverage": "Offizielle deutsche Rettungsdatenblätter auf polestar.com: Sammelblatt Polestar 1 (PHEV) + Polestar 2 (BEV), Stand 12/2020, sowie Polestar 3 (BEV). Weitere Leitfäden (u. a. Polestar 4, Polestar 2 ab Facelift, Polestar 5) im Polestar Tech Hub unter „Vehicle Emergency Response Guides“.",
+  "notes": "Polestar hat keine öffentliche Rettungskarten-Übersichtsseite auf polestar.com; der Polestar Tech Hub verbietet automatischen Zugriff per robots.txt und wurde daher nicht ausgelesen – nur Portal-Link. Für Polestar 4/5 und neuere Polestar-2-Ausführungen bitte im Tech Hub nachschlagen. Das Polestar-1/2-Blatt ist von 12/2020 (ältere Ausstattungsstände)."
+ },
+ "sheets": [
+  {
+   "model": "Polestar 1 / Polestar 2",
+   "variant": "Sammel-Rettungsdatenblatt Version 1.1 (Stand 12/2020)",
+   "body": "Coupé / Fließheck-Limousine",
+   "from": 2019,
+   "to": null,
+   "drives": "PE",
+   "url": "https://www.polestar.com/dato-assets/11286/1608299341-rettungsdatenblatter-gesamt.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Polestar 3",
+   "variant": "BEV",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.polestar.com/dato-assets/11286/1709656500-rettungsdatenblatt_ps3.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

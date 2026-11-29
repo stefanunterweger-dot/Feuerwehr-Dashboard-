@@ -1,0 +1,131 @@
+{
+ "make": {
+  "id": "volvotrucks",
+  "name": "Volvo Trucks",
+  "portal": "https://www.volvotrucks.de/de-de/trucks/information/rettungskarten.html",
+  "aliases": [
+   "Volvo Lkw",
+   "Volvo FH",
+   "Volvo FM",
+   "Volvo FMX",
+   "Volvo FE",
+   "Volvo FL",
+   "Volvo Trucks Austria"
+  ],
+  "coverage": "Offizielle Seite „Rettungsleitfäden für Volvo Trucks“ (volvotrucks.de, Deutsch): FH/FM/FMX ab 2024, FH ab 2014, FH/FM bis 2013, FE/FL bis 2012, FH/FM/FMX Electric (ab 2022), FE/FL Electric (ab 2020 und ab 2022), FH/FM LNG (ab 2018), FE CNG (ab 2014) und Gas-Lkw FM/FH/FE bis 2018.",
+  "notes": "Die neueren Leitfäden (FH/FM/FMX ab 2024, Electric 2022, LNG, CNG) gibt es nur als iPaper-Blätterkatalog auf brochures.volvotrucks.com – der dortige PDF-Download läuft über .ashx-Adressen, die laut robots.txt gesperrt sind; daher hier der Katalog-Link (verified=false, öffnet im Browser). Ältere Leitfäden sind direkte PDFs. Volvo Trucks bietet zusätzlich die fahrzeuggenaue Online-Rettungsinfo per Fahrgestellnummer/Kennzeichen unter https://vehicleinfo.volvotrucks.com/ (frühere globale Seite „Emergency information“ leitet dorthin um; nicht als Liste abrufbar). Kein eigenes Rettungsblatt für FM/FMX 2013–2023 – dafür FH-Leitfaden bzw. vehicleinfo nutzen. Baujahre lt. Portalangabe („Produktionsbeginn“/„bis“).",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "FH / FM / FMX",
+   "variant": "ab 2024 (Produktionsbeginn 2024) – Rettungsleitfaden (Online-Blätterkatalog, kein Direkt-PDF)",
+   "body": "Lkw",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://brochures.volvotrucks.com/de/volvo-trucks/rettungsleitfaeden/rettungsleitfaden-volvo-fh-2024/",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "FH",
+   "variant": "Rettungsleitfaden, Stand 2014 (Portal: „FH (ab 2014)“)",
+   "body": "Lkw",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.volvotrucks.de/content/dam/volvo-trucks/markets/germany/informationen/rettungsleitfaden/volvo-fh/rettungsleitfaden_volvo-fh_bis-2014.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "FH / FM",
+   "variant": "bis 2013 – Rettungsleitfaden (Stand 2013)",
+   "body": "Lkw",
+   "from": null,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://www.volvotrucks.de/content/dam/volvo-trucks/markets/germany/informationen/rettungsleitfaden/volvo-fm/rettungsleitfaden_volvo-fh-fm_bis-2013.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "FE / FL",
+   "variant": "bis 2012 – Rettungsleitfaden (Stand 2012)",
+   "body": "Lkw (Verteiler)",
+   "from": null,
+   "to": 2012,
+   "drives": "V",
+   "url": "https://www.volvotrucks.de/content/dam/volvo-trucks/markets/germany/informationen/rettungsleitfaden/volvo-fl-fe/rettungsleitfaden_volvo-fl-fe_bis-2012.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "FH Electric / FM Electric / FMX Electric",
+   "variant": "Produktionsbeginn 2022 – Rettungsleitfaden (Online-Blätterkatalog, kein Direkt-PDF)",
+   "body": "Lkw",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://brochures.volvotrucks.com/de/volvo-trucks/rettungsleitfaeden/rettungsleitfaden-volvo-fh-electric-fm-electric-fmx-electric/",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "FE Electric / FL Electric",
+   "variant": "Produktionsbeginn 2022 – Rettungsleitfaden (Online-Blätterkatalog, kein Direkt-PDF)",
+   "body": "Lkw (Verteiler)",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://brochures.volvotrucks.com/de/volvo-trucks/rettungsleitfaeden/rettungsleitfaden-volvo-fe-electric-volvo-fl-electric_2022/",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "FE Electric / FL Electric",
+   "variant": "Produktionsbeginn 2020 – Rettungsleitfaden",
+   "body": "Lkw (Verteiler)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvotrucks.de/content/dam/volvo-trucks/markets/germany/informationen/rettungsleitfaden/alternative-antriebe/rettungsleitfaden_volvo-fe-electric-fe-electric_ab-2020.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "FH LNG / FM LNG",
+   "variant": "Produktionsbeginn 2018 – Rettungsleitfaden (Online-Blätterkatalog, kein Direkt-PDF)",
+   "body": "Lkw",
+   "from": 2018,
+   "to": null,
+   "drives": "G",
+   "url": "https://brochures.volvotrucks.com/de/volvo-trucks/rettungsleitfaeden/rettungsleitfaden-volvo-fh-lng-volvo-fm-lng/",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "FE CNG",
+   "variant": "Produktionsbeginn 2014 – Rettungsleitfaden (Online-Blätterkatalog, kein Direkt-PDF)",
+   "body": "Lkw (Verteiler)",
+   "from": 2014,
+   "to": null,
+   "drives": "G",
+   "url": "https://brochures.volvotrucks.com/de/volvo-trucks/rettungsleitfaeden/rettungsleitfaden-volvo-fe-cng/",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "FM / FH / FE (Gas, alternative Antriebe)",
+   "variant": "bis 2018 – Rettungsleitfaden alternative Antriebe (Gas/Methan-Diesel, Stand 2018)",
+   "body": "Lkw",
+   "from": null,
+   "to": 2018,
+   "drives": "GH",
+   "url": "https://www.volvotrucks.de/content/dam/volvo-trucks/markets/germany/informationen/rettungsleitfaden/alternative-antriebe/rettungsleitfaden_alternative-antriebe_volvo-fm-fh-fe_bis-2018.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

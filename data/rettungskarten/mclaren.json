@@ -1,0 +1,13 @@
+{
+ "make": {
+  "id": "mclaren",
+  "name": "McLaren",
+  "portal": "https://cars.mclaren.com/de_de/ownership",
+  "aliases": [
+   "McLaren Automotive"
+  ],
+  "coverage": "Kein öffentliches Rettungskarten-Angebot auf cars.mclaren.com gefunden (Sitemap aller Länder und Besitzerbereich geprüft).",
+  "notes": "McLaren veröffentlicht keine Rettungsdatenblätter frei auf der eigenen Website. Portal-Link führt zum Besitzerbereich. Für Artura/750S/W1 (Hybrid bzw. Carbon-Monocoque) Rettungsdatenblatt über Euro Rescue oder McLaren-Händler beschaffen."
+ },
+ "sheets": []
+}

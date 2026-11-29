@@ -1,0 +1,28 @@
+{
+ "make": {
+  "id": "lynkco",
+  "name": "Lynk & Co",
+  "portal": "https://www.lynkco.com/de-at/help/service-information",
+  "aliases": [
+   "Lynk & Co",
+   "Lynk&Co",
+   "Lynk and Co",
+   "LynkCo"
+  ],
+  "coverage": "Keine öffentliche Rettungsblatt-Übersicht auf lynkco.com gefunden; auf dem offiziellen Lynk-&-Co-CDN (owscd.lynkco.com) liegt das Rettungsblatt des 01 PHEV (ab Modelljahr 2022, englisch, erstellt mit Moditech).",
+  "notes": "Lynk & Co Österreich/Deutschland (lynkco.com/de-at) verlinkt keine Rettungsblätter (Hilfe-/Service-Seiten geprüft). Für 01 (Hybrid, Facelift), 02 und 08 wurden keine vom Hersteller gehosteten Blätter gefunden – laut Euro NCAP existieren Rettungsblätter (englisch), hier nicht übernommen, da Drittquelle. Im Einsatz Euro Rescue bzw. QR-Code am Fahrzeug nutzen."
+ },
+ "sheets": [
+  {
+   "model": "01",
+   "variant": "PHEV (ab MY2022)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://owscd.lynkco.com/-/jssmedia/lynkco-global-portal/master/global/PDFs/RescueInformation/2022%20-%20Current%20Live/LynkCo01PHEVSUVMY20225dHybrid%20ElectricEN",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

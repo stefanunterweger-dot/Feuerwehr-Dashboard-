@@ -1,0 +1,120 @@
+{
+ "make": {
+  "id": "gwm",
+  "name": "GWM / ORA",
+  "portal": "https://www.gwm-motor.de/service-garantie",
+  "aliases": [
+   "GWM",
+   "Great Wall",
+   "Great Wall Motor",
+   "ORA",
+   "WEY",
+   "HAVAL",
+   "Haval",
+   "GWM (ORA, WEY, HAVAL)"
+  ],
+  "coverage": "Offizielle deutsche GWM-Rettungsdatenblätter (GWM Deutschland, Seite „Service & Garantie“ – Abschnitt Rettungskarten) für alle in Deutschland angebotenen Modelle seit 2022: ORA 03 (Funky Cat), ORA 07, ORA 5 (Benzin, Hybrid, Elektro), WEY 03, WEY 05, HAVAL H6, HAVAL Jolion Pro.",
+  "notes": "Die Seite gwm-motor.de wird vom deutschen GWM-Importeur betrieben; eine eigene Österreich-Seite wurde nicht gefunden. Antriebe bei HAVAL H6 (HP) und Jolion Pro (VH) nach Modellangebot in Deutschland eingetragen, nicht im PDF geprüft. Ältere Namen: ORA 03 = Funky Cat/Good Cat, WEY 05 = Coffee 01, WEY 03 = Coffee 02. Ab-Jahre = Europa-Marktstart, Richtwerte."
+ },
+ "sheets": [
+  {
+   "model": "ORA 03",
+   "variant": "Elektro (ehem. Funky Cat)",
+   "body": "Fließheck",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_ORA_03.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ORA 07",
+   "variant": "Elektro",
+   "body": "Limousine",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_ORA_07.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ORA 5",
+   "variant": "Benzin (ICE)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_ORA_5_ICE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ORA 5",
+   "variant": "Hybrid (HEV)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_ORA_5_HEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ORA 5",
+   "variant": "Elektro (BEV)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_ORA_5_BEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "WEY 03",
+   "variant": "Plug-in-Hybrid (ehem. Coffee 02)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_WEY_03.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "WEY 05",
+   "variant": "Plug-in-Hybrid (ehem. Coffee 01)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_WEY_05.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "HAVAL H6",
+   "variant": "3. Generation",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "HP",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_HAVAL_H6.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "HAVAL Jolion Pro",
+   "variant": "Jolion Pro",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.gwm-motor.de/hubfs/2_WEBSITE/Rettungskarten/Rettungsdatenblatt_GWM_HAVAL_Jolion_Pro.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

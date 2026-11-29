@@ -1,0 +1,19 @@
+{
+ "make": {
+  "id": "piaggio",
+  "name": "Piaggio",
+  "portal": "https://commercial.piaggio.com/",
+  "aliases": [
+   "Piaggio Porter",
+   "Porter NP6",
+   "Porter NPE",
+   "Ape",
+   "Piaggio Ape",
+   "Piaggio Commercial",
+   "Porter"
+  ],
+  "coverage": "Kein öffentliches Piaggio-Rettungsdatenblatt gefunden (Porter NP6 Benzin/LPG/CNG ab 2021, Porter NPE Elektro ab 2025, Ape).",
+  "notes": "commercial.piaggio.com blockiert automatischen Zugriff (HTTP 403 „Access Denied“, auch robots.txt/Sitemap) – nur Portal-Link. Das Piaggio-RMI-Portal (rmiportal.piaggiogroup.com) enthält nur kostenpflichtige Werkstattinfos (Login), keine Rettungskarten. Suchmaschinen lieferten keine offizielle Rettungskarte. Porter NP6 ist werkseitig bivalent (Benzin + LPG bzw. CNG) → beim Einsatz Gastanks beachten; ggf. Euro Rescue oder Importeur anfragen."
+ },
+ "sheets": []
+}

@@ -1,0 +1,27 @@
+{
+ "make": {
+  "id": "vinfast",
+  "name": "VinFast",
+  "portal": "https://vinfastauto.eu/de",
+  "aliases": [
+   "VinFast",
+   "VINFAST",
+   "Vinfast"
+  ],
+  "coverage": "Keine erreichbare Rettungsblatt-Seite für Europa. Aufgenommen ist nur der offizielle VF 8 First Responder Guide (englisch, US-Ausgabe 01/2023, enthält ein Rettungsblatt) von VinFast USA (https://vinfastauto.us/first-responder-guide).",
+  "notes": "vinfastauto.eu (Europa, inkl. Deutschland) blockiert automatischen Zugriff (HTTP 403) – nur Portal-Link; ob dort Rettungsblätter für VF 6, VF 7, VF 8, VF 9 veröffentlicht sind, konnte nicht geprüft werden. Der VF-8-Guide ist für das US-Modell erstellt; Abweichungen zum Europa-Modell möglich. Im Einsatz Euro Rescue bzw. QR-Code am Fahrzeug nutzen."
+ },
+ "sheets": [
+  {
+   "model": "VF 8",
+   "variant": "First Responder Guide (US-Ausgabe, inkl. Rettungsblatt)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://static-cms-prod.vinfastauto.us/cms-vinfast-us/VINFAST_VF8_First_Responder_Guide.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

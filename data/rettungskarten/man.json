@@ -1,0 +1,251 @@
+{
+ "make": {
+  "id": "man",
+  "name": "MAN",
+  "portal": "https://public.man.eu/portal/asp/de/251365",
+  "aliases": [
+   "MAN Truck & Bus",
+   "MAN Truck and Bus",
+   "MAN Lkw",
+   "MAN Bus",
+   "MAN TGE",
+   "Neoplan"
+  ],
+  "coverage": "Offizielles MAN-Service-Portal „Informationen für Rettungsdienste“: Lkw TGX/TGS (neue Generation ab 2020, inkl. eTGX/eTGS und hTGX), TGM/eTGM, TGL/eTGL, Van TGE (2017–2024 und ab 06.2024, Kasten/Kombi, Einzel-/Doppelkabine/Fahrgestell, eTGE) sowie Busse Lion's City (Diesel/CNG/EfficientHybrid/E) und Lion's Intercity LE; zusätzlich allgemeine Rettungsleitfäden Lkw (2015), Bus (2020) und eTGE.",
+  "notes": "Einstiegsseiten: Lkw https://public.man.eu/portal/asp/de/850077, Bus https://public.man.eu/portal/asp/de/850066, Van https://public.man.eu/portal/asp/de/850072 (JavaScript-Portal; Links sind die direkten PDF-Downloads des Portals). Die Unterseiten „Lion's Intercity“, „Lion's Coach“ sowie alle drei „Archiv“-Seiten lieferten beim Abruf (29.11.2026) einen Serverfehler (HTTP 500) – deren Datenblätter (Reisebus Lion's Coach, Lion's Intercity, ältere Lkw-Generationen wie TGA bzw. TGS/TGX/TGM/TGL bis 2020) fehlen daher hier; dafür gilt ersatzweise der allgemeine Rettungsleitfaden Lkw bzw. Bus. Einträge mit „Rettungsleitfaden“ sind Leitfäden, keine ISO-17840-Rettungsdatenblätter. Baujahresangaben teils aus Generationswechsel abgeleitet (TGX/TGS/TGL neue Generation ab 2020, eTGX/eTGS Serie ab 2024). EfficientHybrid = Mild-Hybrid (Supercaps) → H. Neoplan-Busse gehören zu MAN, eigene Neoplan-Blätter (Tourliner/Cityliner/Skyliner) waren nur im nicht erreichbaren Bereich zu erwarten.",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "TGX / TGS",
+   "variant": "Neue Generation (ab 2020)",
+   "body": "Sattelzugmaschine/Fahrgestell, 2-, 3- und 4-Achser",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/918640.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eTGX / eTGS",
+   "variant": "Elektro",
+   "body": "Sattelzugmaschine/Fahrgestell",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/803824.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "hTGX",
+   "variant": "Wasserstoff (Kleinserie)",
+   "body": "Sattelzugmaschine",
+   "from": 2025,
+   "to": null,
+   "drives": "W",
+   "url": "https://public.man.eu/media/service/asp/media/de/917966.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGM",
+   "variant": "Neue Generation (ab 2024 lt. Portal)",
+   "body": "Fahrgestell, Fahrgestell Doppelkabine",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/887325.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eTGM",
+   "variant": "Elektro (2019/2020)",
+   "body": "Fahrgestell",
+   "from": 2019,
+   "to": 2020,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/480065.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGL",
+   "variant": "Neue Generation",
+   "body": "Fahrgestell",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/920842.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eTGL",
+   "variant": "Elektro",
+   "body": "Fahrgestell",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/918651.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lkw allgemein (TGL/TGM/TGS/TGX)",
+   "variant": "Rettungsleitfaden Truck (Stand 04.2015, kein ISO-Datenblatt)",
+   "body": "Lkw, ältere Generationen",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/74234.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGE",
+   "variant": "ab 06.2024 (Facelift)",
+   "body": "Kastenwagen, Kombi",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/797585.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGE",
+   "variant": "04.2017–05.2024",
+   "body": "Kastenwagen, Kombi",
+   "from": 2017,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/411874.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGE",
+   "variant": "ab 06.2024 (Facelift)",
+   "body": "Einzelkabine, Doppelkabine, Fahrgestell",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/797584.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGE",
+   "variant": "04.2017–05.2024",
+   "body": "Einzelkabine (Pritsche/Fahrgestell)",
+   "from": 2017,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/411875.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TGE",
+   "variant": "04.2017–05.2024",
+   "body": "Doppelkabine (Pritsche/Fahrgestell)",
+   "from": 2017,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/411876.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eTGE",
+   "variant": "Elektro",
+   "body": "Kastenwagen, Kombi",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/235902.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eTGE",
+   "variant": "Rettungsleitfaden eTGE (Stand 11.2020, kein ISO-Datenblatt)",
+   "body": "Kastenwagen, Kombi",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/274267.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lion's City",
+   "variant": "Diesel (auch EfficientHybrid), Generation ab 2018",
+   "body": "Stadtbus (Solo/Gelenk)",
+   "from": 2018,
+   "to": null,
+   "drives": "VH",
+   "url": "https://public.man.eu/media/service/asp/media/de/412675.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lion's City",
+   "variant": "CNG (auch EfficientHybrid), Generation ab 2018",
+   "body": "Stadtbus (Solo/Gelenk)",
+   "from": 2018,
+   "to": null,
+   "drives": "GH",
+   "url": "https://public.man.eu/media/service/asp/media/de/412685.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lion's City E",
+   "variant": "Ausgabe 03.2026",
+   "body": "Stadtbus (Solo/Gelenk)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/929164.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lion's City E",
+   "variant": "Ausgabe 01.2024 (ältere Ausgabe)",
+   "body": "Stadtbus (Solo/Gelenk)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://public.man.eu/media/service/asp/media/de/412702.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lion's Intercity LE",
+   "variant": "Diesel (auch EfficientHybrid)",
+   "body": "Überlandbus Low Entry",
+   "from": 2020,
+   "to": null,
+   "drives": "VH",
+   "url": "https://public.man.eu/media/service/asp/media/de/587864.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Bus allgemein",
+   "variant": "Rettungsleitfaden Bus (Stand 09.2020, kein ISO-Datenblatt)",
+   "body": "Stadt-, Überland- und Reisebusse",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://public.man.eu/media/service/asp/media/de/74237.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

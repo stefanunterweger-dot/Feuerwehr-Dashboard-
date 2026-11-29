@@ -1,0 +1,205 @@
+{
+ "make": {
+  "id": "mg",
+  "name": "MG",
+  "portal": "https://www.mgmotor.de/owners/rettungskarten",
+  "aliases": [
+   "MG Motor",
+   "SAIC",
+   "SAIC Motor",
+   "Morris Garages",
+   "MG (SAIC Motor)"
+  ],
+  "coverage": "Offizielle deutsche MG-Rettungskarten (MG Motor Europe, CDN cdn.mgmotor.eu) für alle elektrifizierten Modelle seit 2019: MG ZS EV, MG5, Marvel R, EHS, MG4 (MY23, Facelift, Urban), MG3 Hybrid+, ZS Hybrid+, HS PHEV/Hybrid+, Cyberster, MGS5, MGS6, MGS9; dazu englische Blätter für MG3 und ZS mit Benzinmotor (von MG Polen).",
+  "notes": "Die Österreich-Seite https://www.mgmotor.at/emergency-services lädt die Liste über eine per robots.txt gesperrte API (/api/) – daher Quelle: Rettungskarten-Seite von MG Deutschland (direkte PDF-Links). Benzin-Modelle MG3 und ZS nur englisch (Seite von MG Polen https://www.mgmotor.pl/karty-ratownicze). Nicht veröffentlicht: ältere Verbrenner (ZS 2017–2024, HS 2018–2024 Benzin, MG3 bis 2024). Modelljahre aus Typcode/Europa-Marktstart, Richtwerte."
+ },
+ "sheets": [
+  {
+   "model": "MG3",
+   "variant": "ZP22 Hybrid+",
+   "body": "Fließheck",
+   "from": 2024,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.mgmotor.eu/files/MG3-Hybrid-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG3",
+   "variant": "ZP22 Benzin",
+   "body": "Fließheck",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://cdn.mgmotor.eu/files/PL-rescue-sheets/zp22-lhd-ice-rescue-sheet-67e658de837e8.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "MG4 Electric",
+   "variant": "EH32 (MY23)",
+   "body": "Fließheck",
+   "from": 2022,
+   "to": 2025,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/Rettungskarte-MG-4-MY-23.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG4 Electric",
+   "variant": "EH32 Facelift (MCE)",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MG4-EV-MCE-Facelift-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG4 Urban",
+   "variant": "EV Urban",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MG_4_EV-URBAN_Hatchback_2025_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG5 Electric",
+   "variant": "Electric (Kombi)",
+   "body": "Kombi",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MG-5-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG ZS EV",
+   "variant": "EV (1. Generation)",
+   "body": "SUV",
+   "from": 2019,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MG-ZS-EV-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG ZS",
+   "variant": "ZS32 Hybrid+",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.mgmotor.eu/files/MG-ZS-Hybrid-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG ZS",
+   "variant": "ZS32 Benzin (ZS+)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://cdn.mgmotor.eu/files/PL-rescue-sheets/zs32-ice-lhd-rescue-sheet-20241012-682c6da9624c3.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "MG EHS",
+   "variant": "Plug-in-Hybrid (HS 1. Generation)",
+   "body": "SUV",
+   "from": 2020,
+   "to": 2024,
+   "drives": "P",
+   "url": "https://cdn.mgmotor.eu/files/EHS-Rettungskarte_compressed.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG HS",
+   "variant": "AS33 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://cdn.mgmotor.eu/files/MG-HS-PHEV-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG HS",
+   "variant": "AS33 Hybrid+",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://cdn.mgmotor.eu/files/MG-HS-Hybrid-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG Marvel R",
+   "variant": "Electric AWD/RWD",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2023,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/Marvel-R-AWD-RWD-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MG Cyberster",
+   "variant": "EC32",
+   "body": "Roadster",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MG-Cyberster-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MGS5 EV",
+   "variant": "EV",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MGS5-EV-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MGS6 EV",
+   "variant": "EV",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.mgmotor.eu/files/MGS6EV-Rettungskarte_compressed.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "MGS9 PHEV",
+   "variant": "Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://cdn.mgmotor.eu/files/MGS9-PHEV-Rettungskarte.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

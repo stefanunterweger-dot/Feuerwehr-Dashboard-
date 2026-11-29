@@ -1,0 +1,49 @@
+{
+ "make": {
+  "id": "daimlerbuses",
+  "name": "Mercedes-Benz Busse / Setra",
+  "portal": "https://www.mercedes-benz-bus.com/at/de/consulting-services/rescue-guidelines/rescue-guidelines.html",
+  "aliases": [
+   "EvoBus",
+   "Daimler Buses",
+   "Mercedes-Benz Bus",
+   "Mercedes-Benz Omnibusse",
+   "Setra",
+   "Citaro",
+   "eCitaro",
+   "Tourismo",
+   "Travego",
+   "Intouro",
+   "Conecto",
+   "Mercedes Bus",
+   "Daimler Buses (Mercedes-Benz Busse / Setra)"
+  ],
+  "coverage": "Offizielle Seiten „Rettungsleitfaden“ von Mercedes-Benz Bus und Setra (Deutsch/Englisch/Französisch): je ein umfassender Rettungsleitfaden für alle Mercedes-Benz-Omnibusse bzw. alle Setra-Omnibusse.",
+  "notes": "Setra-Seite: https://www.setra-bus.com/at/de/consulting-services/rescue-guidelines/rescue-guidelines.html. Die PDFs liegen auf busdoc.buses.daimlertruck.com – dessen robots.txt verbietet jeden automatischen Zugriff, daher wurden die Links (von den offiziellen Herstellerseiten übernommen) NICHT per Abruf geprüft (verified=false). Dort gibt es auch ein Rettungsdatenblatt-Portal (busdoc…/public/rdb/), das wegen robots.txt nicht ausgewertet wurde – einzelne ISO-Rettungsdatenblätter je Modell daher hier nicht erfasst. Englische Fassungen: MB-Bus-rescue-guidelines.pdf bzw. Setra-rescue-guidelines.pdf im selben Ordner. Antriebsbuchstaben grob nach Modellpalette (Diesel, Hybrid, eCitaro, Erdgas).",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "Mercedes-Benz Busse (Citaro, eCitaro, Intouro, Tourismo, Travego, Sprinter City …)",
+   "variant": "Rettungsleitfaden Mercedes-Benz Omnibusse (alle Baureihen, kein ISO-Datenblatt)",
+   "body": "Stadt-, Überland- und Reisebusse",
+   "from": null,
+   "to": null,
+   "drives": "VHEG",
+   "url": "https://busdoc.buses.daimlertruck.com/public/rdb/rdb3/pdf/MB-Bus-Rettungsleitfaden.pdf",
+   "lang": "de",
+   "verified": false
+  },
+  {
+   "model": "Setra (ComfortClass, TopClass, MultiClass …)",
+   "variant": "Rettungsleitfaden Setra Omnibusse (alle Baureihen, kein ISO-Datenblatt)",
+   "body": "Reise- und Überlandbusse",
+   "from": null,
+   "to": null,
+   "drives": "VH",
+   "url": "https://busdoc.buses.daimlertruck.com/public/rdb/rdb3/pdf/Setra-Rettungsleitfaden.pdf",
+   "lang": "de",
+   "verified": false
+  }
+ ]
+}

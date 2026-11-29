@@ -143,6 +143,8 @@ export interface RescueMake {
   /** Offizielles Rettungskarten-Portal des Herstellers */
   portal?: string;
   aliases?: string[];
+  /** 'nfz' = Lkw und Busse (eigener Abschnitt in der Herstellerliste) */
+  group?: 'nfz';
 }
 
 export interface RescueSheet {

@@ -31,6 +31,28 @@ verantwortet. Details: [RECHERCHE-RETTUNGSKARTEN.md](RECHERCHE-RETTUNGSKARTEN.md
 
 Liste neu erzeugen nach Änderungen an den Herstellerdateien: `npm run data:rettungskarten`.
 
+### Stand der Liste (29.11.2026)
+
+**74 Hersteller, 2.623 geprüfte Rettungskarten** von 61 offiziellen Hersteller-Servern, aufgeteilt in
+„Pkw und Transporter“ (64 Marken) und „Lkw und Busse“ (10 Marken: DAF, IVECO, MAN, Mercedes-Benz Trucks,
+Mercedes-Benz Busse/Setra, Renault Trucks, Scania, Solaris, Volvo Buses, Volvo Trucks). Jede Karte wurde
+beim Sammeln abgerufen und als PDF bestätigt.
+
+- **Die meisten Karten:** Mercedes-Benz 688, BMW 172, Opel 157, Volkswagen 147, Audi 110, Peugeot 90,
+  Toyota 89, Renault 82, Škoda 77, VW Nutzfahrzeuge 72, SEAT 68, Mazda 61, Citroën 59.
+- **Nur Portal-Link** (die Marke hat in der Liste keine einzelnen Karten; ein Tipp öffnet das Portal des
+  Herstellers):
+  - Der Hersteller sperrt automatische Abrufe: Tesla, Bentley, XPENG, Ferrari, Piaggio.
+  - Keine öffentlichen Herstellerblätter gefunden: Aston Martin, INEOS, Lotus, McLaren, Zeekr, IVECO,
+    Solaris, Aixam/Ligier/Microcar (dort hilft Euro Rescue oder der QR-Code am Fahrzeug).
+  - Nicht automatisch prüfbar, weil die robots.txt PDF-Abrufe verbietet: Fiat, Abarth, Alfa Romeo, Jeep,
+    Lancia, Mercedes-Benz Busse/Setra.
+- **Bekannte Lücken:**
+  - Toyota ohne die neuesten Modelle 2025/26 (die fehlen auf allen Toyota-Länderseiten).
+  - Volvo Pkw meist nur englische Emergency Response Guides (volvocars.com sperrt den Abruf).
+  - Porsche nur als zwei Sammel-PDFs.
+  - Für alles, was fehlt: Euro Rescue, QR-Code am Fahrzeug oder „Ergänzen“ im Admin-Bereich.
+
 ### Fehlende Fahrzeuge ergänzen (Admin)
 
 Admin-Bereich → **Rettungskarten → Ergänzen**: Hersteller, Modell, Baujahre, Antrieb und die Adresse der

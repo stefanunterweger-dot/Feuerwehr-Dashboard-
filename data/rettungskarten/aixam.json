@@ -1,0 +1,23 @@
+{
+ "make": {
+  "id": "aixam",
+  "name": "Aixam / Ligier / Microcar",
+  "portal": "https://www.aixam.at/",
+  "aliases": [
+   "Aixam",
+   "Aixam Mega",
+   "e-Aixam",
+   "Microcar",
+   "Ligier",
+   "Mopedauto",
+   "Leichtkraftfahrzeug",
+   "Moped-Auto",
+   "Microlino",
+   "Leichtfahrzeug",
+   "Aixam / Microcar / Ligier (Leichtfahrzeuge)"
+  ],
+  "coverage": "Kein öffentliches Rettungskartenangebot der Hersteller gefunden: weder Aixam (aixam.com, aixam.at) noch Ligier/Microcar (ligier.fr, microcar.fr leitet dorthin) veröffentlichen Rettungsdatenblätter für ihre Leichtfahrzeuge (L6e/L7e).",
+  "notes": "Geprüft (29.11.2026): Aixam-Startseite, Sitemap/Plan du site, Service-après-vente; Ligier-Webseiten und Suchmaschinen (fiche de secours/désincarcération, rescue sheet, Rettungskarte). Für Einsätze an Mopedautos (Aixam City/Crossline/Coupé, e-Aixam, Mega, Microcar M.Go/Dué, Ligier JS50/Myli) gilt: meist Kunststoff-/Aluminiumrahmenbauweise, 12-V-Batterie bzw. bei E-Modellen Traktionsbatterie (meist 48 V Blei/Li-Ion) unter dem Sitz/Boden – Infos beim Importeur (Aixam Österreich) anfragen."
+ },
+ "sheets": []
+}

@@ -1,0 +1,5 @@
+{"make": {"id": "tesla", "name": "Tesla", "portal": "https://www.tesla.com/de_AT/firstresponders",
+  "aliases": ["Tesla Motors", "Tesla Inc."],
+  "coverage": "Tesla-Seite „Informationen für Rettungskräfte“: Rettungsdatenblätter (Emergency Response Sheets) und Notfall-Leitfäden (Emergency Response Guides) für Model S, Model X, Model 3, Model Y, Cybertruck und Roadster, teils mehrere Generationen/Baujahre.",
+  "notes": "tesla.com blockiert automatischen Zugriff (HTTP 403, Bot-Schutz) – nur Portal-Link, keine Einzel-PDFs geprüft. Im Browser funktioniert die Seite normal; viele Blätter dort nur auf Englisch."},
+ "sheets": []}

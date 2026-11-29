@@ -1,0 +1,19 @@
+{
+ "make": {
+  "id": "iveco",
+  "name": "IVECO",
+  "portal": "https://rescue.euroncap.com/",
+  "aliases": [
+   "Iveco",
+   "IVECO BUS",
+   "Iveco Bus",
+   "Irisbus",
+   "Iveco Daily",
+   "Iveco Magirus"
+  ],
+  "coverage": "Kein eigenes öffentliches IVECO-Rettungskartenportal gefunden. IVECO liefert seine Rettungsdatenblätter (u. a. Daily/eDaily und S-WAY, lt. Euro-NCAP-Nutzfahrzeugbewertungen „Rescue Sheet & Guide“) an Euro Rescue – dort nachschlagen.",
+  "notes": "Geprüft (29.11.2026): Sitemaps von iveco.com (Länderseiten AT, DE, UK, IT, FR, NL, ES, BE, CH), ivecogroup.com und IVECO BUS – keine Seite mit Rettungsdatenblättern/Rettungsleitfäden. Im Netz kursierende IVECO-Rettungsleitfäden (Daily 692.68.328 von 04/2015, Eurocargo 692.68.352 von 10/2014, Rettungskarten Daily MY2014) liegen nur bei Dritten (manualslib, manuals.online, luis.de) und wurden laut Vorgaben nicht übernommen. Für Lkw (S-WAY, X-WAY, T-WAY, Eurocargo, ältere Stralis/Trakker) und Busse (Crossway, Urbanway, Streetway, Evadys, E-WAY) daher Euro Rescue bzw. direkt bei IVECO Austria anfragen.",
+  "group": "nfz"
+ },
+ "sheets": []
+}

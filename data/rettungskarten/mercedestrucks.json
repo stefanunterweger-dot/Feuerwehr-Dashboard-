@@ -1,0 +1,121 @@
+{
+ "make": {
+  "id": "mercedestrucks",
+  "name": "Mercedes-Benz Trucks",
+  "portal": "https://manuals.daimlertruck.com/emergencyportal/",
+  "aliases": [
+   "Mercedes-Benz Lkw",
+   "Mercedes Lkw",
+   "Daimler Truck",
+   "Daimler Trucks",
+   "Actros",
+   "Arocs",
+   "Atego",
+   "Econic"
+  ],
+  "coverage": "Offizielles Daimler-Truck-„Emergency Portal“: ISO-Rettungskarten (Deutsch und viele weitere Sprachen) für Actros (Classic Cab/L-Cabin 2018, ProCabin 2025), Atego (ab 2013), eActros 300/400 (983), eActros 400/600 (L-Cab und ProCabin), eEconic (2022) und GenH2 Truck sowie ein allgemeiner Leitfaden für Rettungskräfte; zusätzlich Abschleppleitfäden für Actros/Arocs und Atego/Econic.",
+  "notes": "Für Arocs und Econic (Diesel) bietet das Portal nur Abschleppleitfäden, keine Rettungskarte (hier nicht aufgenommen; im Portal unter „Abschleppleitfaden“). Ältere Baureihen (Actros MP1–MP3, Axor, ältere Atego) und Unimog sind nicht enthalten. Vans (Sprinter, Vito, Citan) stehen im Pkw-Portal rk.mb-qr.com (mercedes.json). Busse von Mercedes-Benz/Setra: siehe Daimler-Buses-Eintrag. Links = direkte PDF-Pfade, die das Portal selbst öffnet.",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "Actros",
+   "variant": "ProCabin (neues Fahrerhaus, ab 2025)",
+   "body": "Sattelzugmaschine/Fahrgestell",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_Actros_ProCabin_2025_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Actros",
+   "variant": "Classic Cab / L-Cabin (Baureihe 963, Stand 2018)",
+   "body": "Fahrgestell/Sattelzugmaschine",
+   "from": 2018,
+   "to": null,
+   "drives": "V",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/Mercedes-Benz_Actros_L-Cabin_Rigid_2018_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Atego",
+   "variant": "Baureihe ab 2013 (Fahrgestell)",
+   "body": "Fahrgestell",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_Atego_Rigid_2013_2d_GD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eActros 300 / 400",
+   "variant": "Baureihe 983 (Ausgabe 05-2024)",
+   "body": "Fahrgestell/Sattelzugmaschine",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_983_300-400_2023_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eActros 400 / 600",
+   "variant": "L-Cab 2,30 m",
+   "body": "Sattelzugmaschine/Fahrgestell",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_eActros_400-600_2025_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eActros 400 / 600",
+   "variant": "ProCabin",
+   "body": "Sattelzugmaschine/Fahrgestell",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_eActros_400-600_ProCabin_2024_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "eEconic",
+   "variant": "Baureihe 956 (ab 2022)",
+   "body": "Kommunalfahrzeug (Low-Entry-Fahrerhaus)",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_956-5_eEconic_2022_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "GenH2 Truck",
+   "variant": "Brennstoffzellen-Lkw (Kleinserie)",
+   "body": "Sattelzugmaschine",
+   "from": null,
+   "to": null,
+   "drives": "W",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/MB_GenH2_FCEV_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Lkw allgemein (Mercedes-Benz Trucks)",
+   "variant": "Leitfaden für Rettungskräfte (Dok. 02-202100-08, kein ISO-Datenblatt)",
+   "body": "Lkw",
+   "from": null,
+   "to": null,
+   "drives": "VE",
+   "url": "https://manuals.daimlertruck.com/emergencyportal/assets/emergency-portal/pdf/02-202100-08-de.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

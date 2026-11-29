@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import {
   BatteryCharging, CarFront, ChevronRight, CircleHelp, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, Search, Star, Trash2, X, Zap,
 } from 'lucide-react';
-import { DRIVES, HAZARD_DRIVES, type Drive, type PlateLinkInfo, type RescuePack, type RescueSheet } from '../../../shared/types';
+import { DRIVES, foldName, HAZARD_DRIVES, type Drive, type PlateLinkInfo, type RescuePack, type RescueSheet } from '../../../shared/types';
 import { api, errorText, getCached } from '../../lib/api';
 import { useAuth } from '../../auth';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
@@ -85,6 +85,13 @@ export function RettungskartenPage(_props: PageProps) {
 
   const stored = useMemo(() => offlineEntries(), [offlineTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Anzahl Karten je Hersteller (für die Kacheln und für Marken, die nur ein Portal haben)
+  const counts = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const s of data?.sheets ?? []) out.set(s.make, (out.get(s.make) ?? 0) + 1);
+    return out;
+  }, [data]);
+
   const openSheet = useCallback(async (sheet: RescueSheet) => {
     if (!data) return;
     if (!inApp) {
@@ -114,6 +121,17 @@ export function RettungskartenPage(_props: PageProps) {
     setScanning(false);
     setScanned(text.trim());
   }, []);
+
+  // Marken ohne einzelne Karten (nur Hersteller-Portal): bei Auswahl oder passender Suche direkt aufs Portal verweisen
+  const portalOnly = useMemo(() => {
+    if (!data || results.length) return [];
+    if (make) return data.makes.filter(m => m.id === make && !counts.get(m.id));
+    const q = foldName(query);
+    if (q.length < 2) return [];
+    return data.makes
+      .filter(m => !counts.get(m.id) && [m.name, ...(m.aliases ?? [])].some(n => foldName(n).includes(q)))
+      .slice(0, 3);
+  }, [data, results.length, make, query, counts]);
 
   const toggleDrive = (d: Drive) => setDrives(list => (list.includes(d) ? list.filter(x => x !== d) : [...list, d]));
   const makeInfo = make && data ? data.makeById.get(make) : null;
@@ -163,9 +181,21 @@ export function RettungskartenPage(_props: PageProps) {
 
       {data && filtering && (
         <>
-          {results.length > 0
-            ? <h3 className="section-head">Treffer <span className="count">{results.length} Rettungskarte{results.length === 1 ? '' : 'n'}</span></h3>
-            : <div className="empty">Keine Rettungskarte gefunden. Weniger eingeben oder Filter entfernen.</div>}
+          {results.length > 0 && <h3 className="section-head">Treffer <span className="count">{results.length} Rettungskarte{results.length === 1 ? '' : 'n'}</span></h3>}
+          {portalOnly.map(m => (
+            <div key={m.id} className="banner orange stack" style={{ gap: 8 }}>
+              <div>
+                Für {m.name} sind in der App keine einzelnen Rettungskarten hinterlegt.
+                {m.portal ? ' Im Hersteller-Portal' : ' Bei Euro Rescue (unten)'} nachsehen – oder den QR-Code am Fahrzeug scannen.
+              </div>
+              {m.portal && (
+                <button className="btn small secondary" onClick={() => openExternal(m.portal!)}><ExternalLink /> Portal {m.name} öffnen</button>
+              )}
+            </div>
+          ))}
+          {results.length === 0 && !portalOnly.length && (
+            <div className="empty">Keine Rettungskarte gefunden. Weniger eingeben oder Filter entfernen.</div>
+          )}
           {results.length > 0 && (
             <div className="list">
               {results.slice(0, limit).map(s => (
@@ -174,19 +204,32 @@ export function RettungskartenPage(_props: PageProps) {
             </div>
           )}
           {results.length > limit && <button className="btn ghost" onClick={() => setLimit(l => l + PAGE_SIZE)}>Weitere anzeigen</button>}
-          <NotFoundHelp portal={makeInfo?.portal} makeName={makeInfo?.name} admin={admin} />
+          <NotFoundHelp portal={portalOnly.length ? undefined : makeInfo?.portal} makeName={makeInfo?.name} admin={admin} />
         </>
       )}
 
       {data && !filtering && (
         <>
           <OfflineList data={data} stored={stored} onOpen={openSheet} />
-          <h3 className="section-head">Hersteller <span className="count">{data.makes.length}</span></h3>
-          <div className="make-grid">
-            {data.makes.map(m => (
-              <button key={m.id} className="make-tile" onClick={() => setMake(m.id)}>{m.name}</button>
+          {([['Pkw und Transporter', data.makes.filter(m => m.group !== 'nfz')], ['Lkw und Busse', data.makes.filter(m => m.group === 'nfz')]] as const)
+            .filter(([, list]) => list.length)
+            .map(([label, list]) => (
+              <section key={label} className="stack" style={{ gap: 'var(--sp-2)' }}>
+                <h3 className="section-head">{label} <span className="count">{list.length}</span></h3>
+                <div className="make-grid">
+                  {list.map(m => {
+                    const n = counts.get(m.id) ?? 0;
+                    return (
+                      <button key={m.id} className="make-tile" onClick={() => setMake(m.id)}
+                        aria-label={`${m.name}, ${n ? `${n} Rettungskarte${n === 1 ? '' : 'n'}` : 'Hersteller-Portal'}`}>
+                        <span className="make-name">{m.name}</span>
+                        <span className="make-count">{n ? n : 'Portal'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             ))}
-          </div>
           <NotFoundHelp admin={admin} />
         </>
       )}

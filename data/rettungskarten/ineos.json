@@ -1,0 +1,17 @@
+{
+ "make": {
+  "id": "ineos",
+  "name": "INEOS Grenadier",
+  "portal": "https://ineosgrenadier.com/de/at/documentation",
+  "aliases": [
+   "INEOS",
+   "INEOS Automotive",
+   "Grenadier",
+   "Quartermaster",
+   "Fusilier"
+  ],
+  "coverage": "Kein öffentliches Rettungsdatenblatt gefunden. Die offizielle Dokumentenseite („Dein digitales Handschuhfach“) bietet nur Betriebsanleitungen (MJ 2023–2026), Schnellstartanleitung und Unterlagen zur Alkoholverriegelung.",
+  "notes": "Grenadier (Station Wagon, Quartermaster) ist ein Verbrenner (BMW-Benzin/Diesel); auf ineosgrenadier.com (Sitemap aller Länder und Dokumentenseite geprüft) ist kein Rettungsdatenblatt veröffentlicht. Portal-Link führt zu den Handbüchern. Rettungsdatenblatt ggf. über Euro Rescue oder INEOS-Partner anfragen."
+ },
+ "sheets": []
+}

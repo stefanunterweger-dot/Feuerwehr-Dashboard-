@@ -1,0 +1,259 @@
+{
+ "make": {
+  "id": "volvobuses",
+  "name": "Volvo Buses",
+  "portal": "https://www.volvobuses.com/en/why-volvo/safety-first/rescue-sheets.html",
+  "aliases": [
+   "Volvo Bus",
+   "Volvo Busse",
+   "Volvo 7900"
+  ],
+  "coverage": "Offizielle Volvo-Buses-Seite „Rescue sheets“ (nur Englisch): Stadtbus Volvo 7900 Electric (ab 2018 12 m, ab 2020 Gelenkbus 18/18,7 m, ab 2025 und ab 2026 12 m) und 7900 Hybrid (ab 2012, 10,6/12/18/18,7 m) je Länge und Türvariante.",
+  "notes": "Nur englische Blätter; keine Rettungsblätter für Reisebusse (9700/9900), Überlandbusse (8900) oder Diesel-Fahrgestelle. „Version 1/2“ = Ausführungsvarianten lt. Portal (z. B. unterschiedliche Batteriekonfiguration) – im Zweifel beide prüfen. Fahrzeuggenaue Informationen bietet zusätzlich die Volvo-Online-Rettungsinfo (vehicleinfo.volvotrucks.com, auch für Volvo-Busse) per Fahrgestellnummer. Baujahr = „available from“ des Portals. 7900 Hybrid = Parallel-Hybrid mit 600-V-System → VH.",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2026, 12 m, 2 Türen, Version 1",
+   "body": "Stadtbus",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b0e-120-2-lfp-2355-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2026, 12 m, 2 Türen, Version 2",
+   "body": "Stadtbus",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b0e-120-2-lfp-3190-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2025, 12 m, 2 Türen",
+   "body": "Stadtbus",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b0e-12-2-nca-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18 m, 3 Türen, Version 1",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_180_3(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18 m, 3 Türen, Version 2",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_180_3_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18 m, 4 Türen, Version 1",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_180_4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18 m, 4 Türen, Version 2",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_180_4_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18.7 m, 3 Türen, Version 1",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_187_3(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18.7 m, 3 Türen, Version 2",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_187_3_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18.7 m, 4 Türen, Version 1",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_187_4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2020, 18.7 m, 4 Türen, Version 2",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_187_4_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2018, 12 m, 2 Türen, Version 1",
+   "body": "Stadtbus",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_120_2(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2018, 12 m, 2 Türen, Version 2",
+   "body": "Stadtbus",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_120_2_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2018, 12 m, 3 Türen, Version 1",
+   "body": "Stadtbus",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_120_3(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Electric",
+   "variant": "ab 2018, 12 m, 3 Türen, Version 2",
+   "body": "Stadtbus",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/RS_B0E_120_3_sf4(English).pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 10.6 m, 2 Türen",
+   "body": "Stadtbus",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-100-2-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 12 m, 2 Türen",
+   "body": "Stadtbus",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-120-2-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 12 m, 3 Türen",
+   "body": "Stadtbus",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-120-3english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 18 m, 3 Türen",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-180-3-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 18 m, 4 Türen",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-180-4-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 18.7 m, 3 Türen",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-187-3-english.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "7900 Hybrid",
+   "variant": "ab 2012, 18.7 m, 4 Türen",
+   "body": "Stadtbus (Gelenkbus)",
+   "from": 2012,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.volvobuses.com/content/dam/volvo-buses/markets/master/why-volvo/safety-first/rescue-sheets/rs-b5lh-187-4-english.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

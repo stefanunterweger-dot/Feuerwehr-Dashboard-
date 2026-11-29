@@ -3,7 +3,7 @@
 //   → server/rk-hosts.ts (freigegebene Quellen für den Server-Abruf)
 // Aufruf: npm run data:rettungskarten
 //
-// Jede Herstellerdatei: { make: { id, name, portal, aliases, coverage, notes }, sheets: [{ model, variant, from, to, drives, url, lang, verified }] }
+// Jede Herstellerdatei: { make: { id, name, portal, aliases, coverage, notes, group? ('nfz' = Lkw und Busse) }, sheets: [{ model, variant, from, to, drives, url, lang, verified }] }
 // Gespeichert werden nur Links auf die offiziellen Rettungskarten der Hersteller – keine Kopien der PDFs.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,6 +46,7 @@ for (const file of readdirSync(SRC).filter(f => f.endsWith('.json')).sort()) {
   const aliases = (Array.isArray(m.aliases) ? m.aliases : []).map(a => text(a, 40)).filter(Boolean);
   if (aliases.length) make.aliases = aliases;
   if (text(m.coverage, 400)) make.coverage = text(m.coverage, 400);
+  if (m.group === 'nfz') make.group = 'nfz';
   makes.push(make);
 
   let count = 0;

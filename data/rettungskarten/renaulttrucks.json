@@ -1,0 +1,206 @@
+{
+ "make": {
+  "id": "renaulttrucks",
+  "name": "Renault Trucks",
+  "portal": "https://www.renault-trucks.com/fr/fiches-de-secours-renault-trucks",
+  "aliases": [
+   "Renault Trucks",
+   "Renault Lkw",
+   "Renault V.I.",
+   "Renault Trucks Master",
+   "Renault Trucks Trafic"
+  ],
+  "coverage": "Offizielle Renault-Trucks-Seiten „Fiches de secours“ und „E-Tech 100% electric Safety Information“ (renault-trucks.com): Diesel-Lkw T/T High/C/K und C/D/D Wide (ab 2013), E-Tech T/C, E-Tech D/D Wide inkl. Müllfahrzeug-Seitenlader, Transporter Master Red EDITION (Phase 3 und 4, Z.E. 33/52 kWh, E-Tech) und Trafic (Diesel, E-Tech, neuer E-Tech Trafic) – fast alles auf Deutsch.",
+  "notes": "Elektro-Seiten: https://www.renault-trucks.com/en/renault-trucks-e-tech-100-electric-safety-information (mit Unterseiten je Baureihe). Ältere Baureihen (Premium, Magnum, Kerax, Midlum, Maxity) haben kein Rettungsblatt im Portal. Fahrzeuggenaue Daten per FIN zusätzlich über die Volvo-Group-Rettungsinfo https://vehicleinfo.volvotrucks.com/ (Renault-Trucks-Instanz). Die Transporter Master/Trafic sind baugleich mit Renault-Pkw-Nutzfahrzeugen (siehe auch renault.json). Baujahre teils aus Generationsangaben abgeleitet (Baureihe T/C/K/D 2013, E-Tech T/C 2023, D Z.E. 2020).",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "T / T High / C / K",
+   "variant": "Rettungsblatt Diesel-Lkw (Fernverkehr/Bau), Baureihe ab 2013",
+   "body": "Lkw (Sattelzugmaschine/Fahrgestell)",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-11/rescue_sheet-renault-trucks-hd-ice_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "C (2,3 m) / D / D Wide",
+   "variant": "Rettungsblatt Diesel-Lkw (Verteiler/Bau), Baureihe ab 2013",
+   "body": "Lkw (Fahrgestell)",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2025-09/2025-Renault_C_D_DWIDE_2013_GD_DE_ERG-2521.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech T / E-Tech C",
+   "variant": "Emergency Response Guide (Rettungsleitfaden) 2025, Elektro",
+   "body": "Lkw (Sattelzugmaschine/Fahrgestell)",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2025-07/2025-ERG-RT_HD_BEV_V8531_de-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech T",
+   "variant": "Produktinformation für Rettungskräfte – Sattelzugmaschine (Elektro)",
+   "body": "Sattelzugmaschine",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2024-04/TRACTOR%20-%20GER-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech C",
+   "variant": "Produktinformation für Rettungskräfte – Fahrgestell/Rigid (Elektro)",
+   "body": "Fahrgestell",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2024-04/RIGID%20-%20GER-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech D / D Wide (D Z.E. / D Wide Z.E.)",
+   "variant": "Rettungskarte E-Fahrzeug (Emergency Response Guide)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2023-12/ERG-RT_MD_BEV_P4283_de-DE%28German%29.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech D Wide",
+   "variant": "Seitenlader links (Müllfahrzeug) – Rettungskarte E-Fahrzeug",
+   "body": "Abfallsammelfahrzeug",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2023-12/ERG-RT_MD_BEV_Left_Side_Loader_de-DE%28German%29.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech D Wide",
+   "variant": "Seitenlader rechts (Müllfahrzeug) – Rettungskarte E-Fahrzeug",
+   "body": "Abfallsammelfahrzeug",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2023-12/ERG-RT_MD_BEV_Right_Side_Loader_de-DE%28German%29.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech / Z.E. Lkw allgemein",
+   "variant": "Emergency service personnel – Product information on electric trucks (Juni 2020)",
+   "body": "Elektro-Lkw",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/corporate/files/2022-07/EMERGENCY%20SERVICE%20PERSONNEL_Product%20Information%20on%20electric%20trucks_June%202020%200722%20.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Master Red EDITION",
+   "variant": "Phase 3 (Master III)",
+   "body": "Kastenwagen/Fahrgestell",
+   "from": null,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-11/Renault_Trucks_Master3_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Master Red EDITION",
+   "variant": "Phase 4 (Master IV, ab 2024)",
+   "body": "Kastenwagen",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-11/Renault_Trucks_Master4_Van_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Master Z.E.",
+   "variant": "33 kWh (Master III)",
+   "body": "Kastenwagen/Fahrgestell",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-03/Renault_MasterZE33_EV_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Master Z.E.",
+   "variant": "52 kWh (Master III Electric)",
+   "body": "Kastenwagen/Fahrgestell",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-03/Renault_Master3_Electric_Van_DE_1.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech Master Red EDITION",
+   "variant": "Master IV Elektro (ab 2024)",
+   "body": "Kastenwagen",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-03/Renault_Master4_E-Tech_Electric_Van_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Trafic Red EDITION",
+   "variant": "Trafic 3 (Diesel)",
+   "body": "Kastenwagen",
+   "from": null,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-11/Renault_Trucks_Trafic3_Van_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech Trafic Red EDITION",
+   "variant": "Trafic 3 Elektro",
+   "body": "Kastenwagen",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-03/Renault_Trafic3_E-Tech_Electric_Van_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Tech Trafic",
+   "variant": "neuer E-Tech Trafic (100 % elektrisch, Generation ab 2026)",
+   "body": "Kastenwagen",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.renault-trucks.com/sites/default/files/2026-11/Renault_Trucks_E_Tech_Trafic_Van_100_Electric_Van_DE.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

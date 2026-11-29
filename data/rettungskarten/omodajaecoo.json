@@ -1,0 +1,118 @@
+{
+ "make": {
+  "id": "omodajaecoo",
+  "name": "Omoda & Jaecoo",
+  "portal": "https://omodajaecooitalia.com/schede-di-soccorso/",
+  "aliases": [
+   "Omoda",
+   "OMODA",
+   "Jaecoo",
+   "JAECOO",
+   "Chery",
+   "Omoda & Jaecoo (Chery)"
+  ],
+  "coverage": "Offizielle Rettungsanleitungen (Rescue Manuals/Guides, englisch) der Marken Omoda und Jaecoo von der Seite „Schede di soccorso“ von Omoda & Jaecoo Italien: Omoda 5 EV (E5), Omoda 5 HEV, Omoda 7 SHS, Omoda 9 SHS, Jaecoo 5 (BEV, HEV), Jaecoo 7 SHS-P/SHS-H, Jaecoo 8 – Modelle ab 2024.",
+  "notes": "Keine deutschsprachigen Rettungsblätter gefunden. Die Österreich-Seite (omodajaecoo.at) und die UK-Seite blockieren automatischen Zugriff (Bot-Prüfung bzw. 403) – ob dort weitere oder deutsche Blätter liegen, ist nicht geprüft. Für Verbrenner-Versionen (Omoda 5 1.6 TGDI, Jaecoo 7 ohne SHS) ist kein Blatt veröffentlicht. Die Dokumente sind ausführliche Rescue Guides/Manuals (teils Emergency Response Guide mit Rettungskarte), Sprache laut Dateinamen Englisch (nicht im PDF geprüft). Ab-Jahre = Europa-Marktstart, Richtwerte."
+ },
+ "sheets": [
+  {
+   "model": "Omoda 5 EV (E5)",
+   "variant": "T19C EV – Rescue Manual",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Omoda5-EV-T19CEV-Rescue-Manual-OM_20241028_compressed.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Omoda 5",
+   "variant": "Hybrid (HEV) – Emergency Response Guide",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/OMODA5-HEV-Emergency-Response-Guide-20250902_271-285.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Omoda 7",
+   "variant": "SHS Plug-in-Hybrid – Rescue Guide",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Omoda-7-PHEV-Rescue-Guide-20251215.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Omoda 9",
+   "variant": "SHS Plug-in-Hybrid (M38T) – Rescue Manual",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Omoda9_SHS-Rescue_Manual-M38T_PHEV_LHD_OM_EN-20250325.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Jaecoo 5",
+   "variant": "Elektro (BEV) – Rescue Manual",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Jaecoo-5-BEV-Rescue-Manual-EN-20250609_283-300.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Jaecoo 5",
+   "variant": "Hybrid (T13J HEV) – Rescue Guide",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "H",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Rescue-Guide-T13J-HEV-Jaecoo-5-HEV-20260220.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Jaecoo 7",
+   "variant": "SHS-P Plug-in-Hybrid – Rescue Manual",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Jaecoo-7-SHS-P-Rescue-Manual-OM-20241114.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Jaecoo 7",
+   "variant": "SHS-H Hybrid – Rescue Guide",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Jaecoo-7-SHS-H-Rescue-Guide.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Jaecoo 8",
+   "variant": "Plug-in-Hybrid – Rescue Guide",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://omodajaecooitalia.com/wp-content/uploads/Rescue-guide-Jaecoo-8-PHEV.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

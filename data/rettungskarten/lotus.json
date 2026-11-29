@@ -1,0 +1,15 @@
+{
+ "make": {
+  "id": "lotus",
+  "name": "Lotus",
+  "portal": "https://www.lotuscars.com/de-AT/support",
+  "aliases": [
+   "Lotus Cars",
+   "Lotus Technology",
+   "Group Lotus"
+  ],
+  "coverage": "Kein öffentliches Rettungsdatenblatt auf lotuscars.com gefunden; der Support-Bereich bietet nur Betriebsanleitungen (Eletre, Emeya, Emira), z. T. auf Deutsch.",
+  "notes": "Lotus veröffentlicht keine Rettungskarten frei auf der eigenen Website (Sitemaps und Handbuch-Seiten geprüft). Eletre und Emeya sind 800-V-Elektrofahrzeuge – Rettungsdatenblatt über Euro Rescue oder Lotus-Händler beschaffen. Portal-Link führt zum Support-Bereich."
+ },
+ "sheets": []
+}

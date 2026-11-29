@@ -1,0 +1,60 @@
+{
+ "make": {
+  "id": "subaru",
+  "name": "Subaru",
+  "portal": "https://www.subaru.de/technik/sicherheit#rettungskarten",
+  "aliases": [
+   "Subaru",
+   "SUBARU",
+   "Fuji Heavy Industries"
+  ],
+  "coverage": "Offizielle deutsche Subaru-Rettungskarten von Subaru Deutschland: ein Gesamtdokument der Produktpalette bis Modelljahr 2025 (inkl. Werks-Autogas-Versionen, Hybrid e-BOXER und Elektro; lt. Subaru u. a. Forester, Outback, Impreza, XV/Crosstrek, Solterra) sowie Einzelkarten für Solterra 2025 und Uncharted (Elektro, 2025).",
+  "notes": "Subaru Österreich (subaru.at) bietet keine eigene Rettungskarten-Seite; das österreichische Angebot entspricht dem deutschen. Subaru veröffentlicht die Karten nur als großes Sammel-PDF (ca. 25–42 MB) – eine Zuordnung einzelner Seiten zu Modellen wurde nicht vorgenommen (PDF nicht vollständig geladen); im Einsatz im Sammel-PDF nach Modell/Typ suchen, bei schlechter Netzabdeckung vorab speichern. Die offizielle Seite verlinkt eine neue („NEU“) und eine ältere Fassung, beide aufgenommen. Einzelkarten (Dateien auf subaru.de/hubfs) gibt es nur für Solterra 2025 und Uncharted 2025 (über Websuche gefunden, liegen auf dem offiziellen Subaru-Server). Für E-Outback (ab 2025/2026) und Forester ab MJ 2026 keine eigene Karte gefunden. Der ÖAMTC-Link auf ein älteres Subaru-PDF ist defekt (404)."
+ },
+ "sheets": [
+  {
+   "model": "Alle Modelle (Sammeldokument)",
+   "variant": "„Rettungskarten für Einsatzkräfte inklusive Autogas bis Modelljahr 2025“ – neue Fassung (ca. 42 MB)",
+   "body": "alle Bauformen",
+   "from": null,
+   "to": 2025,
+   "drives": "VHEG",
+   "url": "https://www.subaru.de/hubfs/EntdSUB/Technik/Technik-Sicherheit/Rettungskarten%20Update/SUBARU%20Rettungskarten%20f%C3%BCr%20Einsatzkr%C3%A4fte%20inklusive%20Autogas%20bis%20Modelljahr%202025%20NEU.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Alle Modelle (Sammeldokument)",
+   "variant": "„Rettungskarten für Einsatzkräfte inklusive Autogas bis Modelljahr 2025“ – ältere Fassung (53 Seiten, ca. 25 MB)",
+   "body": "alle Bauformen",
+   "from": null,
+   "to": 2025,
+   "drives": "VHEG",
+   "url": "https://www.subaru.de/hubfs/SUBARU-Rettungskarten_fuer_Einsatzkraefte_inklusive_Autogas_bis_Modelljahr_2025.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Solterra",
+   "variant": "Modell 2025 (Facelift)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.subaru.de/hubfs/RETTUNGSKARTE_Subaru_SOLTERRA_SUV_2025_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Uncharted",
+   "variant": "Elektro (ab 2025)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.subaru.de/hubfs/RETTUNGSKARTE_Subaru_UNCHARTED_SUV_2025_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

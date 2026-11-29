@@ -1,0 +1,105 @@
+{
+ "make": {
+  "id": "nio",
+  "name": "NIO",
+  "portal": "https://www.nio.com/de_DE/vehicle-user-manual",
+  "aliases": [
+   "NIO",
+   "Nio",
+   "NIO Firefly",
+   "Firefly"
+  ],
+  "coverage": "Offizielle NIO-Rettungsblätter (zweisprachig Deutsch/Englisch) für alle in Deutschland/Europa angebotenen Modelle seit 2021/2022: ET5, ET5 Touring, ET7, EL6, EL7, EL8; dazu ES8 (Norwegen, NO/EN) und die Marke Firefly (2025, englisch).",
+  "notes": "Portal: Seite „Betriebsanleitungen“ von NIO Deutschland (Rettungsblätter und Emergency Response Guides je Modell). Eine eigene Österreich-Seite von NIO gibt es nicht. Die Links haben keine .pdf-Endung, liefern aber direkt das PDF. Zu jedem Modell gibt es auf der Seite zusätzlich einen ausführlichen Emergency Response Guide (DE/EN). Firefly-Rettungsblatt von https://www.firefly.world/ (nur englisch). ONVO-Modelle sind in Europa nicht erhältlich."
+ },
+ "sheets": [
+  {
+   "model": "ET5",
+   "variant": "Limousine (Rettungsblatt DE/EN)",
+   "body": "Limousine",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/ET5-Rescue-Sheet-DE%26EN",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ET5 Touring",
+   "variant": "Kombi (Rettungsblatt DE/EN)",
+   "body": "Kombi",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/ET5-Touring-Rescue-Sheet-DE%26EN",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ET7",
+   "variant": "Limousine (Rettungsblatt DE/EN)",
+   "body": "Limousine",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/ET7-Rescue-Sheet-DE%26EN",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EL6",
+   "variant": "SUV (Rettungsblatt DE/EN)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/EL6_Rescue_Sheet_DE%26EN",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EL7",
+   "variant": "SUV (Rettungsblatt DE/EN)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/EL7-Rescue-Sheet-DE%26EN",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EL8",
+   "variant": "SUV 6-Sitzer (Rettungsblatt EN/DE)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/EL8-Rescue-Sheet-EN-DE",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ES8",
+   "variant": "1. Generation (Norwegen, Rettungsblatt NO/EN)",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2022,
+   "drives": "E",
+   "url": "https://www.nio.com/cdn-static/luban/nextjs/images/default-large-files/ES8-Rescue-Sheet-NO%26EN",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Firefly",
+   "variant": "Firefly (NIO-Marke)",
+   "body": "Kleinwagen",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn-up-public.firefly.world/www-firefly/cms/cms-large-file/default-large-files/firefly_rescue_sheet_en",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

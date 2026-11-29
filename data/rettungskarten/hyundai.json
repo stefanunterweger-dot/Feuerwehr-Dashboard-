@@ -1,0 +1,335 @@
+{
+ "make": {
+  "id": "hyundai",
+  "name": "Hyundai",
+  "portal": "https://www.hyundai.com/de/de/service/gut-informiert/anleitungen-und-datenblaetter.html",
+  "aliases": [
+   "Hyundai",
+   "HYUNDAI",
+   "Hyundai Motor"
+  ],
+  "coverage": "Offizielle deutsche Rettungsdatenblätter von Hyundai Deutschland bzw. Hyundai Europe (CDN dmassets.hyundai.com): aktuelle Modelle ab ca. 11/2019 einzeln (i10, i20, i30, BAYON, KONA, TUCSON, SANTA FE, STARIA, INSTER, IONIQ 5/5 N/6/9, NEXO), ältere Modelle in einem Sammel-PDF (vor 11/2019), dazu „Maßnahmen im Notfall“ für IONIQ (ab 2016) und KONA Elektro (ab 2018).",
+  "notes": "Hyundai Österreich (hyundai.at) hat keine eigene Rettungsdatenblatt-Seite; genutzt werden die Seiten von Hyundai Deutschland und Hyundai Europe (https://www.hyundai.com/eu/en/driving-hyundai/information/rescue-sheets.html, viele Sprachen) bzw. Schweiz (https://www.hyundai.com/ch/de/services/rettungsdatenblaetter.html). Ältere Modelle (vor 11/2019) stecken in einem einzigen Sammel-PDF (ca. 16 MB) – welche Modelle es enthält, steht nur im PDF selbst (nicht ausgewertet, da PDFs nicht heruntergeladen werden); die Antriebsangabe VHPE dafür ist pauschal. Nicht separat veröffentlicht: NEXO 1. Generation (2018–2024), i30 PD bis 2023, IONIQ 6 N, Lkw/Busse (XCIENT Fuel Cell). Ob 48-V-Mildhybrid-Varianten von TUCSON/KONA auf dem Basisblatt stehen, ist nicht geprüft. Die Links haben keine .pdf-Endung, liefern aber direkt das PDF."
+ },
+ "sheets": [
+  {
+   "model": "BAYON",
+   "variant": "BC3",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-bayon-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "BAYON",
+   "variant": "BC3 48V-Hybrid",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-bayon-48V-hybrid-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i10",
+   "variant": "AC3",
+   "body": "Fließheck",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_i10-Rescue-Sheet-AC3-2020-DE",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i20",
+   "variant": "BC3",
+   "body": "Fließheck",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-i20-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i20",
+   "variant": "BC3 48V-Hybrid",
+   "body": "Fließheck",
+   "from": 2020,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-i20-48V-hybrid-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i30",
+   "variant": "PD (Facelift 2024)",
+   "body": "Fließheck",
+   "from": 2024,
+   "to": null,
+   "drives": "VH",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-i30-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i30",
+   "variant": "PD Kombi (Facelift 2024)",
+   "body": "Kombi",
+   "from": 2024,
+   "to": null,
+   "drives": "VH",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-i30-kombi-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "i30",
+   "variant": "Limousine (2024)",
+   "body": "Limousine",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_i30_Sedan_2024_Rescue_Sheet_DEpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "INSTER",
+   "variant": "AX1",
+   "body": "Kleinwagen/SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-inster-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IONIQ",
+   "variant": "AE Hybrid/Plug-in-Hybrid/Elektro (Maßnahmen im Notfall inkl. Rettungsdatenblatt)",
+   "body": "Fließheck",
+   "from": 2016,
+   "to": 2022,
+   "drives": "HPE",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/IONIQ-Massnahmen-im-Notfallpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IONIQ 5",
+   "variant": "NE",
+   "body": "SUV/Crossover",
+   "from": 2021,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-ioniq-5-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IONIQ 5 N",
+   "variant": "NE N",
+   "body": "SUV/Crossover",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-ioniq-5-n-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IONIQ 6",
+   "variant": "CE",
+   "body": "Limousine",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-ioniq-6-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IONIQ 9",
+   "variant": "ME",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-ioniq-9-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "KONA",
+   "variant": "OS Elektro (Maßnahmen im Notfall inkl. Rettungsdatenblatt)",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2023,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/KONA-Elektro-Massnahmen-im-Notfallpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "KONA",
+   "variant": "SX2",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-kona-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "KONA",
+   "variant": "SX2 Hybrid",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-kona-hybrid-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "KONA",
+   "variant": "SX2 Elektro",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-kona-elektro-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NEXO",
+   "variant": "NH2 (2. Generation)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "W",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-nexo-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SANTA FE",
+   "variant": "MX5 Hybrid",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-santa-fe-hev-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SANTA FE",
+   "variant": "MX5 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-santa-fe-phev-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "STARIA",
+   "variant": "US4 7-Sitzer (Linkslenker)",
+   "body": "Bus/Van",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_Staria_LHD7P_Stationwagon_2021_5d_GD_DEpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "STARIA",
+   "variant": "US4 8-Sitzer (Linkslenker)",
+   "body": "Bus/Van",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_Staria_LHD8P_Stationwagon_2021_5d_GD_DEpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "STARIA",
+   "variant": "US4 9-Sitzer (Linkslenker)",
+   "body": "Bus/Van",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_Staria_LHD9P_Stationwagon_2021_5d_GD_DEpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "STARIA",
+   "variant": "US4 Hybrid (Van 2025)",
+   "body": "Bus/Van",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/Hyundai_Staria_VAN_2025_5d_Hybrid_DE-DEpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TUCSON",
+   "variant": "NX4",
+   "body": "SUV",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-tucson-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TUCSON",
+   "variant": "NX4 Hybrid",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "H",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-tucson-hybrid-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TUCSON",
+   "variant": "NX4 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "P",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai-tucson-plug-in-hybrid-rettungsdatenblattpdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Alle Modelle vor 11/2019",
+   "variant": "Sammel-PDF aller Hyundai-Rettungsdatenblätter für Modelle vor 11/2019 (ca. 16 MB)",
+   "body": "diverse",
+   "from": null,
+   "to": 2019,
+   "drives": "VHPE",
+   "url": "https://dmassets.hyundai.com/is/content/hyundaiautoever/hyundai_rettungsdatenblaetter_vor_11_2019pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "make": {
+  "id": "zeekr",
+  "name": "Zeekr",
+  "portal": "https://www.zeekr.eu/de-de/compliance",
+  "aliases": [
+   "Zeekr",
+   "ZEEKR"
+  ],
+  "coverage": "Keine öffentliche Rettungsblatt-Seite des Herstellers gefunden. Die Compliance-Seite von Zeekr Europe (Deutschland) verweist für Demontage-/Batterie-Informationen zu Zeekr X, 7X und 001 auf ein separates RMI-Portal.",
+  "notes": "Auf zeekr.eu und zeekrlife.com wurden keine vom Hersteller selbst gehosteten Rettungsblätter gefunden (Stand 11/2026). Rettungsblätter für Zeekr 001, X und 7X gibt es laut Euro NCAP dort (englisch) – hier nicht übernommen, da Drittquelle. Im Einsatz Euro Rescue bzw. den QR-Code am Fahrzeug nutzen. Das RMI-Portal (Werkstattinformationen) ist nicht öffentlich verlinkt."
+ },
+ "sheets": []
+}

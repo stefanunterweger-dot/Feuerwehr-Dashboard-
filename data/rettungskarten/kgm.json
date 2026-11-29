@@ -1,0 +1,228 @@
+{
+ "make": {
+  "id": "kgm",
+  "name": "KGM / SsangYong",
+  "portal": "https://www.kgm.de/rettungsdatenblaetter",
+  "aliases": [
+   "KGM",
+   "KG Mobility",
+   "SsangYong",
+   "Ssangyong",
+   "SSANGYONG",
+   "KGM (SsangYong)"
+  ],
+  "coverage": "Offizielle deutsche Rettungsdatenblätter von KGM Deutschland (vormals SsangYong): Modelle ab ca. 2010 – Tivoli, Tivoli Grand/XLV, Korando (2010 und 2019), Korando e-Motion, Rodius, Rexton (W, G4, Facelift), Actyon Sports, Actyon (2024), Musso (2019, 2026), Musso EV, Torres, Torres Hybrid, Torres EVX (auch Cargo Van).",
+  "notes": "Portal von KGM Deutschland; eine eigene Seite von KGM Österreich wurde nicht gefunden. Ältere SsangYong-Modelle vor 2010 (z. B. Kyron, Rexton I, Actyon I, Rodius I) sind nicht veröffentlicht. Ab-Jahre laut Portal; Bis-Jahre nur bei Tivoli X100 und Korando C200 gesetzt (Richtwerte), sonst offen – bei Rexton und Musso mehrere Blätter mit überlappender Gültigkeit, im Zweifel Typcode im Fahrzeugschein prüfen."
+ },
+ "sheets": [
+  {
+   "model": "Tivoli",
+   "variant": "X100",
+   "body": "SUV",
+   "from": 2015,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Tivoli_2015.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Tivoli",
+   "variant": "X150 (Facelift)",
+   "body": "SUV",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Tivoli-X150.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Tivoli Grand / XLV",
+   "variant": "XLV",
+   "body": "SUV",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Tivoli-XLV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Korando",
+   "variant": "C200",
+   "body": "SUV",
+   "from": 2010,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Korando_2010.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Korando",
+   "variant": "C300",
+   "body": "SUV",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Korando-C300_2019.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Korando e-Motion",
+   "variant": "E100",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Korando-e-Motion-E100.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Rodius",
+   "variant": "A100 (2. Generation)",
+   "body": "Van",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Rodius_2013.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Torres",
+   "variant": "J100",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt_Torres_(J100)_ab_09_2022.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Torres",
+   "variant": "J140 Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt_Torres_HEV_(J140).pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Torres EVX",
+   "variant": "U100",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Torres%20EVX_U100.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Torres EVX",
+   "variant": "U105 Cargo Van",
+   "body": "Kastenwagen (Cargo Van)",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Torres%20EVX_U105.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Actyon Sports",
+   "variant": "Q150 Pick-up",
+   "body": "Pick-up",
+   "from": 2010,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Actyon-Sports_Pick-Up_2010.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Actyon",
+   "variant": "J120",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Actyon_J120_2025.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Rexton",
+   "variant": "W",
+   "body": "SUV",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Rexton-W_2013.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Rexton",
+   "variant": "G4 (Y400)",
+   "body": "SUV",
+   "from": 2016,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Rexton-Y400.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Rexton",
+   "variant": "Y415 (Facelift 2019)",
+   "body": "SUV",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Rexton-G4_Y415_2019.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Musso",
+   "variant": "Q210",
+   "body": "Pick-up",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Musso_Q210_2019.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Musso",
+   "variant": "Q300 (Musso/Musso Grand)",
+   "body": "Pick-up",
+   "from": 2026,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Musso_Q300.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Musso EV",
+   "variant": "O100",
+   "body": "Pick-up",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kgm.de/images/safety-instructions/Rettungsdatenblatt-Musso_EV_(O100).pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

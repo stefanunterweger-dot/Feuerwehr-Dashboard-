@@ -1,0 +1,280 @@
+{
+ "make": {
+  "id": "jaguar",
+  "name": "Jaguar",
+  "portal": "https://www.jaguar.com/de-at/jdx/ownership/handbooks-guides/emergency-services-e10/index.html",
+  "aliases": [
+   "Jaguar Cars",
+   "JLR",
+   "Jaguar Land Rover"
+  ],
+  "coverage": "Deutsche Rettungsdatenblätter (EU-Modelle) für XE, XF, XF Sportbrake, XJ (ab 2003), F-Type, F-Pace, E-Pace, I-Pace, XK (ab 1996), S-Type und X-Type – inkl. MHEV- und PHEV-Varianten ab 2021.",
+  "notes": "Jaguar hat seine Länderseiten auf jaguar.com umgestellt; die alten Links (jaguar.de/jaguar.at …/rettungskarten.html) leiten nur noch auf die Startseite. Neue Seite: österreichische Seite (identische Liste auch unter https://www.jaguar.com/de-de/jdx/service-und-zubehor/service-garantien/rettungskarten.html). Das XK-Cabriolet 2005–2014 verweist auf dasselbe PDF wie das Coupé. Ältere Modelle vor 1996 und die neue Elektro-Generation (Type 00/01) sind nicht enthalten."
+ },
+ "sheets": [
+  {
+   "model": "XE",
+   "variant": "X760 MHEV (Facelift)",
+   "body": "Limousine",
+   "from": 2021,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_XE_MHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XE",
+   "variant": "X760",
+   "body": "Limousine",
+   "from": 2015,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XE_JA_2015.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF",
+   "variant": "X260 MHEV (Facelift)",
+   "body": "Limousine",
+   "from": 2021,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_XF_Limousine_MHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF",
+   "variant": "X260",
+   "body": "Limousine",
+   "from": 2015,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_XF_JB_2015.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF",
+   "variant": "X250",
+   "body": "Limousine",
+   "from": 2007,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XF_2007-2015.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF Sportbrake",
+   "variant": "X260 MHEV (Facelift)",
+   "body": "Kombi",
+   "from": 2021,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_XF_Sportbrake_MHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF Sportbrake",
+   "variant": "X260",
+   "body": "Kombi",
+   "from": 2017,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_XF-Sportbrake_2017.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF Sportbrake",
+   "variant": "X250",
+   "body": "Kombi",
+   "from": 2012,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XF_Sportbrake_2012-2015.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XJ",
+   "variant": "X351",
+   "body": "Limousine",
+   "from": 2009,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XJ_2009.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XJ",
+   "variant": "X350/X358",
+   "body": "Limousine",
+   "from": 2003,
+   "to": 2009,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XJ_2003-2009.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "F-Type",
+   "variant": "X152 Cabriolet",
+   "body": "Cabriolet",
+   "from": 2013,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_F-TYPE_Conv_2013.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "F-Type",
+   "variant": "X152 Coupé",
+   "body": "Coupé",
+   "from": 2014,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_F-TYPE_Coupe_2014.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "F-Pace",
+   "variant": "X761 PHEV (P400e)",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "VP",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_F-Pace_PHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "F-Pace",
+   "variant": "X761",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_F-PACE_2016.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "I-Pace",
+   "variant": "X590 (BEV)",
+   "body": "SUV",
+   "from": 2018,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_I-Pace_2018.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Pace",
+   "variant": "X540 MHEV (Facelift)",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_E-Pace_MHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Pace",
+   "variant": "X540 PHEV (P300e)",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "VP",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_E-Pace_PHEV_2021.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "E-Pace",
+   "variant": "X540",
+   "body": "SUV",
+   "from": 2017,
+   "to": 2020,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/RDB_Jaguar_E-Pace_2017.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XK",
+   "variant": "X150 Coupé / Cabriolet",
+   "body": "Coupé/Cabriolet",
+   "from": 2005,
+   "to": 2014,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XK_Coupe_2005-2014.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XK",
+   "variant": "X100 Cabriolet",
+   "body": "Cabriolet",
+   "from": 1996,
+   "to": 2005,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XK_Cabriolet_1996-2005.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XK",
+   "variant": "X100 Coupé",
+   "body": "Coupé",
+   "from": 1996,
+   "to": 2005,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_XK_Coupe_1996-2005.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "S-Type",
+   "variant": "X200",
+   "body": "Limousine",
+   "from": 1999,
+   "to": 2007,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_S-TYPE_1999-2007.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "X-Type",
+   "variant": "X400 Limousine",
+   "body": "Limousine",
+   "from": 2001,
+   "to": 2009,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_X-TYPE_Saloon_2001-2009.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "X-Type",
+   "variant": "X400 Estate",
+   "body": "Kombi",
+   "from": 2004,
+   "to": 2009,
+   "drives": "V",
+   "url": "https://www.jaguar.com/content/dam/jdx/pdfs/de/Jaguar_Rettungsdatenblatt_X-TYPE_Estate_2004-2009.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

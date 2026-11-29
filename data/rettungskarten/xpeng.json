@@ -1,0 +1,16 @@
+{
+ "make": {
+  "id": "xpeng",
+  "name": "XPENG",
+  "portal": "https://www.xpeng.com/at/user-manual",
+  "aliases": [
+   "XPENG",
+   "Xpeng",
+   "XPeng",
+   "Xiaopeng"
+  ],
+  "coverage": "Offizielle XPENG-Handbuchseite für Österreich (Benutzer-, Wartungs- und Rettungshandbücher für G6, G9, G9L, P7+, X9, L03); die Rettungsblätter werden dort per Modellauswahl angezeigt.",
+  "notes": "Nur Portal-Link: Die Dokumentenliste wird per JavaScript aus der XPENG-API (/api) geladen, die laut robots.txt für automatischen Zugriff gesperrt ist – daher keine Einzel-PDFs erfasst. Rettungsblätter im Browser über das Portal (Modell wählen) oder über den QR-Code am Fahrzeug abrufen. Das Werkstattportal tis.xpeng.com ist nicht öffentlich nutzbar."
+ },
+ "sheets": []
+}

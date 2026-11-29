@@ -1,0 +1,279 @@
+{
+ "make": {
+  "id": "lexus",
+  "name": "Lexus",
+  "portal": "https://www.lexus.at/lexus-besitzer/fahrzeuginformationen",
+  "aliases": [
+   "Lexus",
+   "LEXUS"
+  ],
+  "coverage": "Offizielle deutsche Lexus-Rettungsdatenblätter (Lexus Österreich/Deutschland, Dateien auf dem Toyota-Europe-CDN scene7.toyota.eu): IS ab 2005, LS ab 2006, RX ab 2009, CT 200h, NX (2014 und 2021 inkl. Plug-in), UX (inkl. UX 300e), ES 300h, LC, RC F, RX ab 2022 (inkl. 450h+), RZ 450e (Elektro), LM 350h und LBX.",
+  "notes": "Gleiche Liste auf lexus.at (Fahrzeuginformationen) und lexus.de (https://www.lexus.de/lexus-besitzer/fahrzeuginformationen/rettungsdatenblaetter). Nicht veröffentlicht sind u. a. GS (alle Generationen), RX 450h AL20 (2015–2022), NX/IS/UX-Facelifts, LS 500h (ab 2017), RC 300h, UX 300h (ab 2024), RZ-Facelift 2025 und ES (ab 2026) – hier Euro Rescue bzw. QR-Code am Fahrzeug nutzen. Für RX ab 2022 gibt es eine Rechtslenker- und eine Linkslenker-Fassung; in Österreich gilt die Linkslenker-Fassung (ab 02/2023). Das Toyota/Lexus-Technikportal toyota-tech.eu führt für Lexus nur HTML-Kurzblätter (LBX, RZ, NX 2021) – nicht aufgenommen. Allgemeiner Toyota/Lexus-Rettungsleitfaden 2022: https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/toyota-lexus-rettungsleitfaden-2022.pdf. Bis-Jahre sind Richtwerte."
+ },
+ "sheets": [
+  {
+   "model": "CT",
+   "variant": "CT 200h (ZWA10)",
+   "body": "Fließheck",
+   "from": 2010,
+   "to": 2022,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/CT200h_tcm-3150-1284168.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ES",
+   "variant": "ES 300h (XZ10)",
+   "body": "Limousine",
+   "from": 2018,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/ES300h-2018_tcm-3150-1616762.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IS",
+   "variant": "XE20 (IS 220d/250)",
+   "body": "Limousine",
+   "from": 2005,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/IS_tcm-3150-1284171.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IS",
+   "variant": "XE20 IS C Cabriolet",
+   "body": "Cabriolet",
+   "from": 2009,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/IS_C_tcm-3150-1284174.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "IS",
+   "variant": "XE30 IS 300h",
+   "body": "Limousine",
+   "from": 2013,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/IS_300h_tcm-3150-1284172.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LBX",
+   "variant": "LBX Hybrid (MAYH10)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LBX10_LHD_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LC",
+   "variant": "LC 500h Coupé (Z100)",
+   "body": "Coupé",
+   "from": 2017,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LC500h-DE-01-17.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LC",
+   "variant": "LC 500 Cabriolet (Z100)",
+   "body": "Cabriolet",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LC500_Convertible-DE-07-20.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LM",
+   "variant": "LM 350h (AW10)",
+   "body": "Van",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LM15_LHD_1_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LS",
+   "variant": "XF40 LS 460",
+   "body": "Limousine",
+   "from": 2006,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LS460_tcm-3150-1284175.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LS",
+   "variant": "XF40 LS 600h / LS 600h L (Portal auch \"LS C (XE2(a))\")",
+   "body": "Limousine",
+   "from": 2007,
+   "to": 2017,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/LS600H_tcm-3150-1284179.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NX",
+   "variant": "AZ10 NX 300h",
+   "body": "SUV",
+   "from": 2014,
+   "to": 2021,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/NX300H_tcm-3150-1284180.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NX",
+   "variant": "AZ20 NX 350h",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/NX350h_tcm-3150-2479941.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "NX",
+   "variant": "AZ20 NX 450h+",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "P",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/NX450h_tcm-3150-2479944.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RC",
+   "variant": "RC F (XC10)",
+   "body": "Coupé",
+   "from": 2014,
+   "to": null,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RCF_tcm-3150-1284184.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RX",
+   "variant": "AL10 RX 450h, 5-Türer",
+   "body": "SUV",
+   "from": 2009,
+   "to": 2015,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RX450H_tcm-3150-1284189.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RX",
+   "variant": "AL30 RX 350h / RX 500h (Rechtslenker-Fassung)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RXHV10_RHD(EU)_1_RX350h_RX500h_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RX",
+   "variant": "AL30 RX 450h+ (Rechtslenker-Fassung)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RXPHV16_RHD(EU)_1_RX450h_PHEV_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RX",
+   "variant": "AL30 RX 350h / RX 500h (Linkslenker)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RX350h_500h_LHD_1_DE-02-23.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RX",
+   "variant": "AL30 RX 450h+ (Linkslenker)",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "P",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RX450PHV_LHD(EU)_1_DE-02-23.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "RZ",
+   "variant": "RZ 450e",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/RZ_23_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "UX",
+   "variant": "UX 200 (MZAA10)",
+   "body": "SUV",
+   "from": 2018,
+   "to": null,
+   "drives": "V",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/UX200-2018_tcm-3150-1580145.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "UX",
+   "variant": "UX 250h (MZAH10)",
+   "body": "SUV",
+   "from": 2018,
+   "to": null,
+   "drives": "H",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/UX250h-2018_tcm-3150-1580146.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "UX",
+   "variant": "UX 300e (KMA10)",
+   "body": "SUV",
+   "from": 2020,
+   "to": null,
+   "drives": "E",
+   "url": "https://scene7.toyota.eu/is/content/toyotaeurope/lexus/nmsc/germany/lexus-besitzer/fahrzeuginformationen/UX300e_tcm-3150-2480447.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

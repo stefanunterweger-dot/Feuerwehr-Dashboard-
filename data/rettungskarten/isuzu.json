@@ -1,0 +1,71 @@
+{
+ "make": {
+  "id": "isuzu",
+  "name": "Isuzu",
+  "portal": "https://www.isuzu.at/kundenservice/rettungsdatenblaetter",
+  "aliases": [
+   "Isuzu",
+   "ISUZU",
+   "Isuzu Motors"
+  ],
+  "coverage": "Offizielle deutsche Isuzu-Rettungsdatenblätter von isuzu.at: Pick-up D-Max (2006–2011, 2012–2019, ab 2020) und Leicht-Lkw N-Serie (2009–2010, Einzel- und Doppelkabine).",
+  "notes": "Isuzu Österreich stellt nur 5 Blätter bereit. Für den D-Max Elektro (BEV, ab 2025) und das D-Max-Facelift 2024/2025 gibt es dort keine eigene Karte; die D-Max-Karte „ab 2020“ deckt das Diesel-Modell ab. Neuere N-Serie (ab 2011) und andere Isuzu-Lkw (F-Serie) sind nicht vorhanden – für Lkw Euro Rescue bzw. den Importeur anfragen. isuzu.de hat keine Rettungskarten-Seite. Die Zuordnung der D-Max-Generation (TF bis 2011, RT 2012–2019, RG ab 2020) richtet sich nach den Jahresangaben im Portal."
+ },
+ "sheets": [
+  {
+   "model": "D-Max",
+   "variant": "1. Generation (TF), alle Kabinen",
+   "body": "Pick-up",
+   "from": 2006,
+   "to": 2011,
+   "drives": "V",
+   "url": "https://www.isuzu.at/pdfs/rettungsdatenblaetter_d-max_2006-2011.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "D-Max",
+   "variant": "2. Generation (RT), alle Kabinen",
+   "body": "Pick-up",
+   "from": 2012,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://www.isuzu.at/pdfs/rettungsdatenblatt_d-max_ab_2012.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "D-Max",
+   "variant": "3. Generation (RG), ab 2020",
+   "body": "Pick-up",
+   "from": 2020,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.isuzu.at/_default_upload_bucket/Rettungsdatenblatt%20D-MAX%20ab%202020.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "N-Serie",
+   "variant": "Leicht-Lkw, Doppelkabine",
+   "body": "Lkw (Doppelkabine)",
+   "from": 2009,
+   "to": 2010,
+   "drives": "V",
+   "url": "https://www.isuzu.at/pdfs/rettungsdatenblatt_n-serie_ab_2009-2010_doppelkabine.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "N-Serie",
+   "variant": "Leicht-Lkw, Einzelkabine",
+   "body": "Lkw (Einzelkabine)",
+   "from": 2009,
+   "to": 2010,
+   "drives": "V",
+   "url": "https://www.isuzu.at/pdfs/rettungsdatenblatt_n-serie_2009-2010_einzelkabine.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

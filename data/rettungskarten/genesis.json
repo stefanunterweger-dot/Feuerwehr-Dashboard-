@@ -1,0 +1,137 @@
+{
+ "make": {
+  "id": "genesis",
+  "name": "Genesis",
+  "portal": "https://www.genesis.com/de/de/service-and-ownership/ownership/downloads",
+  "aliases": [
+   "Genesis",
+   "GENESIS",
+   "Genesis Motor"
+  ],
+  "coverage": "Offizielle deutsche Genesis-Rettungsblätter (Genesis Europe, Downloadseite Deutschland/Schweiz): alle in Europa angebotenen Modelle seit Markteintritt 2021 – G70, G70 Shooting Brake, G80, Electrified G80, G90, GV60, GV70, Electrified GV70, GV80 (inkl. Facelift 2025 der Electrified-Modelle).",
+  "notes": "Genesis hat keine eigene Österreich-Seite; Rettungsblätter liegen auf der Downloadseite von Genesis Deutschland bzw. Schweiz (https://www.genesis.com/ch/de/service-and-ownership/ownership/downloads, dort auch die älteren Electrified-G80/GV70-Blätter). Kein eigenes Blatt gefunden für GV60-Facelift (2025), GV80 Coupé und GV90. Modelljahre ab Europa-Marktstart 2021 angenommen."
+ },
+ "sheets": [
+  {
+   "model": "G70",
+   "variant": "IK Limousine",
+   "body": "Limousine",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_g70_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "G70",
+   "variant": "IK Shooting Brake",
+   "body": "Kombi (Shooting Brake)",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_g70-shooting-brake_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "G80",
+   "variant": "RG3",
+   "body": "Limousine",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_g80_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Electrified G80",
+   "variant": "RG3 EV",
+   "body": "Limousine",
+   "from": 2021,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_electrified_g80_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Electrified G80",
+   "variant": "RG3 EV Facelift 2025",
+   "body": "Limousine",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet-electrified-g80_2025_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "G90",
+   "variant": "RS4",
+   "body": "Limousine",
+   "from": 2022,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_g90_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "GV60",
+   "variant": "JW1",
+   "body": "SUV/Crossover",
+   "from": 2021,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_gv60_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "GV70",
+   "variant": "JK1",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_gv70_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Electrified GV70",
+   "variant": "JK1 EV",
+   "body": "SUV",
+   "from": 2022,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_electrified-gv70_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Electrified GV70",
+   "variant": "JK1 EV Facelift 2025",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet-electrified-gv70_2025_de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "GV80",
+   "variant": "JX1",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.genesis.com/content/dam/genesis-web-eu/site/document/global/rescue-sheets/de/rescue-sheet_gv80_de.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

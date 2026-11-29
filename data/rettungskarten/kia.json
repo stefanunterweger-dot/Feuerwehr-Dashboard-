@@ -1,0 +1,423 @@
+{
+ "make": {
+  "id": "kia",
+  "name": "Kia",
+  "portal": "https://www.kia.com/at/service/service-und-wartung/rettungsdatenblaetter/",
+  "aliases": [
+   "Kia",
+   "KIA",
+   "Kia Motors"
+  ],
+  "coverage": "Offizielle deutsche Kia-Rettungsdatenblätter von Kia Austria (kia.com/at), ergänzt um Blätter von Kia Deutschland (kia.com/de): alle aktuellen Pkw (Picanto bis EV9, inkl. Hybrid/Plug-in/Elektro), PV5 (Kastenwagen/Bus), Vorgängermodelle wie Rio YB, Stinger, Optima PHEV, e-Soul, Sorento 2020; ältere Modelle in einem Sammel-PDF.",
+  "notes": "Kia Austria verlinkt für Ceed SW und Ceed SW PHEV dasselbe Blatt; das eigene PHEV-Blatt stammt von Kia Deutschland. Ältere Modelle gibt es nur als Sammel-PDF – welche Modelle genau, steht nur im PDF (nicht ausgewertet); Kia Deutschland bietet ein eigenes Sammel-PDF an: https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/Kia_Rettungsdatenblaetter_08_2020+Sorento_GER.pdf. Für K4 Hybrid, K4 Sportswagon Hybrid und Seltos Hybrid gibt es kein eigenes Blatt (nicht geprüft, ob das Basisblatt sie abdeckt). Der Kia-Server ignoriert Range-Anfragen; geprüft wurde trotzdem nur der Anfang (2 KB). Modelljahre aus Dateinamen/Typcodes abgeleitet."
+ },
+ "sheets": [
+  {
+   "model": "Picanto",
+   "variant": "JA Facelift",
+   "body": "Fließheck",
+   "from": 2023,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/Picanto%20JA%20PE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Rio",
+   "variant": "YB",
+   "body": "Fließheck",
+   "from": 2017,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Rio%20YB%20(4).pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Stonic",
+   "variant": "YB",
+   "body": "SUV",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Stonic_YB_CUV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Stonic",
+   "variant": "YB Facelift 2025",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/Kia_Rettungsdatenblaetter_Stonic__SUV_2025_5d.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "e-Soul",
+   "variant": "SK3",
+   "body": "SUV/Crossover",
+   "from": 2019,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Soul%20SK3.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ceed",
+   "variant": "CD",
+   "body": "Fließheck",
+   "from": 2018,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Ceed_CD_5D.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ceed SW",
+   "variant": "CD",
+   "body": "Kombi",
+   "from": 2018,
+   "to": null,
+   "drives": "VP",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Ceed_CD_SW.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ceed SW",
+   "variant": "CD Plug-in-Hybrid",
+   "body": "Kombi",
+   "from": 2020,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/Kia_Ceed_Stationwagon_2021_5d_PHEV_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ProCeed",
+   "variant": "CD",
+   "body": "Shooting Brake",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Ceed_CD_SB.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XCeed",
+   "variant": "CD",
+   "body": "SUV/Crossover",
+   "from": 2019,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Ceed_CD_CUV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XCeed",
+   "variant": "CD Plug-in-Hybrid",
+   "body": "SUV/Crossover",
+   "from": 2020,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/XCeed%20CD%20PHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "K4",
+   "variant": "C4LM",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/K4%20C4LM.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "K4 Sportswagon",
+   "variant": "C4LM",
+   "body": "Kombi",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/Kia_K4_Sportswagon_Rettungsdatenblatt.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Optima",
+   "variant": "JF Plug-in-Hybrid",
+   "body": "Limousine",
+   "from": 2016,
+   "to": 2020,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Optima%20JF%20PHEV%20Sedan.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Stinger",
+   "variant": "CK",
+   "body": "Fastback",
+   "from": 2017,
+   "to": 2023,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/Stinger%20CK.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Seltos",
+   "variant": "SP3 (2026)",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/Kia_Seltos_SUV_2026_Rettungsdatenblatt.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sportage",
+   "variant": "NQ5",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sportage_NQ5_ICE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sportage",
+   "variant": "NQ5 Hybrid",
+   "body": "SUV",
+   "from": 2021,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sportage_NQ5_HEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sportage",
+   "variant": "NQ5 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sportage_NQ5_PHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sorento",
+   "variant": "MQ4",
+   "body": "SUV",
+   "from": 2020,
+   "to": 2024,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/RDB_Kia_Sorento_09_2020_GER.PDF",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sorento",
+   "variant": "MQ4 Facelift 2024",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sorento_MQ4_PE_ICE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sorento",
+   "variant": "MQ4 Hybrid",
+   "body": "SUV",
+   "from": 2020,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sorento_MQ4_HEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Sorento",
+   "variant": "MQ4 Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2020,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Sorento_MQ4_PHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Niro",
+   "variant": "SG2 Hybrid",
+   "body": "SUV/Crossover",
+   "from": 2022,
+   "to": null,
+   "drives": "H",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Niro_SG2_HEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Niro",
+   "variant": "SG2 Plug-in-Hybrid",
+   "body": "SUV/Crossover",
+   "from": 2022,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Niro_SG2_PHEV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Niro EV",
+   "variant": "SG2",
+   "body": "SUV/Crossover",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/Niro%20SG2%20EV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV2",
+   "variant": "2026",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/service/rettungsdienste/downloads/kia_ev2_2026.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV3",
+   "variant": "SV",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/EV3%20SV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV4",
+   "variant": "SZ",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/EV4%20SZ.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV4 Fastback",
+   "variant": "CT",
+   "body": "Limousine/Fastback",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/EV4%20CT.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV5",
+   "variant": "OV",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/EV5%20OV.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV6",
+   "variant": "CV",
+   "body": "Crossover",
+   "from": 2021,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/EV6.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV6 GT",
+   "variant": "CV GT",
+   "body": "Crossover",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/EV6_GT.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EV9",
+   "variant": "MV",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/EV9.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "PV5",
+   "variant": "Cargo (Kastenwagen)",
+   "body": "Kastenwagen",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/PV5%20SW%20Cargo.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "PV5",
+   "variant": "Passenger",
+   "body": "Van/Bus",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/Rettungsdatenblaetter/Neu/PV5%20SW%20Passenger.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Ältere Modelle",
+   "variant": "Sammel-PDF „Kia Rettungsdatenblätter für ältere Modelle“ (Kia Austria)",
+   "body": "diverse",
+   "from": null,
+   "to": null,
+   "drives": "VHPE",
+   "url": "https://www.kia.com/content/dam/kwcms/kme/at/de/assets/contents/service/rettungs-datenblaetter/Kia_Rettungsdatenblaetter_alte-Modelle.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

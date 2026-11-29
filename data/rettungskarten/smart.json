@@ -1,0 +1,241 @@
+{
+ "make": {
+  "id": "smart",
+  "name": "smart",
+  "portal": "https://www.rescuecard.smart.com/",
+  "aliases": [
+   "Smart",
+   "smart Europe",
+   "MCC smart",
+   "smart fortwo",
+   "smart forfour",
+   "smart #1",
+   "smart #3",
+   "smart #5"
+  ],
+  "coverage": "Zwei offizielle Portale: Daimler-Ära smart (fortwo 450/451/453, forfour 454/453, roadster 452, 1998–2024, inkl. electric drive/EQ) im Mercedes-Benz-Portal rk.mb-qr.com; Geely-Ära smart #1 (ab 2022), #3 (ab 2023) und #5 (ab 2025) im Portal rescuecard.smart.com (smart Europe GmbH).",
+  "notes": "Daimler-Ära-Blätter: direkte PDF-Links aus rk.mb-qr.com (Versionsnummer im Dateinamen; ein veralteter Link leitet auf die stabile Kartenseite https://rk.mb-qr.com/de/card/<Typ>/ weiter). Neue smart #1/#3/#5: je ein Sammelblatt pro Modell (alle Varianten inkl. BRABUS), in 23 Sprachen; deutsche Fassung verlinkt. smart #2 (neuer Zweisitzer) ist im Rettungskartenportal noch nicht enthalten. Stand: 29.11.2026."
+ },
+ "sheets": [
+  {
+   "model": "forfour",
+   "variant": "W454 (Typ 454)",
+   "body": "Limousine",
+   "from": 2004,
+   "to": 2006,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/82/smart_smart_forfour__Sedan_2004_5d_GD_DE_454v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "forfour",
+   "variant": "453 (Typ 453.0)",
+   "body": "Limousine",
+   "from": 2014,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/130/smart_smart_forfour__Sedan_2014_5d_GD_DE_453.0v3.1.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "forfour",
+   "variant": "453 (Typ 453.09)",
+   "body": "Limousine",
+   "from": 2017,
+   "to": 2021,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/182/smart_smart_forfour__Sedan_2017_5d_Electric_DE_453.09v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "450 (Typ 450.1)",
+   "body": "Coupé",
+   "from": 1998,
+   "to": 2007,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/76/smart_smart_fortwo__Coup%C3%A9_1998_3d_GD_DE_450.1v3.1.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "450 (Typ 450.2)",
+   "body": "Cabrio",
+   "from": 1998,
+   "to": 2007,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/77/smart_smart_fortwo__Cabrio_1998_2d_GD_DE_450.2v4.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "A451 (Typ 451.2)",
+   "body": "Cabrio",
+   "from": 2007,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/79/smart_smart_fortwo__Cabrio_2007_2d_GD_DE_451.2v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "C451 (Typ 451.1)",
+   "body": "Coupé",
+   "from": 2007,
+   "to": 2015,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/78/smart_smart_fortwo__Coup%C3%A9_2007_3d_GD_DE_451.1v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "A451 (Typ 451.4)",
+   "body": "Cabrio",
+   "from": 2009,
+   "to": 2012,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/101/smart_smart_fortwo__Cabrio_2009_2d_Electric_DE_451.4v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "C451 (Typ 451.3)",
+   "body": "Coupé",
+   "from": 2009,
+   "to": 2012,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/100/smart_smart_fortwo__Coup%C3%A9_2009_3d_Electric_DE_451.3v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "A451 (Typ 451.6)",
+   "body": "Cabrio",
+   "from": 2012,
+   "to": 2015,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/99/smart_smart_fortwo__Cabrio_2012_2d_Electric_DE_451.6v2.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "C451 (Typ 451.5)",
+   "body": "Coupé",
+   "from": 2012,
+   "to": 2015,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/97/smart_smart_fortwo__Coup%C3%A9_2012_3d_Electric_DE_451.5v2.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "C453 (Typ 453.3)",
+   "body": "Coupé",
+   "from": 2014,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/128/smart_smart_fortwo__Coup%C3%A9_2014_3d_GD_DE_453.3v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "A453 (Typ 453.4)",
+   "body": "Cabrio",
+   "from": 2016,
+   "to": 2019,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/166/smart_smart_fortwo__Cabrio_2016_2d_GD_DE_453.4v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "A453 (Typ 453.49)",
+   "body": "Cabrio",
+   "from": 2017,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/183/smart_smart_fortwo__Cabrio_2017_3d_Electric_DE_453.49v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "fortwo",
+   "variant": "C453 (Typ 453.39)",
+   "body": "Coupé",
+   "from": 2017,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://rk.mb-qr.com/de/card/pdf/181/smart_smart_fortwo__Coup%C3%A9_2017_3d_Electric_DE_453.39v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "roadster",
+   "variant": "C452 (Typ 452.2)",
+   "body": "Coupé",
+   "from": 2003,
+   "to": 2005,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/81/smart_smart_roadster__Coup%C3%A9_2003_2d_GD_DE_452.2v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "roadster",
+   "variant": "R452 (Typ 452.1)",
+   "body": "Cabrio",
+   "from": 2003,
+   "to": 2005,
+   "drives": "V",
+   "url": "https://rk.mb-qr.com/de/card/pdf/80/smart_smart_roadster__Cabrio_2003_2d_GD_DE_452.1v3.0.pdf/",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "#1",
+   "variant": "1. Generation (alle Varianten inkl. BRABUS)",
+   "body": "SUV",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.rescuecard.smart.com/assets/pdfs/1/smart_%231__SUV_2022_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "#3",
+   "variant": "1. Generation (alle Varianten inkl. BRABUS)",
+   "body": "SUV-Coupé",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.rescuecard.smart.com/assets/pdfs/3/smart_%233__Hatchback_2023_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "#5",
+   "variant": "1. Generation (alle Varianten inkl. BRABUS)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.rescuecard.smart.com/assets/pdfs/5/smart_%235__SUV_2025_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

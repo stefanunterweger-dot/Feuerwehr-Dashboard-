@@ -1,0 +1,18 @@
+{
+ "make": {
+  "id": "solaris",
+  "name": "Solaris",
+  "portal": "https://www.solarisbus.com/en/after-sales/service",
+  "aliases": [
+   "Solaris Bus & Coach",
+   "Solaris Urbino",
+   "Urbino electric",
+   "Urbino hydrogen",
+   "Trollino"
+  ],
+  "coverage": "Kein öffentliches Solaris-Rettungsdatenblatt-Portal gefunden (Stand 29.11.2026). Solaris veröffentlicht online nur technische Datenblätter und Broschüren (Urbino electric/hydrogen/hybrid, Trollino), keine Rettungskarten.",
+  "notes": "Geprüft: solarisbus.com (Startseite, After Sales Service, Ersatzteile & Dokumentation), Suchmaschinen nach „rescue sheet“, „karta ratownicza“, „Rettungskarte“. Rettungsinfos für Solaris-Busse (Urbino electric mit Dachbatterien, Urbino hydrogen mit Wasserstofftanks auf dem Dach) beim Verkehrsbetrieb/Betreiber oder direkt bei Solaris (24/7-Service +48 601 714 707) anfragen; ggf. Euro Rescue.",
+  "group": "nfz"
+ },
+ "sheets": []
+}

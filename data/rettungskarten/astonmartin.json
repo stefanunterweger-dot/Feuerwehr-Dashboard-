@@ -1,0 +1,14 @@
+{
+ "make": {
+  "id": "astonmartin",
+  "name": "Aston Martin",
+  "portal": "https://www.astonmartin.com/en/owners",
+  "aliases": [
+   "Aston Martin Lagonda",
+   "AML"
+  ],
+  "coverage": "Kein öffentliches Rettungskarten-Angebot auf astonmartin.com gefunden (geprüft: Sitemap, Owners-Bereich, Seite „High Voltage Battery Information“, Fahrzeugsicherheit).",
+  "notes": "Aston Martin veröffentlicht keine Rettungsdatenblätter frei zugänglich auf der eigenen Website. Portal-Link führt nur zum Besitzerbereich. Für Einsätze (DB12, Vantage, DBX, Valhalla PHEV) Rettungsdatenblatt über Euro Rescue oder beim Hersteller/Händler anfragen."
+ },
+ "sheets": []
+}

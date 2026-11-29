@@ -1,0 +1,104 @@
+{
+ "make": {
+  "id": "leapmotor",
+  "name": "Leapmotor",
+  "portal": "https://www.leapmotor.net/de-de/nuetzliche-dokumentation",
+  "aliases": [
+   "Leapmotor",
+   "Leapmotor International",
+   "LEAPMOTOR"
+  ],
+  "coverage": "Offizielle deutsche Leapmotor-Rettungsdatenblätter (Leapmotor International, Seite „Nützliche Dokumentation“ Deutschland) für alle Europa-Modelle seit Marktstart 2024: T03, C10 (Elektro, AWD 2026, Hybrid EV/REEV), B10 (Elektro, Hybrid EV), B05, B03X.",
+  "notes": "Die Österreich-Seite https://www.leapmotor.net/de-at/modelle/nuetzliche-dokumentation enthält dieselben Dokumente, ist aber teils falsch beschriftet (z. B. Preislisten als „Rettungskarte“) – daher Links der Deutschland-Seite. www.leapmotor.com (China/global) blockiert automatischen Zugriff (403). Die REEV-Modelle (Hybrid EV, Elektroantrieb mit Benzin-Range-Extender, Stecker-Laden) sind als P geführt. Die Links enthalten einen CMS-Versionsparameter (?sfvrsn=…), der sich bei Aktualisierungen ändern kann. Zu jedem Modell gibt es zusätzlich einen Notfalleinsatzleitfaden."
+ },
+ "sheets": [
+  {
+   "model": "T03",
+   "variant": "Elektro",
+   "body": "Kleinwagen",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/t03-library/rettungsdatenblatt-leapmotor-t03.pdf?sfvrsn=23341112_60",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "C10",
+   "variant": "Elektro (Heckantrieb)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/c10---documents/1784892312849rettungsdatenblatt-leapmotor-c10.pdf?sfvrsn=1eb4ef58_44",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "C10",
+   "variant": "Elektro AWD (Modell 2026)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/c10---documents/1784892301703rettungsdatenblatt-leapmotor-c10-2026.pdf?sfvrsn=e127d01a_53",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "C10",
+   "variant": "Hybrid EV (REEV, Range Extender)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.leapmotor.net/docs/default-source/c10-hybrid-ev/rettungsdatenblatt-leapmotor-c10-hybrid-ev.pdf?sfvrsn=a221d86b_46",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "B10",
+   "variant": "Elektro",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/b10---2024/rettungsdatenblatt-leapmotor-b10-bev.pdf?sfvrsn=f15e3cb2_51",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "B10",
+   "variant": "Hybrid EV (REEV, Range Extender)",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.leapmotor.net/docs/default-source/b10-reev-documents/rettungsdatenblatt-leapmotor-b10-hybrid-ev.pdf?sfvrsn=19ff0af1_45",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "B05",
+   "variant": "Elektro",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/b05-library/1784892237320rettungsdatenblatt-leapmotor-b05.pdf?sfvrsn=84cc49c1_21",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "B03X",
+   "variant": "Elektro",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.leapmotor.net/docs/default-source/b03x-documents/1784892229070rettungsdatenblatt-leapmotor-b03x.pdf?sfvrsn=e68b75e_18",
+   "lang": "de",
+   "verified": true
+  }
+ ]
+}

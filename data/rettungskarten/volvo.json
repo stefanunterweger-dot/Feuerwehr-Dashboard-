@@ -1,0 +1,356 @@
+{
+ "make": {
+  "id": "volvo",
+  "name": "Volvo",
+  "portal": "https://www.volvocars.com/at/l/zubehoer-und-service/dokumente-und-hilfe/volvo-rettungsleitfaeden/",
+  "aliases": [
+   "Volvo Cars",
+   "Volvo Car Austria"
+  ],
+  "coverage": "Offizielle Rettungsleitfäden: deutsche EU-Ausgaben (EX30, EX90, ES90, XC40 PHEV, Sammelband MJ 1987–2005) sowie englische Emergency Response Guides von volvotechinfo.com (Volvo Cars) für alle aktuellen Baureihen ab MJ 2016 inkl. Mild-Hybrid, PHEV, BEV und Sammelband MJ 2001–2018.",
+  "notes": "Das österreichische/deutsche Volvo-Portal (volvocars.com) blockiert automatischen Zugriff (Akamai 403) – die vollständige deutsche Liste (u. a. ältere Typen wie XC60 Typ D, XC90 Typ C, V70/XC70, V40, S80) konnte nicht ausgelesen werden; bitte im Portal nachschlagen. Englische Leitfäden stammen aus der US-Ausgabe (volvotechinfo.com), Inhalt weitgehend gleich, Ausstattung kann abweichen. Lkw/Busse: Volvo Trucks/Buses ist eine eigene Firma (nicht enthalten)."
+ },
+ "sheets": [
+  {
+   "model": "EX30",
+   "variant": "Typ 2 (BEV)",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://downloads.volvocars-aktionen.at/Rettungsleitfaeden/Volvo_EX30_SUV_2024_5d_Electric_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "EX90",
+   "variant": "BEV",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "E",
+   "url": "https://azure-eu-assets.contentstack.com/v3/assets/blt84e01a6904dbd2e8/bltb4d4e5c3ee19a94f/699ecd094147a52efe804527/Volvo_EX90_SUV_2025_5d_Electric_DE_ERG.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ES90",
+   "variant": "BEV",
+   "body": "Fließheck-Limousine",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://azure-eu-assets.contentstack.com/v3/assets/blt84e01a6904dbd2e8/blt7838ea511c725c20/699eccf838bcc36e927309fb/Volvo_ES90_Hatchback_2025_5d_Electric_DE_ERG.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XC40",
+   "variant": "Typ X Plug-in-Hybrid (T4/T5 Recharge)",
+   "body": "SUV",
+   "from": 2018,
+   "to": null,
+   "drives": "VP",
+   "url": "https://azure-eu-assets.contentstack.com/v3/assets/blt84e01a6904dbd2e8/blt0d918b1429089b60/66ed22a1ada7e0b362fc5f21/Volvo_XC40_Typ_X_2018_Plug-In-Hybrid.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "Alle Modelle (Sammelband)",
+   "variant": "Sicherheitsanweisung für Rettungskräfte MJ 1987–2005",
+   "body": null,
+   "from": 1987,
+   "to": 2005,
+   "drives": "V",
+   "url": "https://downloads.volvocars-aktionen.at/Rettungsleitfaeden/Volvo_Sicherheitsanweisung_f%C3%BCr_Rettungskr%C3%A4fte_Modelljahre_1987-2005.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XC60",
+   "variant": "Plug-in-Hybrid MJ 2027 (Facelift)",
+   "body": "SUV",
+   "from": 2027,
+   "to": null,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_XC60_PHEV_SUV_2027_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC90",
+   "variant": "Plug-in-Hybrid MJ 2027 (Facelift)",
+   "body": "SUV",
+   "from": 2027,
+   "to": null,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_XC90_PHEV_SUV_2027_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "EX60",
+   "variant": "BEV",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_EX60__SUV_2026_5d_Electric_EN_ERG.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "C40 / EC40",
+   "variant": "Recharge Pure Electric",
+   "body": "SUV-Coupé",
+   "from": 2022,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_C40_Recharge_Pure_Electric_SUV_2021_5d_Electric_EN_ERG~001.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC40 / EX40",
+   "variant": "Recharge Pure Electric (BEV)",
+   "body": "SUV",
+   "from": 2020,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2021-XC40RechargeFullElectric.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S60",
+   "variant": "Mild-Hybrid (B4/B5)",
+   "body": "Limousine",
+   "from": 2022,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/S60%20MHEV%20Rescue.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S90",
+   "variant": "Mild-Hybrid (B5/B6)",
+   "body": "Limousine",
+   "from": 2022,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/S90%20MHEV%20Rescue.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "V90 / V90 Cross Country",
+   "variant": "Mild-Hybrid (B4/B5/B6)",
+   "body": "Kombi",
+   "from": 2022,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/V90-V90CC%20MHEV%20Rescue.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC40",
+   "variant": "Mild-Hybrid (B3/B4)",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/XC40%20MHEV%20ERG.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC60",
+   "variant": "Mild-Hybrid (B4/B5/B6)",
+   "body": "SUV",
+   "from": 2022,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/XC60%20MHEV%20Rescue.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC90",
+   "variant": "Mild-Hybrid (B5/B6)",
+   "body": "SUV",
+   "from": 2023,
+   "to": 2024,
+   "drives": "VH",
+   "url": "https://cdn.volvotechinfo.com/ver/EGR%20XC90%20MHEV%20TJI-376947-67_1_1_en-US.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S60",
+   "variant": "Plug-in-Hybrid (T6/T8 Recharge)",
+   "body": "Limousine",
+   "from": 2019,
+   "to": 2022,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_S60__Sedan_2018_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S90",
+   "variant": "Plug-in-Hybrid T8 (nur MJ 2017)",
+   "body": "Limousine",
+   "from": 2017,
+   "to": 2017,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2017-S90-Hybrid.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S90",
+   "variant": "Plug-in-Hybrid (T8 Recharge)",
+   "body": "Limousine",
+   "from": 2018,
+   "to": 2024,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_S90__Sedan_2018_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "V60",
+   "variant": "Plug-in-Hybrid (T6/T8 Recharge)",
+   "body": "Kombi",
+   "from": 2019,
+   "to": 2024,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_V60__Stationwagon_2018_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "V90",
+   "variant": "Plug-in-Hybrid (T6/T8 Recharge)",
+   "body": "Kombi",
+   "from": 2018,
+   "to": 2024,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_V90__Stationwagon_2018_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC60",
+   "variant": "Plug-in-Hybrid (T6/T8 Recharge)",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2024,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_XC60__SUV_2017_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC90",
+   "variant": "Plug-in-Hybrid (T8 Recharge)",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2024,
+   "drives": "VP",
+   "url": "https://cdn.volvotechinfo.com/ver/Volvo_XC90__SUV_2015_5d_Hybrid%20%28Electric%29_EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S60",
+   "variant": "Verbrenner",
+   "body": "Limousine",
+   "from": 2019,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2019-S60.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "S90",
+   "variant": "Verbrenner",
+   "body": "Limousine",
+   "from": 2017,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2017-18-S90.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "V60",
+   "variant": "Verbrenner",
+   "body": "Kombi",
+   "from": 2019,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2019-V60-ICE.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "V90 / V90 Cross Country",
+   "variant": "Verbrenner",
+   "body": "Kombi",
+   "from": 2017,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2017-18-V90andV90CC.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC40",
+   "variant": "Verbrenner",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2018-XC40.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC60",
+   "variant": "Verbrenner",
+   "body": "SUV",
+   "from": 2018,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2018-XC60.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XC90",
+   "variant": "Verbrenner",
+   "body": "SUV",
+   "from": 2016,
+   "to": 2022,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2016-XC90.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "Alle Modelle (Sammelband)",
+   "variant": "Emergency Response Guide MJ 2001–2018 (SRS/Airbag-Komponenten)",
+   "body": null,
+   "from": 2001,
+   "to": 2018,
+   "drives": "V",
+   "url": "https://cdn.volvotechinfo.com/ver/MY2001-MY2018.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

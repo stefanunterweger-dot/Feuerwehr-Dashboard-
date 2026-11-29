@@ -1,0 +1,315 @@
+{
+ "make": {
+  "id": "byd",
+  "name": "BYD",
+  "portal": "https://www.byd.com/de/fur-besitzer/bedienungsanleitungen-rettungsblaetter",
+  "aliases": [
+   "BYD",
+   "Build Your Dreams",
+   "BYD Auto",
+   "Denza",
+   "DENZA"
+  ],
+  "coverage": "Offizielle BYD-Rettungsblätter aller in Europa verkauften Pkw seit Marktstart 2021/2022 (HAN, TANG, ATTO 3, DOLPHIN, SEAL, SEAL U, SEALION 5/7, ATTO 2, DOLPHIN SURF, DOLPHIN G, SEAL 5/6, SHARK), dazu Transporter ETP3 und DENZA Z9 GT; meist deutsch, sonst englisch.",
+  "notes": "Quelle: Rettungsblatt-Seite von BYD Deutschland und die Seite „Emergency“ von BYD Europe (https://www.byd.com/eu/service-maintenance/emergency), beide laden die Liste per JavaScript aus der öffentlichen BYD-CMS-Suche. BYD Österreich (bydauto.at, Importeur) hat keine eigene Rettungsblatt-Seite. Nur englisch verfügbar: SEAL 5 DM-i und DENZA Z9 GT. ETP3 gibt es deutsch nur als Leitfaden für Notfallmaßnahmen; das neue ETP3-Rettungsblatt (LFP, 02/2026) ist im Portal fehlerhaft verlinkt und daher nicht aufgenommen. ATTO 3 (2022) gibt es deutsch nur als Leitfaden für Notfallmaßnahmen; ein englisches Rettungsblatt liegt auf der EU-Seite. „VDE“ ist die Modellbezeichnung im BYD-Portal (Fahrzeug nicht eindeutig zugeordnet). BYD-Busse und -Lkw sind auf diesen Seiten nicht enthalten. Viele PDFs sind sehr groß (bis über 40 MB). Ab-Jahre laut Versionsangabe/Europa-Marktstart, Richtwerte."
+ },
+ "sheets": [
+  {
+   "model": "ATTO 2",
+   "variant": "Version 2025 (Standard Range)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_ATTO_2_2025_Rettungsblatt-Links-_und_Rechtslenker-20251114-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ATTO 2",
+   "variant": "Long Range (Langstrecke)",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/ATTO%202%20LANGSTRECKE%20Rettungsblatt-Links-%20und%20Rechtslenker-20251114-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ATTO 2 DM-i",
+   "variant": "Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2026,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_ATTO_2_DM-i__Rettungsblatt-Linkslenker_Drive-20260119-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ATTO 3",
+   "variant": "2022 (Leitfaden für Notfallmaßnahmen, Linkslenker)",
+   "body": "SUV",
+   "from": 2022,
+   "to": 2023,
+   "drives": "E",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/atto(new)/BYD%20ATTO%203%20Leitfaden%20f%C3%BCr%20Notfallma%C3%9Fnahmen%20-%20Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ATTO 3",
+   "variant": "2024",
+   "body": "SUV",
+   "from": 2024,
+   "to": 2025,
+   "drives": "E",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/20251024/BYD%20ATTO%203%20(2024)%20Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ATTO 3 EVO",
+   "variant": "EVO",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_ATTO_3_EVO_Rettungsblatt-Linkslenker_Drive-20251121-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "DOLPHIN",
+   "variant": "Version 2023",
+   "body": "Fließheck",
+   "from": 2023,
+   "to": 2024,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_DOLPHIN_2023_Rettungsblatt-Linkslenker-20251217-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "DOLPHIN",
+   "variant": "Version 2025",
+   "body": "Fließheck",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_DOLPHIN-2025_Rettungsblatt-Linkslenker-20251217-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "DOLPHIN SURF",
+   "variant": "EV",
+   "body": "Kleinwagen",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_DOLPHIN_SURF_Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "DOLPHIN G DM-i",
+   "variant": "Plug-in-Hybrid",
+   "body": "Fließheck",
+   "from": 2026,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_DOLPHIN_G_DM-i_Rettungsblatt-Linkslenker-DE-20260622.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL",
+   "variant": "Version 2023",
+   "body": "Limousine",
+   "from": 2023,
+   "to": 2025,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_SEAL_Rettungsblatt-Links-_und_Rechtslenker-20260115-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL",
+   "variant": "Version 2026 (Facelift)",
+   "body": "Limousine",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/seal-2026_rs/BYD%20SEAL%202026%20Rettungsblatt-Links-%20und%20Rechtslenker-20260115-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL 5 DM-i",
+   "variant": "Plug-in-Hybrid",
+   "body": "Limousine",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/20251029-seal-5-en/BYD%20SEAL%205%20Rescue%20Sheet-Left-hand%20Drive-EN-250307.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "SEAL 6 DM-i",
+   "variant": "Limousine",
+   "body": "Limousine",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/20251024/SEAL%206%20Rettungsblatt%20-%20Linkslenker_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL 6 DM-i Touring",
+   "variant": "Kombi",
+   "body": "Kombi",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_SEAL_6_DM-i_Rettungsblatt-touring-Linkslenker_DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL U",
+   "variant": "EV",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/seal-u-ev/BYD%20SEAL%20U%20EV%20Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEAL U DM-i",
+   "variant": "Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2024,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_SEAL_U_DM-i_Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEALION 5 DM-i",
+   "variant": "Plug-in-Hybrid",
+   "body": "SUV",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/rescuesheetuploading-20260528/BYD%20sealion%205%20DM-i%20%20Rettungsblatt-Linkslenkung-20251121-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SEALION 7",
+   "variant": "EV",
+   "body": "SUV-Coupé",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_SEALION_7_Rettungsblatt-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "HAN",
+   "variant": "EV (2022)",
+   "body": "Limousine",
+   "from": 2022,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/han(new)/BYD%20HAN%20Rettungsblatt-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TANG",
+   "variant": "EV 2021",
+   "body": "SUV",
+   "from": 2021,
+   "to": 2022,
+   "drives": "E",
+   "url": "https://www.byd.com/material/byd-site/eu/support/emergency/tang2021/BYD%20TANG%202021%20Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "TANG",
+   "variant": "EV Version 2023",
+   "body": "SUV",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD_TANG_2023_Rettungsblatt-Linkslenker-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "SHARK",
+   "variant": "DM-i (Pick-up)",
+   "body": "Pick-up",
+   "from": 2025,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/__EU/byd-site/de/besitzer/rettungsdatenblatt/BYD%20SHARK%20Rettungsdatenblatt-Linkslenkung,%20Rechtslenker-DE-20260805.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "ETP3",
+   "variant": "Elektro-Transporter (Leitfaden für Notfallmaßnahmen)",
+   "body": "Kastenwagen",
+   "from": 2023,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/BYD%20ETP3%20Leitfaden%20f%C3%BCr%20Notfallma%C3%9Fnahmen-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "VDE",
+   "variant": "Modellbezeichnung laut BYD-Portal „BYD VDE“",
+   "body": "unbekannt",
+   "from": 2025,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/VDE%20Rettungsblatt-Linkslenker-20251212-DE.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "DENZA Z9 GT",
+   "variant": "EV",
+   "body": "Shooting Brake",
+   "from": 2026,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.byd.com/material/denza-z9gt-ev/Denza%20Z9GT%20EV%20Rescue%20Sheet-Left-hand%20Drive-20260416-EN.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "DENZA Z9 GT",
+   "variant": "DM-i (Plug-in-Hybrid)",
+   "body": "Shooting Brake",
+   "from": 2026,
+   "to": null,
+   "drives": "P",
+   "url": "https://www.byd.com/material/denza-z9gt-dm/Denza%20Z9GT%20DM%20Rescue%20Sheet-Left-hand%20Drive-20260416-EN.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}

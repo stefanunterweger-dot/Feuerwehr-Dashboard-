@@ -1,0 +1,182 @@
+{
+ "make": {
+  "id": "daf",
+  "name": "DAF",
+  "portal": "https://www.daftrucks.de/de-de/presse-und-downloads/daf-document-library",
+  "aliases": [
+   "DAF Trucks",
+   "Leyland",
+   "PACCAR"
+  ],
+  "coverage": "Offizielle DAF-Dokumentenbibliothek (Filter „Notfallreaktionsanleitung“): Emergency Response Guides (ISO 17840-3-Rettungsleitfäden) für XF105, XF/CF/LF Euro 6 (2013–2017 und ab 2017), New Generation XF/XG/XG+/XD (ab 2021, MY2025), XB (MY2025) sowie Elektro- und Hybridmodelle (CF Electric, LF Electric, XB Electric inkl. Safety Card, LF45 Hybrid).",
+  "notes": "Die Dokumentenbibliothek lädt die Liste per geschützter API (Anti-Forgery-Token) – automatisch nicht vollständig abrufbar. Die Links hier stammen aus DAF-eigenen Ablagen (daf.com bzw. daftrucks.de, per Suchmaschine gefunden) und wurden einzeln geprüft; die Liste ist daher möglicherweise unvollständig (z. B. fehlen XD/XF Electric – frühere Links sind nicht mehr gültig –, CF/LF Euro 5 und ggf. weitere Sprachfassungen). Deutsche Fassungen nur dort, wo eine gleichnamige -de-Datei existiert; sonst Englisch – in der Bibliothek gibt es teils weitere deutsche Ausgaben. DAF liefert ERGs (ausführliche Leitfäden), kurze ISO-Rettungsdatenblätter nur als „Safety Card“ für E-Modelle. Baujahre aus Dokumenttitel (z. B. „> 2017“, „MY2025“) bzw. Generationswechsel.",
+  "group": "nfz"
+ },
+ "sheets": [
+  {
+   "model": "XF / XG / XG+ / XD",
+   "variant": "New Generation, Modelljahr 2025 – Emergency Response Guide (Diesel)",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/ngd/emergency-response-guide-xd-xf-xg-xg-plus-my-25-en-dw83376201.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XF / XG / XG+ / XD",
+   "variant": "New Generation (ab 2021) – Emergency Response Guide (Diesel)",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2021,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/ngd/emergency-response-guide-xd-xf-xg-xg-plus-en.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XB",
+   "variant": "Modelljahr 2025 – Emergency Response Guide (Antrieb im Titel nicht genannt, vermutlich Diesel)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": 2025,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/ngd/emergency-response-guide-xb-my-2025-en-dw83385901.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XB Electric",
+   "variant": "Emergency Response Guide (laut Dokumenttext elektrischer Antriebsstrang)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/ngd/emergency-response-guide-xb-en-dw83401801.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XB Electric",
+   "variant": "Safety Card (Kurz-Rettungsblatt, BEV)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/electric/safety-card-xb-bev-dw83401501.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XF",
+   "variant": "> 2017 (Euro 6, ab Modelljahr 2017) – Emergency Response Guide",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2017,
+   "to": 2021,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/daf-xf-euro-6-2017/daf-xf-emergency-response-guide-xf-dw83215001-en.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "XF",
+   "variant": "Euro 6 (2013–2017) – Leitfaden für Rettungskräfte",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2013,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://www.daftrucks.de/-/media/files/document-library/emergency-response-guides/xf-euro-6/daf-xf-emergency-reponse-guide-xf-euro-6-pub00778-1-de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "XF105",
+   "variant": "Euro 3–5 – Leitfaden für Rettungskräfte",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2005,
+   "to": 2013,
+   "drives": "V",
+   "url": "https://www.daftrucks.de/-/media/files/document-library/emergency-response-guides/xf105/daf-xf105-emergency-response-guide-de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "CF",
+   "variant": "> 2017 (Euro 6, ab Modelljahr 2017) – Emergency Response Guide",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/daf-cf-euro-6-2017/daf-cf-emergency-response-guide-cf-dw83216401-en.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "CF",
+   "variant": "Euro 6 (2013–2017) – Leitfaden für Rettungskräfte",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": 2013,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://www.daftrucks.de/-/media/files/document-library/emergency-response-guides/cf-euro-6/daf-cf-emergency-response-guide-cf-pub00775-1-de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "CF Electric",
+   "variant": "Emergency Response Guide (Elektro)",
+   "body": "Lkw (Fahrgestell/Sattelzugmaschine)",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/dw83211801.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "LF",
+   "variant": "> 2017 (Euro 6, ab Modelljahr 2017) – Emergency Response Guide",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": 2017,
+   "to": null,
+   "drives": "V",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/daf-lf-euro-6-2017/daf-lf-emergency-response-guide-dw83217901-en.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "LF",
+   "variant": "Euro 6 (2013–2017) – Leitfaden für Rettungskräfte",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": 2013,
+   "to": 2017,
+   "drives": "V",
+   "url": "https://www.daftrucks.de/-/media/files/document-library/emergency-response-guides/lf-euro-6/daf-lf-emergency-reponse-guide-lf-pub00778-1-de.pdf",
+   "lang": "de",
+   "verified": true
+  },
+  {
+   "model": "LF Electric",
+   "variant": "Emergency Response Guide (Elektro)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": null,
+   "to": null,
+   "drives": "E",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/electric/emergency-response-guides-lf-electric-en-dw83266001.pdf",
+   "lang": "en",
+   "verified": true
+  },
+  {
+   "model": "LF45 Hybrid",
+   "variant": "Emergency Response Guide (Diesel-Hybrid)",
+   "body": "Lkw (Verteiler, Fahrgestell)",
+   "from": null,
+   "to": null,
+   "drives": "VH",
+   "url": "https://www.daf.com/-/media/files/document-library/emergency-response-guides/hybrid/daf-emergency-response-guide-lf45-hybrid-en.pdf",
+   "lang": "en",
+   "verified": true
+  }
+ ]
+}
