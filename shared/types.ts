@@ -26,7 +26,7 @@ export interface Me {
 }
 
 /** Alle Bereiche der App (Reihenfolge = Standard) – die ersten vier sichtbaren stehen in der Leiste unten */
-export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'admin'] as const;
+export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'feedback', 'admin'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Reihenfolge prüfen: nur bekannte Bereiche, keine doppelten, fehlende hinten in Standard-Reihenfolge */
@@ -395,4 +395,31 @@ export interface EventImportResult {
   skipped: number;
   /** beim Ersetzen eines Übungsplans entfernte, früher übernommene Termine */
   replaced: number;
+}
+
+// ---------- Feedback
+
+export const FEEDBACK_KINDS = ['Problem', 'Änderungswunsch', 'Sonstiges'] as const;
+
+export interface FeedbackItem {
+  id: string;
+  kind: string;
+  /** Bereich der App (Reiter), leer = allgemein */
+  area: string;
+  text: string;
+  status: 'open' | 'done';
+  /** Antwort/Notiz eines Admins – sieht auch der Absender */
+  reply: string;
+  doneBy: string;
+  doneAt: number | null;
+  createdAt: number;
+  /** Name des Absenders – nur für Admins */
+  author?: string;
+  mine: boolean;
+}
+
+export interface FeedbackList {
+  mine: FeedbackItem[];
+  /** alle Meldungen – nur für Admins */
+  inbox?: FeedbackItem[];
 }

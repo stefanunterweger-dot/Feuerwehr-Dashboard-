@@ -463,6 +463,30 @@ await step('Termine-Import: nur Admins; Übungsplan ersetzt seine Termine, keine
   assert.equal((await admin('POST', '/admin/termine/import', { events: [{ title: '', startsAt: 1 }] })).status, 400);
 });
 
+await step('Feedback: Kamerad meldet, nur Admins sehen den Eingang und erledigen, Antwort sieht der Absender', async () => {
+  assert.equal((await maxNow('POST', '/feedback', { kind: 'Problem', text: 'x' })).status, 400, 'zu kurz');
+  const r = await maxNow('POST', '/feedback', { kind: 'Problem', area: 'Rettungskarten', text: 'Ford Focus wird nicht gefunden' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal((await maxNow('POST', '/feedback', { kind: 'Unsinn', text: 'Bitte Filter für Übungen' })).status, 200);
+  const mine = (await maxNow('GET', '/feedback')).data;
+  assert.equal(mine.mine.length, 2);
+  assert.equal(mine.inbox, undefined, 'Eingang nur für Admins');
+  assert.equal(mine.mine[0].author, undefined);
+  assert.ok(mine.mine.some(i => i.kind === 'Sonstiges'), 'unbekannte Art → Sonstiges');
+  const inbox = (await admin('GET', '/feedback')).data.inbox;
+  const item = inbox.find(i => i.id === r.data.id);
+  assert.equal(item.author, 'Max Muster');
+  assert.equal(item.status, 'open');
+  assert.equal((await maxNow('PUT', '/admin/feedback/' + item.id, { status: 'done' })).status, 403);
+  assert.equal((await admin('PUT', '/admin/feedback/' + item.id, { status: 'done', reply: 'Behoben in der Suche' })).status, 200);
+  const after = (await maxNow('GET', '/feedback')).data.mine.find(i => i.id === item.id);
+  assert.equal(after.status, 'done');
+  assert.equal(after.reply, 'Behoben in der Suche');
+  assert.equal(after.doneBy, 'Test Admin');
+  assert.equal((await admin('DELETE', '/admin/feedback/' + item.id)).status, 200);
+  assert.equal((await maxNow('GET', '/feedback')).data.mine.length, 1);
+});
+
 await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {
   assert.equal((await maxNow('GET', '/einsaetze')).status, 403, 'Standard: nur Kommando');
   const row = (id, start, text, extra = {}) => ({
@@ -475,10 +499,12 @@ await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine D
     row('bls-2', '2026-07-01 03:10:00', 'Stiller Alarm\nLAWZ Einsatzmeldung: \nB2 Brand Wohnhaus', { lat: null, lng: null, yes: 7 }),
     row('', '2026-07-01 03:10:00', 'ohne Kennung'),
     row('bls-3', 'kein Datum', 'kaputt'),
+    row('bls-4', '2026-07-02 10:00:00', 'Info: Übung am Samstag', { type: 'info' }),
+    row('bls-5', '2026-07-03 10:00:00', 'ohne Art', { type: '' }),
   ];
   const r = await admin('POST', '/admin/einsaetze/import-bls', { rows });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.deepEqual(r.data, { created: 2, merged: 0, updated: 0, skipped: 2 });
+  assert.deepEqual(r.data, { created: 2, merged: 0, updated: 0, skipped: 4 }, 'Infos und Zeilen ohne Art werden nie übernommen');
   const again = await admin('POST', '/admin/einsaetze/import-bls', { rows: rows.slice(0, 2) });
   assert.deepEqual(again.data, { created: 0, merged: 0, updated: 2, skipped: 0 }, 'zweimal importieren legt nichts doppelt an');
   const list = (await admin('GET', '/einsaetze?year=2026')).data;

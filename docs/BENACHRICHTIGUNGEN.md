@@ -10,6 +10,12 @@
 - **Nur an die Zielgruppe:** Beim Termin „Für wen?“ wählen – **Alle** (z. B. Gesamtübung, Ausrückung) oder
   Gruppen wie **1. Zug, 2. Zug, Atemschutz, Maschinisten**. Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.
+- **An alle Administratoren** (Rolle Administrator – nicht die Gruppe Kommandantschaft), auf jedem ihrer Geräte mit
+  eingeschalteten Benachrichtigungen:
+  - **Zurücksetzung beantragt** (Kamerad hat neues Handy oder Daten vergessen) – zusätzlich per **E-Mail**, wenn
+    die E-Mail-Adresse der Admins und der E-Mail-Dienst eingerichtet sind (siehe unten).
+  - **Neues Feedback** (Problem oder Änderungswunsch aus dem Reiter „Feedback“) – nur als Push; der Eingang steht
+    im Reiter Feedback.
 - In der Benachrichtigung steht das App-Symbol (Wappen + Feuerwehr-Logo) vorne, dahinter der Text.
   Android zeigt in der Statusleiste eine einfarbige Flamme (Android-Vorgabe).
 

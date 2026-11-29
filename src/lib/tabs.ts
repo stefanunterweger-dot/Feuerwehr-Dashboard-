@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Archive, BookOpen, CalendarDays, CarFront, ClipboardList, CloudSun, MapPin, Radio, ShieldCheck, TriangleAlert,
+  Archive, BookOpen, CalendarDays, CarFront, ClipboardList, CloudSun, MapPin, MessageSquarePlus, Radio, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
 import { normalizeTabOrder, TAB_IDS, type Me, type TabId } from '../../shared/types';
 
@@ -30,6 +30,7 @@ export const TAB_META: Record<TabId, TabMeta> = {
   wetter: { id: 'wetter', label: 'Wetter', short: 'Wetter', icon: CloudSun, hint: 'Wetter am Feuerwehrhaus, Wind, Warnungen' },
   ausbildung: { id: 'ausbildung', label: 'Ausbildung', short: 'Quiz', icon: BookOpen, hint: 'Wissenstest und Quiz' },
   archiv: { id: 'archiv', label: 'Einsatzarchiv', short: 'Archiv', icon: Archive, archive: true, hint: 'Vergangene Einsätze mit Alarmtext, Karte und Rückmeldungen' },
+  feedback: { id: 'feedback', label: 'Feedback', short: 'Feedback', icon: MessageSquarePlus, hint: 'Probleme melden, Änderungswünsche einbringen' },
   admin: { id: 'admin', label: 'Administration', short: 'Admin', icon: ShieldCheck, adminOnly: true, hint: 'Mitglieder, Geräte, Einstellungen' },
 };
 

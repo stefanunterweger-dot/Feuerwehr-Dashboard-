@@ -54,8 +54,8 @@ export function parseBlsExport(data: Uint8Array): BlsExportRow[] {
     alerted: col('userAlerted'), yes: col('participantsYes'), no: col('participantsNo'), other: col('participantsOtherResponse'),
     pending: col('participantsPending'), text: col('alarmText'), type: col('type'), lat: col('getLat'), lng: col('getLon'),
   };
-  if (idx.id < 0 || idx.start < 0 || idx.text < 0) {
-    throw new Error('Das ist kein Alarm-Export von BlaulichtSMS (Spalten „id“, „startDate“ und „alarmText“ fehlen).');
+  if (idx.id < 0 || idx.start < 0 || idx.text < 0 || idx.type < 0) {
+    throw new Error('Das ist kein Alarm-Export von BlaulichtSMS (Spalten „id“, „startDate“, „alarmText“ und „type“ nötig).');
   }
   const get = (r: string[], i: number) => (i >= 0 ? (r[i] ?? '').trim() : '');
   return rows.map(r => {

@@ -291,6 +291,22 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS plan_events_year ON plan_events (year)`,
   ],
+  // Feedback der Kameraden (Probleme, Änderungswünsche) – geht als Push an die Administratoren
+  [
+    `CREATE TABLE IF NOT EXISTS feedback (
+      id TEXT PRIMARY KEY,
+      member_id TEXT REFERENCES members(id) ON DELETE SET NULL,
+      kind TEXT NOT NULL,
+      area TEXT NOT NULL DEFAULT '',
+      text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      reply TEXT NOT NULL DEFAULT '',
+      done_by TEXT NOT NULL DEFAULT '',
+      done_at INTEGER,
+      created_at INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS feedback_created ON feedback (created_at)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

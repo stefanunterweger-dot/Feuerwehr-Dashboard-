@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Archive, FileUp, MapPin, Navigation, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { foldName, type ArchiveEntry, type ArchiveImportRow, type ArchiveList, type ArchiveResponder } from '../../../shared/types';
+import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Navigation, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { foldName, type ArchiveEntry, type ArchiveImportRow, type ArchiveList, type ArchiveResponder, type BlsExportRow } from '../../../shared/types';
 import { api, errorText } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import { geocode, HQ, openNavigation } from '../../lib/geo';
+import { geocode, openNavigation } from '../../lib/geo';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import type { PageProps } from '../../App';
 import { geocodeQueries, parseFweiCsv } from './csv';
-import type { BlsExportRow } from '../../../shared/types';
+import { essentials } from './alarmText';
 
-// Einsatzarchiv: alle Einsätze mit Alarmmeldung, Karte und Rückmeldungen (BlaulichtSMS) sowie den Daten aus
-// Feuerwehr Einsatz Info (Import der Übersichtsliste). Sichtbar fürs Kommando (oder für alle, wenn freigegeben).
+// Einsatzarchiv: Übersicht = Liste der Einsätze. Ein Einsatz antippen → eigene Ansicht:
+// oben das Wesentliche (Stichwort, Zeit, Ort, Zusatzinfo), dann die Karte mit Navigation, dann alarmierte Gruppen und
+// Rückmeldungen, darunter alles Weitere (Original-Alarmtext, Einsatz-Info-Daten, Notiz, Quelle).
+// Sichtbar fürs Kommando (oder für alle, wenn freigegeben).
 
 const pin = (cls: string, text: string) =>
   L.divIcon({ className: '', html: `<div class="map-pin ${cls}">${text}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -24,6 +26,18 @@ const SOURCE_LABEL: Record<ArchiveEntry['sources'][number], string> = {
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+/** Einsatz in der Adresse: #archiv?e=<id> – so führt „Zurück“ (Handy-Geste, Browser) wieder zur Liste */
+const idFromHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('e');
+
+/** Zusagen: Namen (live erfasst) oder nur Zahlen (BlaulichtSMS-Export) */
+function zusagen(e: ArchiveEntry): { yes: number; outOf: number } | null {
+  if (e.responders.length) {
+    return { yes: e.responders.filter(r => r.participation === 'yes').length, outOf: e.alertedCount ?? e.responders.length };
+  }
+  if (e.counts) return { yes: e.counts.yes, outOf: e.alertedCount ?? e.counts.yes + e.counts.no + e.counts.other + e.counts.pending };
+  return null;
+}
+
 export function ArchivPage(_props: PageProps) {
   const { me } = useAuth();
   const admin = me?.role === 'admin';
@@ -32,8 +46,11 @@ export function ArchivPage(_props: PageProps) {
   const [data, setData] = useState<ArchiveList | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(idFromHash);
+  const [lastViewed, setLastViewed] = useState<string | null>(null);
   const [editing, setEditing] = useState<ArchiveEntry | 'new' | null>(null);
+  const listScroll = useRef(0);
+  const openedHere = useRef(false);
 
   const load = useCallback((y: number | null) => {
     api.get<ArchiveList>(`/einsaetze${y ? `?year=${y}` : ''}`)
@@ -41,6 +58,39 @@ export function ArchivPage(_props: PageProps) {
       .catch(err => setError(toError(err)));
   }, [toError]);
   useEffect(() => load(year), [load, year]);
+
+  // Adresse ↔ Auswahl (Zurück-Geste am Handy schließt die Einsatz-Ansicht)
+  useEffect(() => {
+    const onHash = () => setSelected(location.hash.startsWith('#archiv') ? idFromHash() : null);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Liste: Scroll-Position merken und beim Zurückkehren wiederherstellen
+  useEffect(() => {
+    if (selected) {
+      setLastViewed(selected);
+      window.scrollTo(0, 0);
+    } else if (listScroll.current) {
+      const y = listScroll.current;
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+  }, [selected]);
+
+  const open = (id: string) => {
+    listScroll.current = window.scrollY;
+    openedHere.current = true;
+    location.hash = `archiv?e=${encodeURIComponent(id)}`;
+  };
+  const back = () => {
+    if (openedHere.current) { openedHere.current = false; history.back(); }
+    else location.hash = 'archiv';
+  };
+  /** zum vorherigen/nächsten Einsatz blättern, ohne die Zurück-Geschichte zu verlängern */
+  const show = (id: string) => {
+    history.replaceState(null, '', `#archiv?e=${encodeURIComponent(id)}`);
+    setSelected(id);
+  };
 
   const entries = useMemo(() => {
     const words = foldName(query).split(' ').filter(Boolean);
@@ -53,6 +103,31 @@ export function ArchivPage(_props: PageProps) {
   }, [data, query]);
 
   const reload = () => load(year);
+  const current = selected ? data?.entries.find(e => e.id === selected) ?? null : null;
+
+  const remove = async (e: ArchiveEntry) => {
+    if (!confirm(`Einsatz „${e.title}“ vom ${formatDateTime(e.startedAt)} aus dem Archiv löschen?`)) return;
+    try {
+      await api.del(`/admin/einsaetze/${e.id}`);
+      back();
+      reload();
+    } catch (err) {
+      alert(errorText(err));
+    }
+  };
+
+  if (current) {
+    const i = entries.findIndex(e => e.id === current.id);
+    return (
+      <>
+        <ArchivDetail e={current} admin={admin} onBack={back}
+          newer={i > 0 ? () => show(entries[i - 1].id) : undefined}
+          older={i >= 0 && i < entries.length - 1 ? () => show(entries[i + 1].id) : undefined}
+          onEdit={() => setEditing(current)} onDelete={() => void remove(current)} />
+        {editing && <EditSheet entry={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      </>
+    );
+  }
 
   return (
     <div className="stack">
@@ -64,7 +139,7 @@ export function ArchivPage(_props: PageProps) {
       <div className="card stack" style={{ gap: 10 }}>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <select className="input small" style={{ width: 120 }} aria-label="Jahr" value={data?.year ?? ''}
-            onChange={e => { setYear(Number(e.target.value)); setSelected(null); }}>
+            onChange={e => setYear(Number(e.target.value))}>
             {(data?.years.length ? data.years : [{ year: data?.year ?? new Date().getFullYear(), count: 0 }]).map(y => (
               <option key={y.year} value={y.year}>{y.year} ({y.count})</option>
             ))}
@@ -81,32 +156,19 @@ export function ArchivPage(_props: PageProps) {
       </div>
 
       {error && <div className="banner red">{error}</div>}
+      {selected && data && !current && <div className="banner orange">Dieser Einsatz ist nicht (mehr) im gewählten Jahr.</div>}
 
       {data && !data.entries.length && !error && (
         <div className="empty">
           Noch keine Einsätze im Archiv. Neue BlaulichtSMS-Alarme werden automatisch gespeichert
-          {admin ? '; ältere Einsätze unten über „Einsatz Info importieren“ übernehmen.' : '.'}
+          {admin ? '; ältere Einsätze unten über „Einsatzarchiv verwalten“ übernehmen.' : '.'}
         </div>
       )}
 
       {data && data.entries.length > 0 && (
-        <div className="archiv-grid">
-          <div className="archiv-list">
-            {entries.map(e => (
-              <ArchivItem key={e.id} e={e} open={selected === e.id} admin={admin}
-                onToggle={() => setSelected(s => (s === e.id ? null : e.id))}
-                onEdit={() => setEditing(e)}
-                onDelete={async () => {
-                  if (!confirm(`Einsatz „${e.title}“ vom ${formatDateTime(e.startedAt)} aus dem Archiv löschen?`)) return;
-                  await api.del(`/admin/einsaetze/${e.id}`).catch(err => alert(errorText(err)));
-                  reload();
-                }} />
-            ))}
-            {!entries.length && <div className="empty">Kein Einsatz gefunden.</div>}
-          </div>
-          <div className="archiv-map card flush">
-            <ArchivMap entries={entries} selected={selected} onSelect={setSelected} />
-          </div>
+        <div className="archiv-list">
+          {entries.map(e => <ArchivItem key={e.id} e={e} last={lastViewed === e.id} onOpen={() => open(e.id)} />)}
+          {!entries.length && <div className="empty">Kein Einsatz gefunden.</div>}
         </div>
       )}
 
@@ -121,56 +183,119 @@ export function ArchivPage(_props: PageProps) {
   );
 }
 
-function ArchivItem({ e, open, admin, onToggle, onEdit, onDelete }: {
-  e: ArchiveEntry; open: boolean; admin: boolean; onToggle: () => void; onEdit: () => void; onDelete: () => void;
-}) {
-  const named = e.responders.length > 0;
-  const yes = named ? e.responders.filter(r => r.participation === 'yes').length : e.counts?.yes ?? 0;
-  const outOf = e.alertedCount ?? (named ? e.responders.length : e.counts ? e.counts.yes + e.counts.no + e.counts.other + e.counts.pending : 0);
-  const place = [e.address, e.municipality].filter(Boolean).join(', ');
+/** Kürzel der Einsatzart (z. B. T2, B4) als Plakette; Farbe nach Brand/Technik/Schadstoff */
+function LevelBadge({ level }: { level: string }) {
+  if (!level) return null;
+  return <span className={`level-badge lv-${level[0].toLowerCase()}`}>{level}</span>;
+}
+
+/** Eintrag in der Übersicht: Stichwort, Zeit und Zusagen – mehr nicht */
+function ArchivItem({ e, last, onOpen }: { e: ArchiveEntry; last: boolean; onOpen: () => void }) {
+  const ess = essentials(e);
+  const z = zusagen(e);
   return (
-    <div className={`archiv-item${open ? ' open' : ''}`}>
-      <button className="archiv-head" onClick={onToggle} aria-expanded={open}>
-        <div className="title">{e.title || 'Einsatz'}</div>
-        {e.description && !open && <div className="sub">{e.description.split('\n')[0]}</div>}
-        {place && <div className="sub">{place}</div>}
-        <div className="sub num">
+    <button className={`archiv-item${last ? ' last' : ''}`} onClick={onOpen}>
+      <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+        <span className="title"><LevelBadge level={ess.level} />{ess.headline}</span>
+        <span className="sub num">
           {formatDateTime(e.startedAt)}
-          {(named || e.counts) && <> · <b className="zusage">Zusagen {yes} / {outOf}</b></>}
+          {z && <> · <b className="zusage">Zusagen {z.yes} / {z.outOf}</b></>}
+        </span>
+        {ess.place && <span className="sub">{ess.place}</span>}
+      </span>
+      <ChevronRight className="chev" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Einsatz-Ansicht: das Wesentliche → Karte → Gruppen und Rückmeldungen → alles Weitere */
+function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
+  e: ArchiveEntry; admin: boolean; onBack: () => void; newer?: () => void; older?: () => void; onEdit: () => void; onDelete: () => void;
+}) {
+  const ess = essentials(e);
+  const z = zusagen(e);
+  const hasPos = e.lat !== null && e.lng !== null;
+  const navTarget = hasPos ? { lat: e.lat!, lng: e.lng!, label: ess.headline } : ess.place || null;
+  const named = e.responders.length > 0;
+  const fwei = e.sources.includes('einsatzinfo');
+  return (
+    <div className="stack archiv-detail-view">
+      <div className="row archiv-nav">
+        <button className="btn ghost small" onClick={onBack}><ChevronLeft /> Alle Einsätze</button>
+        <span className="grow" />
+        <button className="icon-btn" aria-label="Neuerer Einsatz" disabled={!newer} onClick={newer}><ChevronLeft /></button>
+        <button className="icon-btn" aria-label="Älterer Einsatz" disabled={!older} onClick={older}><ChevronRight /></button>
+      </div>
+
+      {/* 1. Das Wesentliche */}
+      <section className="card stack ess-card" aria-label="Einsatz">
+        <div className="ess-meta">
+          <LevelBadge level={ess.level} />
+          {ess.category && <span>{ess.category}</span>}
+          {ess.kind && <span className={/sirene/i.test(ess.kind) ? 'ess-kind siren' : 'ess-kind'}>{ess.kind}</span>}
         </div>
-        {e.units && !open && <div className="sub">Alarmiert: {e.units}</div>}
-      </button>
-      {open && (
-        <div className="archiv-detail stack" style={{ gap: 10 }}>
-          {e.alarmText && (
+        <h2 className="ess-title">{ess.headline}</h2>
+        <dl className="ess-facts">
+          <dt>Zeit</dt><dd className="num">{formatDateTime(e.startedAt)}</dd>
+          {ess.place && <><dt>Einsatzort</dt><dd>{ess.place}</dd></>}
+          {ess.extra && <><dt>Zusatzinfo</dt><dd>{ess.extra}</dd></>}
+          {z && <><dt>Zusagen</dt><dd><b className="zusage num">{z.yes} von {z.outOf}</b></dd></>}
+        </dl>
+      </section>
+
+      {/* 2. Karte mit Navigation */}
+      <section className="card flush archiv-map-card" aria-label="Karte">
+        {hasPos ? <DetailMap key={e.id} lat={e.lat!} lng={e.lng!} title={ess.headline} /> : (
+          <div className="archiv-nomap"><MapPin aria-hidden="true" /> Für diesen Einsatz ist kein Ort auf der Karte gespeichert.{admin ? ' Mit „Bearbeiten“ lässt er sich suchen.' : ''}</div>
+        )}
+        {navTarget && (
+          <div className="archiv-map-actions">
+            <button className="btn secondary small" onClick={() => openNavigation(navTarget)}><Navigation /> Navigation</button>
+          </div>
+        )}
+      </section>
+
+      {/* 3. Alarmierte Gruppen und Rückmeldungen */}
+      {(e.groups.length > 0 || ess.units || named || e.counts) && (
+        <section className="card stack" aria-label="Alarmierung und Rückmeldungen">
+          {e.groups.length > 0 && (
             <div>
-              <div className="field-label">{e.author || 'Alarmmeldung'} · {formatDateTime(e.startedAt)}</div>
-              <pre className="alarm-text">{e.alarmText}</pre>
+              <div className="field-label"><Users size={15} /> Alarmierte Gruppen</div>
+              <div className="chips static">{e.groups.map(g => <span key={g} className="chip">{g}</span>)}</div>
             </div>
           )}
-          {e.description && <div><div className="field-label">Beschreibung</div><div className="pre-line">{e.description}</div></div>}
-          {place && <div><div className="field-label">Einsatzort</div>{place}</div>}
-          {e.units && <div><div className="field-label">Alarmierte Einheiten</div>{e.units}</div>}
-          {e.groups.length > 0 && <div><div className="field-label">Alarmierte Gruppen</div>{e.groups.join(', ')}</div>}
-          {(e.level || e.status) && <div className="small muted">{[e.level && `Alarmstufe ${e.level}`, e.status && `Status ${e.status}`].filter(Boolean).join(' · ')}</div>}
-          {e.note && <div><div className="field-label">Notiz</div><div className="pre-line">{e.note}</div></div>}
+          {ess.units && <div><div className="field-label">Alarmierte Einheiten</div>{ess.units}</div>}
           {named && <Responders list={e.responders} alerted={e.alertedCount} />}
           {!named && e.counts && (
             <div className="zusagen-head">
-              <span>Zusagen <b className="num">{e.counts.yes} / {outOf}</b></span>
+              <span>Zusagen <b className="num">{e.counts.yes} / {z?.outOf ?? 0}</b></span>
               <span className="small">{e.counts.no} abgesagt{e.counts.other ? ` · ${e.counts.other} sonstige` : ''} · {e.counts.pending} ohne Rückmeldung · keine Namen im Export</span>
             </div>
           )}
-          <div className="small muted">Quelle: {e.sources.map(s => SOURCE_LABEL[s]).join(' + ')}</div>
-          <div className="btn-row">
-            {e.lat !== null && e.lng !== null && (
-              <button className="btn secondary small" onClick={() => openNavigation({ lat: e.lat!, lng: e.lng!, label: e.title })}><Navigation /> Navigation</button>
-            )}
-            {admin && <button className="btn secondary small" onClick={onEdit}><Pencil /> Bearbeiten</button>}
-            {admin && <button className="btn ghost small danger" onClick={onDelete}><Trash2 /> Löschen</button>}
-          </div>
-        </div>
+        </section>
       )}
+
+      {/* 4. Alles Weitere */}
+      <section className="card stack" aria-label="Weitere Angaben">
+        <h3>Weitere Angaben</h3>
+        {fwei && e.description && <div><div className="field-label">Beschreibung (Einsatz Info)</div><div className="pre-line">{e.description}</div></div>}
+        {!fwei && e.description && <div><div className="field-label">Beschreibung</div><div className="pre-line">{e.description}</div></div>}
+        {(e.level || e.status) && <div className="small">{[e.level && `Alarmstufe ${e.level}`, e.status && `Status ${e.status}`].filter(Boolean).join(' · ')}</div>}
+        {e.note && <div><div className="field-label">Notiz</div><div className="pre-line">{e.note}</div></div>}
+        {e.alarmText && (
+          <details className="alarm-original">
+            <summary>Original-Alarmtext{e.author ? ` (${e.author})` : ''}</summary>
+            <pre className="alarm-text">{e.alarmText}</pre>
+          </details>
+        )}
+        <div className="small muted">Quelle: {e.sources.map(s => SOURCE_LABEL[s]).join(' + ')}</div>
+        {admin && (
+          <div className="btn-row">
+            <button className="btn secondary small" onClick={onEdit}><Pencil /> Bearbeiten</button>
+            <button className="btn ghost small danger" onClick={onDelete}><Trash2 /> Löschen</button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -194,9 +319,9 @@ function Responders({ list, alerted }: { list: ArchiveResponder[]; alerted: numb
         <span className="small">{no} abgesagt · {pending} ohne Rückmeldung</span>
       </div>
       {fn.size > 0 && <div className="small">{[...fn].map(([k, n]) => `${n}× ${k}`).join(', ')}</div>}
-      <div className="responder-grid">
+      <div className="ar-responder-grid">
         {shown.map((r, i) => (
-          <div key={`${r.name}-${i}`} className={`responder ${r.participation}`}>
+          <div key={`${r.name}-${i}`} className={`ar-responder ${r.participation}`}>
             <div>{r.name}</div>
             {(r.functions.length > 0 || r.message) && (
               <div className="small muted">{[r.functions.map(f => f.short).filter(Boolean).join(' '), r.message].filter(Boolean).join(' · ')}</div>
@@ -213,58 +338,22 @@ function Responders({ list, alerted }: { list: ArchiveResponder[]; alerted: numb
   );
 }
 
-/** Karte: alle Einsätze der Auswahl; der gewählte ist hervorgehoben (Straßenkarte oder Luftbild) */
-function ArchivMap({ entries, selected, onSelect }: { entries: ArchiveEntry[]; selected: string | null; onSelect: (id: string) => void }) {
+/** Karte eines Einsatzes (Straßenkarte oder Luftbild) */
+function DetailMap({ lat, lng, title }: { lat: number; lng: number; title: string }) {
   const el = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
-  const markers = useRef(new Map<string, L.Marker>());
-
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current).setView([HQ.lat, HQ.lng], 12);
+    const m = L.map(el.current, { scrollWheelZoom: false }).setView([lat, lng], 15);
     const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
     const photo = L.tileLayer('https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', {
       attribution: 'Datenquelle: basemap.at', maxZoom: 19,
     });
     L.control.layers({ Karte: street, Luftbild: photo }, {}, { position: 'topright' }).addTo(m);
-    layer.current = L.layerGroup().addTo(m);
-    map.current = m;
-    return () => { m.remove(); map.current = null; };
-  }, []);
-
-  useEffect(() => {
-    const m = map.current;
-    const g = layer.current;
-    if (!m || !g) return;
-    g.clearLayers();
-    markers.current.clear();
-    const pts: L.LatLngExpression[] = [];
-    for (const e of entries) {
-      if (e.lat === null || e.lng === null) continue;
-      const mk = L.marker([e.lat, e.lng], { icon: pin(e.id === selected ? 'target' : 'archiv', '!'), zIndexOffset: e.id === selected ? 1000 : 0 })
-        .addTo(g)
-        .on('click', () => onSelect(e.id));
-      mk.bindTooltip(e.title.slice(0, 60));
-      markers.current.set(e.id, mk);
-      pts.push([e.lat, e.lng]);
-    }
-    const sel = selected ? entries.find(e => e.id === selected) : null;
-    if (sel && sel.lat !== null && sel.lng !== null) m.setView([sel.lat, sel.lng], Math.max(m.getZoom(), 15));
-    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 14 });
-    else if (pts.length === 1) m.setView(pts[0], 14);
-    setTimeout(() => m.invalidateSize(), 50);
-  }, [entries, selected, onSelect]);
-
-  const sel = selected ? entries.find(e => e.id === selected) : null;
-  return (
-    <>
-      <div ref={el} className="archiv-mapbox" />
-      {sel && (sel.lat === null || sel.lng === null) && (
-        <div className="small muted" style={{ padding: '6px 10px' }}><MapPin size={14} /> Für diesen Einsatz ist kein Ort auf der Karte gespeichert.</div>
-      )}
-    </>
-  );
+    L.marker([lat, lng], { icon: pin('target', '!') }).addTo(m).bindTooltip(title.slice(0, 60));
+    const t = setTimeout(() => m.invalidateSize(), 50);
+    return () => { clearTimeout(t); m.remove(); };
+  }, [lat, lng, title]);
+  return <div ref={el} className="archiv-mapbox" />;
 }
 
 /** Admin: Eintrag anlegen/bearbeiten */
@@ -359,8 +448,8 @@ function ArchivAdmin({ visibility, onChanged }: { visibility: 'command' | 'all';
   const [vis, setVis] = useState(visibility);
   useEffect(() => setVis(visibility), [visibility]);
   const [bls, setBls] = useState<BlsExportRow[] | null>(null);
-  const [withInfo, setWithInfo] = useState(false);
-  const blsShown = bls?.filter(r => withInfo || r.type !== 'info') ?? [];
+  // nur Alarme – Infos (z. B. Übungs- oder Terminhinweise) werden nie übernommen
+  const blsShown = bls?.filter(r => r.type === 'alarm') ?? [];
 
   const pickBls = async (file: File | undefined) => {
     setMsg(null);
@@ -468,19 +557,19 @@ function ArchivAdmin({ visibility, onChanged }: { visibility: 'command' | 'all';
       <p className="small muted" style={{ margin: 0 }}>
         Im BlaulichtSMS-Portal (Webbrowser, nicht die App): <b>Auswertungen → Alarme</b>, Zeitraum wählen (bis 12 Monate zurück),
         <b> „Exportieren“</b>. Die .xlsx-Datei hier auswählen. Übernommen werden Alarmtext, Zeit, Ort und die Zahl der Zu- und
-        Absagen (der Export enthält keine Namen; Telefonnummern werden nicht übernommen). Schon erfasste Alarme werden
-        nicht doppelt angelegt.
+        Absagen (der Export enthält keine Namen; Telefonnummern werden nicht übernommen). Übernommen werden nur Alarme,
+        keine Infos. Schon erfasste Alarme werden nicht doppelt angelegt.
       </p>
       <input className="input small" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         onChange={e => void pickBls(e.target.files?.[0])} aria-label="Excel-Datei wählen" />
       {bls && (
         <>
           <div className="small">
-            {bls.length} Einträge in der Datei: {bls.filter(r => r.type !== 'info').length} Alarme, {bls.filter(r => r.type === 'info').length} Infos.
+            {bls.length} Einträge in der Datei: <b>{blsShown.length} Alarme</b> werden übernommen
+            {bls.length > blsShown.length ? `, ${bls.length - blsShown.length} Infos nicht (Infos kommen nie ins Archiv)` : ''}.
           </div>
-          <label className="check"><input type="checkbox" checked={withInfo} onChange={e => setWithInfo(e.target.checked)} /> Auch Infos übernehmen (z. B. Übungs- oder Terminhinweise)</label>
           <button className="btn secondary" disabled={!!progress || !blsShown.length} onClick={() => void runBls()}>
-            {progress || `${blsShown.length} übernehmen`}
+            {progress || `${blsShown.length} Alarme übernehmen`}
           </button>
         </>
       )}

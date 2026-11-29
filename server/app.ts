@@ -15,6 +15,7 @@ import { blaulichtConfigured, BlsError, einsatzStatus } from './blaulichtsms';
 import { archiveAlarms, importBls, importFwei, parseFweiDate, toEntry, type ArchiveRow } from './archiv';
 import {
   EVENT_CATEGORIES,
+  FEEDBACK_KINDS,
   foldName,
   normalizeCode,
   normalizePass,
@@ -26,6 +27,8 @@ import {
   type ArchiveList,
   type BlsExportRow,
   type EventImport,
+  type FeedbackItem,
+  type FeedbackList,
   type EventImportResult,
   type Member,
   type Settings,
@@ -1244,6 +1247,79 @@ app.delete('/admin/termine/plan/:year', async c => {
     .all<{ event_id: string }>()).results.map(r => r.event_id);
   if (ids.length) await c.env.DB.batch(planDeleteStmts(c.env.DB, ids));
   return c.json({ removed: ids.length });
+});
+
+// ---------------------------------------------------------------- Feedback (Probleme, Änderungswünsche)
+
+app.use('/feedback', requireUser);
+
+type FeedbackRow = {
+  id: string; member_id: string | null; kind: string; area: string; text: string; status: string; reply: string;
+  done_by: string; done_at: number | null; created_at: number; author: string | null;
+};
+const toFeedback = (r: FeedbackRow, me: string, admin: boolean): FeedbackItem => ({
+  id: r.id, kind: r.kind, area: r.area, text: r.text, status: r.status === 'done' ? 'done' : 'open', reply: r.reply,
+  doneBy: r.done_by, doneAt: r.done_at, createdAt: r.created_at, mine: r.member_id === me,
+  ...(admin ? { author: r.author ?? 'gelöschtes Mitglied' } : {}),
+});
+
+/** Eigene Meldungen; Admins zusätzlich den ganzen Eingang (offene zuerst) */
+app.get('/feedback', async c => {
+  const me = c.get('user');
+  const admin = me.role === 'admin';
+  const { results } = await c.env.DB.prepare(
+    `SELECT f.*, m.name AS author FROM feedback f LEFT JOIN members m ON m.id = f.member_id
+     ${admin ? '' : 'WHERE f.member_id = ?'} ORDER BY f.status = 'open' DESC, f.created_at DESC LIMIT 300`,
+  ).bind(...(admin ? [] : [me.id])).all<FeedbackRow>();
+  const items = results.map(r => toFeedback(r, me.id, admin));
+  return c.json({ mine: items.filter(i => i.mine), ...(admin ? { inbox: items } : {}) } satisfies FeedbackList);
+});
+
+/** Neue Meldung → Push an alle Administratoren (außer dem Absender selbst) */
+app.post('/feedback', async c => {
+  const me = c.get('user');
+  const b = await body<{ kind: string; area: string; text: string }>(c);
+  const text = str(b.text, 2000);
+  if (text.length < 3) return fail(c, 400, 'Bitte beschreibe kurz, worum es geht.');
+  const kind = (FEEDBACK_KINDS as readonly string[]).includes(str(b.kind)) ? str(b.kind) : 'Sonstiges';
+  const area = str(b.area, 60);
+  if (await throttled(c, `feedback-${me.id}`, 10, HOUR)) return fail(c, 429, 'Zu viele Meldungen in kurzer Zeit – bitte später nochmal.');
+  const id = randomHex(8);
+  const now = Date.now();
+  await c.env.DB.prepare(`INSERT INTO feedback (id, member_id, kind, area, text, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(id, me.id, kind, area, text, now).run();
+  const origin = new URL(c.req.url).origin;
+  const short = text.length > 110 ? `${text.slice(0, 107)}…` : text;
+  const notify = async () => {
+    await c.env.DB.prepare(
+      `INSERT INTO push_queue (sub_id, payload, next_at)
+       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id
+       WHERE m.role = 'admin' AND m.active = 1 AND m.id != ?`,
+    ).bind(JSON.stringify({ title: `Feedback: ${kind}`, body: `${me.name}${area ? ` (${area})` : ''}: ${short}`, url: '/#feedback', tag: `feedback-${id}` }), now, me.id).run();
+    await processQueue(c.env.DB, origin);
+  };
+  try {
+    c.executionCtx.waitUntil(notify().catch(() => {}));
+  } catch {
+    void notify().catch(() => {});
+  }
+  return c.json({ id });
+});
+
+/** Admin: erledigt/offen setzen, Antwort hinterlegen */
+app.put('/admin/feedback/:id', async c => {
+  const b = await body<{ status: string; reply: string }>(c);
+  const done = b.status === 'done';
+  const res = await c.env.DB.prepare(
+    `UPDATE feedback SET status = ?, reply = COALESCE(?, reply), done_by = ?, done_at = ? WHERE id = ?`,
+  ).bind(done ? 'done' : 'open', b.reply === undefined ? null : str(b.reply, 1000), done ? c.get('user').name : '', done ? Date.now() : null, c.req.param('id')).run();
+  if (!res.meta.changes) return fail(c, 404, 'Meldung nicht gefunden');
+  return c.json({ ok: true });
+});
+
+app.delete('/admin/feedback/:id', async c => {
+  await c.env.DB.prepare(`DELETE FROM feedback WHERE id = ?`).bind(c.req.param('id')).run();
+  return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Anfragen auf Zurücksetzung (Admin)

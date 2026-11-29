@@ -294,7 +294,8 @@ export async function importBls(db: D1Database, rows: BlsExportRow[]): Promise<I
   const stmts: D1PreparedStatement[] = [];
   for (const { row, id, startedAt } of parsed) {
     const text = typeof row.alarmText === 'string' ? row.alarmText.trim().slice(0, 5000) : '';
-    if (!id || !startedAt || !text) { out.skipped++; continue; }
+    // nur Alarme – Infos gehören nicht ins Einsatzarchiv
+    if (!id || !startedAt || !text || clip(row.type, 20).toLowerCase() !== 'alarm') { out.skipped++; continue; }
     const endedAt = parseFweiDate(clip(row.endDate, 40));
     const groups = clip(row.groups, 300).split(/\s+/).filter(Boolean);
     const lat = coord(row.lat, 46, 49.1);

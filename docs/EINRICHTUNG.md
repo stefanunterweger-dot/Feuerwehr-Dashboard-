@@ -135,17 +135,22 @@ auswählen. Beides sehen und dürfen nur Administratoren.
 Die ersten vier stehen in der Leiste unten, der Rest unter „Mehr“. Jeder kann zusätzlich unter **Mein Konto →
 Reihenfolge der Reiter** eine eigene Reihenfolge für sein Handy einstellen („Wie für alle“ setzt sie zurück).
 
-**Einsatzarchiv:** Mehr → **Einsatzarchiv** – links die Einsätze mit Alarmtext und Rückmeldungen, rechts die Karte
-(Straßenkarte oder Luftbild). Neue BlaulichtSMS-Alarme kommen automatisch dazu (mit Namen der Zu- und Absagen).
+**Einsatzarchiv:** Mehr → **Einsatzarchiv** – Liste der Einsätze (Stichwort, Zeit, Zusagen). Ein Einsatz antippen:
+oben das Wesentliche (Stichwort, Zeit, Einsatzort, Zusatzinfo), darunter die Karte (Straßenkarte oder Luftbild) mit
+Navigation, dann alarmierte Gruppen und Zu-/Absagen, ganz unten Original-Alarmtext, Notiz und Quelle. Neue BlaulichtSMS-Alarme kommen automatisch dazu (mit Namen der Zu- und Absagen).
 Sichtbar standardmäßig nur für Admins und die Gruppe Kommandantschaft (umstellbar unten im Archiv). Ältere Einsätze
 übernehmen (unten im Archiv, „Einsatzarchiv verwalten“):
 - **BlaulichtSMS (bis 12 Monate zurück):** im BlaulichtSMS-Portal im Webbrowser **Auswertungen → Alarme** →
   Zeitraum wählen → **Exportieren** → die Excel-Datei bei „BlaulichtSMS-Export importieren“ auswählen. Der Export
-  enthält nur die Zahl der Zu-/Absagen, keine Namen. Telefonnummern werden nicht übernommen. Infos (statt Alarme)
-  nur, wenn das Häkchen gesetzt ist.
+  enthält nur die Zahl der Zu-/Absagen, keine Namen. Telefonnummern werden nicht übernommen. **Nur Alarme** werden übernommen, Infos nie.
 - **Feuerwehr Einsatz Info (etwa 3 Monate):** mit dem Kommando-Login **Einsätze → Übersichtsliste → Als CSV
   herunterladen** → bei „Einsatz Info importieren“ auswählen. Gleiche Einsätze werden zusammengeführt; mehrfaches
   Importieren legt nichts doppelt an.
+
+**Feedback:** Mehr → **Feedback** – jeder Kamerad kann ein Problem oder einen Änderungswunsch melden. Alle
+Administratoren bekommen dazu eine **Push-Benachrichtigung** (wenn sie unter Mein Konto die Benachrichtigungen
+eingeschaltet haben) und sehen im selben Reiter den **Eingang**: „Erledigt“, „Antworten“ (die Antwort sieht der
+Absender bei „Meine Meldungen“) oder löschen.
 
 ## Schritt 7: App am Handy installieren
 
