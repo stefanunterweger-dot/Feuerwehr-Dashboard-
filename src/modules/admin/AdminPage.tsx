@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronRight, ClipboardList, Link2, Mail, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
+  ChevronRight, ClipboardList, LayoutGrid, Link2, Mail, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import {
-  foldName, RANKS, type Group, type ImportResult, type ImportRow, type Member, type QuizCategory, type ResetRequest, type Role, type Settings,
+  foldName, normalizeTabOrder, RANKS, type Group, type TabId, type ImportResult, type ImportRow, type Member, type QuizCategory, type ResetRequest, type Role, type Settings,
 } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -14,6 +14,8 @@ import posterLogos from '../../assets/logos-poster.svg';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import { PlateLinkCard, RescueAdminCard } from '../rettungskarten/RescueAdmin';
+import { TabOrderEditor } from '../../components/TabOrderEditor';
+import { DEFAULT_TAB_ORDER, readOwnTabOrder } from '../../lib/tabs';
 
 export function AdminPage() {
   const toError = useApiError();
@@ -83,17 +85,11 @@ export function AdminPage() {
         </>
       )}
 
-      <div className="card stack">
-        <h3><ShieldCheck /> Administratoren ({admins.length})</h3>
-        <div className="chips">{admins.map(a => <span key={a.id} className="badge">{a.name}</span>)}</div>
-        <p className="small muted" style={{ margin: 0 }}>
-          Admins pflegen Mitglieder, Geräte, Termine und Einstellungen. Ein Mitglied antippen und die Rolle auf „Administrator“
-          stellen, um weitere Admins festzulegen. Es empfiehlt sich, mindestens zwei Admins zu haben.
-        </p>
-      </div>
+      <AdminsCard admins={admins} candidates={active.filter(m => m.role !== 'admin')} onChanged={load} />
 
       <QrCard />
       <GroupsCard groups={groupList} members={active} onChanged={load} />
+      <TabOrderCard />
       <NotifyMailCard />
       <LiveCodeCard members={members ?? []} groups={groupList} />
       <PlateLinkCard />
@@ -242,8 +238,9 @@ function LiveCodeCard({ members, groups }: { members: Member[]; groups: Group[] 
     }).catch(() => {});
   }, []);
   // wer bekommt den Kommando-Login? (gleiche Regel wie am Server)
-  const kdoGroup = groups.find(g => g.id === 'kommandantschaft' || g.name.trim().toLowerCase() === 'kommandantschaft');
-  const commandPeople = members.filter(m => m.active && (m.role === 'admin' || (kdoGroup && m.groups.includes(kdoGroup.id))));
+  const kdoIds = groups.filter(g => g.name.trim().toLowerCase() === 'kommandantschaft').map(g => g.id);
+  const kdoGroup = kdoIds.length > 0;
+  const commandPeople = members.filter(m => m.active && (m.role === 'admin' || m.groups.some(id => kdoIds.includes(id))));
   const changed = crew.trim() !== saved.crew || command.trim() !== saved.command;
   const save = async () => {
     try {
@@ -590,11 +587,159 @@ function GroupPicker({ groups, value, onChange }: { groups: Group[]; value: stri
 }
 
 /** Gruppen (Züge, Atemschutz, Maschinisten …) und Vorlaufzeit der Termin-Erinnerung */
+/** Administratoren festlegen: hinzufügen und entfernen (die eigene Rolle kann nur ein anderer Admin ändern) */
+function AdminsCard({ admins, candidates, onChanged }: { admins: Member[]; candidates: Member[]; onChanged: () => void }) {
+  const toError = useApiError();
+  const { me } = useAuth();
+  const [pick, setPick] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const setRole = async (m: Member, role: Role) => {
+    try {
+      await api.patch(`/members/${m.id}`, { role });
+      setMsg({ ok: true, text: role === 'admin' ? `${m.name} ist jetzt Administrator.` : `${m.name} ist kein Administrator mehr.` });
+      setPick('');
+      onChanged();
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  const add = () => {
+    const m = candidates.find(x => x.id === pick);
+    if (m && confirm(`${m.name} zum Administrator machen? Admins dürfen Mitglieder, Geräte, Termine und alle Einstellungen ändern.`)) void setRole(m, 'admin');
+  };
+  const remove = (m: Member) => {
+    const devices = m.deviceCount > 1 ? ` Von den ${m.deviceCount} Geräten bleibt nur das zuletzt benutzte angemeldet.` : '';
+    if (confirm(`${m.name} die Admin-Rechte entziehen?${devices}`)) void setRole(m, 'member');
+  };
+  return (
+    <div className="card stack">
+      <h3><ShieldCheck /> Administratoren ({admins.length})</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        Admins pflegen Mitglieder, Geräte, Termine und Einstellungen und bekommen den Kommando-Login. Es empfiehlt sich,
+        mindestens zwei Admins zu haben. Die eigene Admin-Rolle kann nur ein anderer Admin entziehen.
+      </p>
+      <div className="list">
+        {admins.map(a => (
+          <div key={a.id} className="list-item" style={{ cursor: 'default' }}>
+            <MemberAvatar m={a} />
+            <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+              <div className="title">{a.name}{a.id === me?.id && <span className="badge">Du</span>}</div>
+              <div className="sub">{[a.rank, a.deviceCount ? `${a.deviceCount} ${a.deviceCount === 1 ? 'Gerät' : 'Geräte'}` : 'kein Gerät'].filter(Boolean).join(' · ')}</div>
+            </span>
+            {a.id !== me?.id && (
+              <button className="icon-btn danger" aria-label={`${a.name} die Admin-Rechte entziehen`} onClick={() => remove(a)}><ShieldOff size={18} /></button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="field">
+        <label htmlFor="admin-add">Administrator hinzufügen</label>
+        <div className="row">
+          <select id="admin-add" className="input small grow" value={pick} onChange={e => setPick(e.target.value)}>
+            <option value="">– Mitglied wählen –</option>
+            {candidates.map(m => <option key={m.id} value={m.id}>{m.name}{m.rank ? ` (${m.rank})` : ''}</option>)}
+          </select>
+          <button className="btn small secondary" disabled={!pick} onClick={add}><Plus size={16} /> Hinzufügen</button>
+        </div>
+      </div>
+      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+    </div>
+  );
+}
+
+/** Gruppe antippen → Mitglieder auswählen (auch sich selbst) */
+function GroupMembersSheet({ group, members, onClose, onSaved }: { group: Group; members: Member[]; onClose: () => void; onSaved: () => void }) {
+  const toError = useApiError();
+  const { me } = useAuth();
+  const [chosen, setChosen] = useState<string[]>(() => members.filter(m => m.groups.includes(group.id)).map(m => m.id));
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState('');
+  const q = foldName(query);
+  // „Du“ zuerst, dann zugeteilte, dann alphabetisch
+  const sorted = [...members].sort((a, b) =>
+    Number(b.id === me?.id) - Number(a.id === me?.id) || a.name.localeCompare(b.name, 'de'));
+  const shown = q ? sorted.filter(m => foldName(`${m.name} ${m.rank}`).includes(q)) : sorted;
+  const toggle = (id: string) => setChosen(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
+  const save = async () => {
+    try {
+      await api.put(`/admin/groups/${group.id}/members`, { memberIds: chosen });
+      onSaved();
+    } catch (err) {
+      setError(toError(err));
+    }
+  };
+  return (
+    <Sheet onClose={onClose}>
+      <div className="stack">
+        <h2>{group.name}</h2>
+        <div className="small muted">{chosen.length} {chosen.length === 1 ? 'Mitglied' : 'Mitglieder'} ausgewählt. Antippen zum Zuteilen oder Entfernen.</div>
+        {members.length > 8 && (
+          <div className="search">
+            <Search aria-hidden="true" />
+            <input className="input" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Mitglied suchen" aria-label="Mitglied suchen" />
+          </div>
+        )}
+        <div className="list group-members">
+          {shown.map(m => (
+            <label key={m.id} className="list-item check-item">
+              <input type="checkbox" checked={chosen.includes(m.id)} onChange={() => toggle(m.id)} />
+              <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+                <div className="title">{m.name}{m.id === me?.id && <span className="badge">Du</span>}</div>
+                {m.rank && <div className="sub">{m.rank}</div>}
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="msg error">{error}</div>
+        <button className="btn" onClick={() => void save()}>Speichern</button>
+        <button className="btn ghost" onClick={onClose}>Abbrechen</button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Reihenfolge der Reiter für alle festlegen */
+function TabOrderCard() {
+  const toError = useApiError();
+  const { me, refresh } = useAuth();
+  const [order, setOrder] = useState<TabId[]>(() => (me?.tabOrder ? normalizeTabOrder(me.tabOrder) : DEFAULT_TAB_ORDER));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const save = async (next: TabId[] | null) => {
+    try {
+      await api.put('/admin/tab-order', { order: next ?? [] });
+      if (!next) setOrder(DEFAULT_TAB_ORDER);
+      await refresh();
+      setMsg({ ok: true, text: next ? 'Gespeichert – gilt für alle (nach dem nächsten Öffnen der App).' : 'Standard-Reihenfolge wiederhergestellt.' });
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  return (
+    <div className="card stack">
+      <h3><LayoutGrid /> Reihenfolge der Reiter</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        Die ersten vier stehen in der Leiste unten, der Rest unter „Mehr“. Gilt für alle Geräte. Reiter, die jemand nicht
+        sehen darf (Administration, Einsatzarchiv), werden übersprungen – dann rückt der nächste nach. Jeder kann unter
+        „Mein Konto“ zusätzlich eine eigene Reihenfolge für sein Handy wählen.
+      </p>
+      <TabOrderEditor value={order} onChange={setOrder} />
+      {readOwnTabOrder() && <div className="small muted">Hinweis: Auf diesem Gerät ist eine eigene Reihenfolge eingestellt (Mein Konto) – sie gilt hier statt dieser.</div>}
+      <div className="btn-row">
+        <button className="btn small" onClick={() => void save(order)}>Für alle speichern</button>
+        <button className="btn small ghost" onClick={() => void save(null)}>Standard</button>
+      </div>
+      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+    </div>
+  );
+}
+
 function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: Member[]; onChanged: () => void }) {
   const toError = useApiError();
   const [name, setName] = useState('');
   const [days, setDays] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [open, setOpen] = useState<Group | null>(null);
+  const { me } = useAuth();
 
   useEffect(() => {
     api.get<{ remindDays: number }>('/push/status').then(r => setDays(r.remindDays)).catch(() => {});
@@ -625,16 +770,16 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
     <div className="card stack">
       <h3><Users /> Gruppen und Benachrichtigungen</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Mitglieder antippen und unter „Zuteilung“ die Gruppen wählen. Bei Terminen bestimmt „Für wen?“, wer die
+        Gruppe antippen und die Mitglieder auswählen – auch dich selbst. Bei Terminen bestimmt „Für wen?“, wer die
         Benachrichtigung bekommt (z. B. Atemschutzübung nur an „Atemschutz“, Gesamtübung an alle). Neue Gruppen z. B. „Jugend“ oder „Einsatzleitung“.
       </p>
       <div className="list">
         {groups.map(g => (
           <div key={g.id} className="list-item" style={{ cursor: 'default' }}>
-            <span className="grow" style={{ flex: 1 }}>
-              <div className="title">{g.name}</div>
-              <div className="sub num">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder</div>
-            </span>
+            <button className="grow plain-btn" style={{ flex: 1 }} onClick={() => setOpen(g)} aria-label={`${g.name}: Mitglieder zuteilen`}>
+              <div className="title">{g.name}{me && members.some(m => m.id === me.id && m.groups.includes(g.id)) && <span className="badge">Du</span>}</div>
+              <div className="sub num">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder · antippen zum Zuteilen</div>
+            </button>
             <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={18} /></button>
             <button className="icon-btn danger" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={18} /></button>
           </div>
@@ -653,6 +798,7 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
         </div>
       </div>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+      {open && <GroupMembersSheet group={open} members={members} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); onChanged(); }} />}
     </div>
   );
 }

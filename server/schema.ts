@@ -273,6 +273,16 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS einsaetze_started ON einsaetze (started_at)`,
   ],
+  // Einsatzarchiv: Rückmelde-Zahlen (aus dem BlaulichtSMS-Export, der keine Namen enthält)
+  [
+    `CREATE TABLE IF NOT EXISTS einsatz_counts (
+      einsatz_id TEXT PRIMARY KEY REFERENCES einsaetze(id) ON DELETE CASCADE,
+      yes INTEGER NOT NULL DEFAULT 0,
+      no INTEGER NOT NULL DEFAULT 0,
+      other INTEGER NOT NULL DEFAULT 0,
+      pending INTEGER NOT NULL DEFAULT 0
+    )`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

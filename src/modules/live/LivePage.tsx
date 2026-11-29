@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
-import { getCached } from '../../lib/api';
+import { api, currentCacheEpoch, isServerTrouble, readCache, removeCache, writeCache } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
 import { blocksEmbeddedLogin } from '../../lib/device';
 import { useApiError } from '../../auth';
@@ -61,9 +61,23 @@ export function LivePage({ navigateTo }: PageProps) {
   const openMap = () => window.open(liveUrl, '_blank', 'noopener');
 
   useEffect(() => {
-    getCached<Settings>('/settings')
-      .then(r => { setLiveUrl(r.data.liveUrl); setLiveLogin(r.data.liveLogin ?? 'crew'); })
-      .catch(err => setLiveError(toError(err)));
+    // Der Kommando-Link wird nie im Gerät gespeichert (nur der Mannschafts-Link als Offline-Rückfall)
+    const epoch = currentCacheEpoch();
+    api.get<Settings>('/settings')
+      .then(data => {
+        setLiveUrl(data.liveUrl);
+        setLiveLogin(data.liveLogin ?? 'crew');
+        if (epoch !== currentCacheEpoch()) return;
+        if (data.liveLogin === 'command') removeCache('/settings');
+        else writeCache('/settings', { liveUrl: data.liveUrl, liveLogin: 'crew' });
+      })
+      .catch(err => {
+        const cached = readCache<Settings>('/settings');
+        if (isServerTrouble(err) && cached?.liveUrl && cached.liveLogin !== 'command') {
+          setLiveUrl(cached.liveUrl);
+          setLiveLogin('crew');
+        } else setLiveError(toError(err));
+      });
   }, [toError]);
 
   const startNavigation = async (inApp: boolean) => {

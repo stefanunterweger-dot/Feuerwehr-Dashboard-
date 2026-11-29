@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, BellOff, LogOut, Plus, Smartphone, Trash2, X } from 'lucide-react';
-import type { OwnDevice, PairCode } from '../../shared/types';
+import { Bell, BellOff, LayoutGrid, LogOut, Plus, Smartphone, Trash2, X } from 'lucide-react';
+import { normalizeTabOrder, type OwnDevice, type PairCode, type TabId } from '../../shared/types';
+import { TabOrderEditor } from '../components/TabOrderEditor';
+import { DEFAULT_TAB_ORDER, readOwnTabOrder, TAB_META, tabAllowed, writeOwnTabOrder } from '../lib/tabs';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../lib/push';
 import { api, errorText } from '../lib/api';
 import { formatDateTime } from '../lib/format';
@@ -43,6 +45,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
         </div>
         <DevicesCard admin={me?.role === 'admin'} />
         <PushCard />
+        <OwnTabOrderCard />
         <button className="btn danger" onClick={() => void signOut()} disabled={busy}><LogOut /> Dieses Gerät abmelden</button>
         <div className="msg error">{error}</div>
         <button className="btn ghost" onClick={onClose}>Schließen</button>
@@ -229,6 +232,44 @@ function PushCard() {
         </div>
       )}
       {msg && <div className="msg">{msg}</div>}
+    </div>
+  );
+}
+
+/** Eigene Reihenfolge der Reiter – nur auf diesem Gerät */
+function OwnTabOrderCard() {
+  const { me } = useAuth();
+  const base = me?.tabOrder ? normalizeTabOrder(me.tabOrder) : DEFAULT_TAB_ORDER;
+  const [own, setOwn] = useState<TabId[] | null>(readOwnTabOrder);
+  const [open, setOpen] = useState(false);
+  const hidden = (Object.keys(TAB_META) as TabId[]).filter(id => !tabAllowed(TAB_META[id], me));
+  const change = (next: TabId[] | null) => {
+    setOwn(next);
+    writeOwnTabOrder(next);
+  };
+  return (
+    <div className="card stack">
+      <h3><LayoutGrid /> Reihenfolge der Reiter</h3>
+      {!open ? (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>
+            {own ? 'Auf diesem Gerät gilt deine eigene Reihenfolge.' : 'Es gilt die Reihenfolge, die die Administratoren für alle festgelegt haben.'}
+          </p>
+          <div className="btn-row">
+            <button className="btn small secondary" onClick={() => setOpen(true)}>Ändern</button>
+            {own && <button className="btn small ghost" onClick={() => change(null)}>Wie für alle</button>}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>Die ersten vier stehen in der Leiste unten. Gilt nur auf diesem Gerät und sofort.</p>
+          <TabOrderEditor value={own ?? base} onChange={change} hidden={hidden} />
+          <div className="btn-row">
+            <button className="btn small" onClick={() => setOpen(false)}>Fertig</button>
+            {own && <button className="btn small ghost" onClick={() => change(null)}>Wie für alle</button>}
+          </div>
+        </>
+      )}
     </div>
   );
 }

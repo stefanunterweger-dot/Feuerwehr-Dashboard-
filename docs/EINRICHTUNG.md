@@ -98,7 +98,11 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
    Funktion, Zuteilung und Telefon dürfen fehlen; mehrere Gruppen mit `/` trennen (Gruppen: 1. Zug, 2. Zug,
    Atemschutz, Maschinisten, Kommandantschaft – weitere unter „Gruppen und Benachrichtigungen“). Die **Telefonnummer**
    braucht es für „Zurücksetzung beantragen“. Spalten aus Excel kopieren und einfügen geht auch.
-   Weitere Admins (mindestens zwei sind sinnvoll): Mitglied antippen → Rolle **Administrator**.
+   **Weitere Admins** (mindestens zwei sind sinnvoll): Admin-Bereich → Karte **Administratoren** → „Administrator
+   hinzufügen“ → Mitglied wählen → **Hinzufügen**. Entziehen mit dem Schild-Symbol neben dem Namen (die eigene
+   Admin-Rolle kann nur ein anderer Admin entziehen).
+   **Gruppen zuteilen:** Admin-Bereich → **Gruppen und Benachrichtigungen** → Gruppe antippen → Mitglieder anhaken
+   (auch dich selbst, „Du“ steht oben) → Speichern. Alternativ Mitglied antippen → „Zuteilung“.
 2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Mannschafts-Login** (Login-Code) und – falls vorhanden – den
    **Kommando-Login** eintragen (oder jeweils den ganzen Link `https://feuerwehr.einsatz.or.at/l/…`) → **Speichern**.
    Den Kommando-Login bekommen im Live-Tab automatisch nur Administratoren und Mitglieder der Gruppe
@@ -118,6 +122,22 @@ Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender 
 **Übungsplan:** Mehr → **Übungsplan** → unten „Übungsplan verwalten“ → Jahr wählen → PDF hochladen (höchstens 2 MB;
 zu groß? beim Speichern als PDF „Minimale Größe“ wählen). Die Kameraden sehen immer nur den Plan des laufenden Jahres –
 ein Plan für das nächste Jahr erscheint bei allen automatisch am 1. Jänner.
+
+**Reihenfolge der Reiter:** Admin-Bereich → **Reihenfolge der Reiter** → mit ↑/↓ sortieren → **Für alle speichern**.
+Die ersten vier stehen in der Leiste unten, der Rest unter „Mehr“. Jeder kann zusätzlich unter **Mein Konto →
+Reihenfolge der Reiter** eine eigene Reihenfolge für sein Handy einstellen („Wie für alle“ setzt sie zurück).
+
+**Einsatzarchiv:** Mehr → **Einsatzarchiv** – links die Einsätze mit Alarmtext und Rückmeldungen, rechts die Karte
+(Straßenkarte oder Luftbild). Neue BlaulichtSMS-Alarme kommen automatisch dazu (mit Namen der Zu- und Absagen).
+Sichtbar standardmäßig nur für Admins und die Gruppe Kommandantschaft (umstellbar unten im Archiv). Ältere Einsätze
+übernehmen (unten im Archiv, „Einsatzarchiv verwalten“):
+- **BlaulichtSMS (bis 12 Monate zurück):** im BlaulichtSMS-Portal im Webbrowser **Auswertungen → Alarme** →
+  Zeitraum wählen → **Exportieren** → die Excel-Datei bei „BlaulichtSMS-Export importieren“ auswählen. Der Export
+  enthält nur die Zahl der Zu-/Absagen, keine Namen. Telefonnummern werden nicht übernommen. Infos (statt Alarme)
+  nur, wenn das Häkchen gesetzt ist.
+- **Feuerwehr Einsatz Info (etwa 3 Monate):** mit dem Kommando-Login **Einsätze → Übersichtsliste → Als CSV
+  herunterladen** → bei „Einsatz Info importieren“ auswählen. Gleiche Einsätze werden zusammengeführt; mehrfaches
+  Importieren legt nichts doppelt an.
 
 ## Schritt 7: App am Handy installieren
 

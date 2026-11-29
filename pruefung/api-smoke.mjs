@@ -258,6 +258,17 @@ await step('Einsatz Info: Kommando-Login nur für Admins und Gruppe Kommandantsc
   assert.equal(k.liveCode, undefined, 'Codes selbst nur für Admins');
   assert.equal((await admin('PATCH', '/members/' + maxId, { groups: [] })).status, 200);
   assert.ok((await max('GET', '/settings')).data.liveUrl.includes('/l/Mann1234'), 'wieder Mannschaft');
+  // derselbe Code für beide Logins wird abgelehnt
+  assert.equal((await admin('PUT', '/settings', { liveCode: 'Same1234', liveCodeCommand: 'Same1234' })).status, 400);
+  assert.equal((await admin('PUT', '/settings', { liveCodeCommand: 'Mann1234' })).status, 400);
+  assert.equal((await admin('GET', '/settings')).data.liveCodeCommand, 'Kdo12345', 'nichts geändert');
+  // umbenannte Gruppe ist nicht mehr die Kommandantschaft
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: ['kommandantschaft'] })).status, 200);
+  assert.equal((await admin('PUT', '/admin/groups/kommandantschaft', { name: 'Stab' })).status, 200);
+  assert.equal((await max('GET', '/settings')).data.liveLogin, 'crew', 'Gruppe heißt nicht mehr Kommandantschaft');
+  assert.equal((await admin('PUT', '/admin/groups/kommandantschaft', { name: 'Kommandantschaft' })).status, 200);
+  assert.equal((await max('GET', '/settings')).data.liveLogin, 'command');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { groups: [] })).status, 200);
   // Kommando-Login leeren → alle Mannschaft
   assert.equal((await admin('PUT', '/settings', { liveCodeCommand: '' })).data.liveCodeCommand, '');
   assert.equal((await admin('GET', '/settings')).data.liveLogin, 'crew');
@@ -394,8 +405,80 @@ await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', as
   assert.equal((await admin('PATCH', '/members/' + maxId, { groups: ['zug1', 'atemschutz', 'gibtsnicht'] })).status, 200);
   assert.deepEqual((await maxNow('GET', '/groups')).data.mine.sort(), ['atemschutz', 'zug1']);
   assert.deepEqual((await admin('GET', '/members')).data.find(m => m.id === maxId).groups.sort(), ['atemschutz', 'zug1']);
+  assert.equal((await admin('PUT', '/admin/groups/zug1', { name: 'atemschutz' })).status, 409, 'Umbenennen auf vorhandenen Namen');
+  // Mitglieder einer Gruppe auf einmal festlegen (Admin auch sich selbst)
+  assert.equal((await maxNow('PUT', '/admin/groups/' + jugend + '/members', { memberIds: [maxId] })).status, 403);
+  const set = await admin('PUT', '/admin/groups/' + jugend + '/members', { memberIds: [adminId, maxId, 'gibtsnicht', adminId] });
+  assert.equal(set.data.count, 2, JSON.stringify(set.data));
+  assert.ok((await maxNow('GET', '/groups')).data.mine.includes(jugend));
+  assert.ok((await admin('GET', '/groups')).data.mine.includes(jugend), 'Admin hat sich selbst zugeteilt');
+  assert.equal((await admin('PUT', '/admin/groups/' + jugend + '/members', { memberIds: [maxId] })).data.count, 1);
+  assert.ok(!(await admin('GET', '/groups')).data.mine.includes(jugend));
+  assert.equal((await admin('PUT', '/admin/groups/nix/members', { memberIds: [] })).status, 404);
   assert.equal((await admin('DELETE', '/admin/groups/' + jugend)).status, 200);
   assert.equal((await maxNow('GET', '/groups')).data.groups.length, 5);
+});
+
+await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wiederherstellbar', async () => {
+  assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined, 'Standard');
+  assert.equal((await maxNow('PUT', '/admin/tab-order', { order: ['termine'] })).status, 403);
+  const r = await admin('PUT', '/admin/tab-order', { order: ['termine', 'live', 'gibtsnicht', 'live', 'wetter'] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.tabOrder.slice(0, 4), ['termine', 'live', 'wetter', 'gefahrstoff']);
+  assert.equal(r.data.tabOrder.length, 10, 'fehlende Reiter hinten angehängt');
+  assert.deepEqual((await maxNow('GET', '/me')).data.tabOrder.slice(0, 3), ['termine', 'live', 'wetter']);
+  assert.equal((await admin('PUT', '/admin/tab-order', { order: [] })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined);
+});
+
+await step('Administratoren: Admin ernennt und entzieht; eigene Rolle nicht selbst entziehbar', async () => {
+  assert.equal((await maxNow('PATCH', '/members/' + maxId, { role: 'admin' })).status, 403, 'Mitglied ernennt sich nicht selbst');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { role: 'admin' })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).data.role, 'admin');
+  assert.equal((await maxNow('PATCH', '/members/' + maxId, { role: 'member' })).status, 400, 'nicht selbst entziehen');
+  assert.equal((await admin('PATCH', '/members/' + maxId, { role: 'member' })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).data.role, 'member');
+  assert.equal((await maxNow('GET', '/members')).status, 403);
+});
+
+await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {
+  assert.equal((await maxNow('GET', '/einsaetze')).status, 403, 'Standard: nur Kommando');
+  const row = (id, start, text, extra = {}) => ({
+    id, startDate: start, endDate: '', authorName: 'Leitstellenverbund Kärnten', groups: 'G50 G1', userAlerted: 71,
+    yes: 15, no: 16, other: 1, pending: 39, alarmText: text, type: 'alarm', lat: 46.8086, lng: 14.0760, ...extra,
+  });
+  assert.equal((await maxNow('POST', '/admin/einsaetze/import-bls', { rows: [row('x1', '2026-11-20 17:51:50', 'A')] })).status, 403);
+  const rows = [
+    row('bls-1', '2026-11-20 17:51:50', 'Sirenenalarm für FF Sirnitz\nLAWZ Einsatzmeldung: \nT VU 1 \nB93'),
+    row('bls-2', '2026-07-01 03:10:00', 'Stiller Alarm\nLAWZ Einsatzmeldung: \nB2 Brand Wohnhaus', { lat: null, lng: null, yes: 7 }),
+    row('', '2026-07-01 03:10:00', 'ohne Kennung'),
+    row('bls-3', 'kein Datum', 'kaputt'),
+  ];
+  const r = await admin('POST', '/admin/einsaetze/import-bls', { rows });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data, { created: 2, merged: 0, updated: 0, skipped: 2 });
+  const again = await admin('POST', '/admin/einsaetze/import-bls', { rows: rows.slice(0, 2) });
+  assert.deepEqual(again.data, { created: 0, merged: 0, updated: 2, skipped: 0 }, 'zweimal importieren legt nichts doppelt an');
+  const list = (await admin('GET', '/einsaetze?year=2026')).data;
+  const e = list.entries.find(x => x.title === 'T VU 1');
+  assert.ok(e, JSON.stringify(list.entries.map(x => x.title)));
+  assert.deepEqual(e.counts, { yes: 15, no: 16, other: 1, pending: 39 });
+  assert.equal(e.alertedCount, 71);
+  assert.equal(new Date(e.startedAt).toISOString(), '2026-11-20T16:51:50.000Z', 'Wiener Zeit (Winter)');
+  const summer = list.entries.find(x => x.title === 'B2 Brand Wohnhaus');
+  assert.equal(new Date(summer.startedAt).toISOString(), '2026-07-01T01:10:00.000Z', 'Wiener Zeit (Sommer)');
+  assert.equal(summer.lat, null);
+  assert.ok(!JSON.stringify(list).match(/\+43|msisdn/i), 'keine Telefonnummern');
+  // Sichtbarkeit für alle
+  assert.equal((await admin('PUT', '/admin/einsaetze-sichtbarkeit', { visibility: 'all' })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).data.archive, true);
+  assert.equal((await maxNow('GET', '/einsaetze?year=2026')).status, 200);
+  assert.equal((await admin('PUT', '/admin/einsaetze-sichtbarkeit', { visibility: 'command' })).status, 200);
+  assert.equal((await maxNow('GET', '/me')).data.archive, false);
+  // Löschen entfernt auch die Zahlen
+  const before = (await admin('GET', '/einsaetze?year=2026')).data.entries.length;
+  assert.equal((await admin('DELETE', '/admin/einsaetze/' + e.id)).status, 200);
+  assert.equal((await admin('GET', '/einsaetze?year=2026')).data.entries.length, before - 1);
 });
 
 await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit einstellbar', async () => {

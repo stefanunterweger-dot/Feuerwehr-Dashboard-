@@ -72,6 +72,8 @@ export function readCache<T>(key: string): T | null {
   }
 }
 
+export const currentCacheEpoch = () => cacheEpoch;
+
 export function writeCache(key: string, value: unknown) {
   try {
     localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
@@ -80,7 +82,19 @@ export function writeCache(key: string, value: unknown) {
   }
 }
 
+/** Zähler: erhöht bei jedem Leeren – verhindert, dass eine noch laufende Anfrage nach dem Abmelden wieder Daten speichert */
+let cacheEpoch = 0;
+
+export function removeCache(key: string) {
+  try {
+    localStorage.removeItem(CACHE_PREFIX + key);
+  } catch {
+    /* ignorieren */
+  }
+}
+
 export function clearCache() {
+  cacheEpoch++;
   try {
     Object.keys(localStorage)
       .filter(k => k.startsWith(CACHE_PREFIX))
@@ -96,8 +110,9 @@ export function clearCache() {
  */
 export async function getCached<T>(path: string, cacheKey = path): Promise<{ data: T; offline: boolean }> {
   try {
+    const epoch = cacheEpoch;
     const data = await api.get<T>(path);
-    writeCache(cacheKey, data);
+    if (epoch === cacheEpoch) writeCache(cacheKey, data);
     return { data, offline: false };
   } catch (err) {
     const cached = readCache<T>(cacheKey);

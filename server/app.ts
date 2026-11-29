@@ -2,7 +2,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import type { AppEnv } from './env';
+import type { AppEnv, Env } from './env';
 import { ensureSchema, LIVE_BASE, liveUrlFromCode } from './schema';
 import { enqueue, eventLine, getRemindDays, getVapid, markReminder, processQueue, pushTick, queueReminders, queueSize } from './notify';
 import { validEndpoint } from './push';
@@ -11,15 +11,20 @@ import {
   checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
 } from './rettungskarten';
 import { base64ToBytes, bytesToBase64, hmacHex, randomCode, randomHex, safeEqual } from './crypto';
-import { BlsError, einsatzStatus } from './blaulichtsms';
+import { blaulichtConfigured, BlsError, einsatzStatus } from './blaulichtsms';
+import { archiveAlarms, importBls, importFwei, parseFweiDate, toEntry, type ArchiveRow } from './archiv';
 import {
   EVENT_CATEGORIES,
   foldName,
   normalizeCode,
   normalizePass,
   normalizePhone,
+  normalizeTabOrder,
   type EventItem,
   type Me,
+  type ArchiveImportRow,
+  type ArchiveList,
+  type BlsExportRow,
   type Member,
   type Settings,
   type OwnDevice,
@@ -233,6 +238,7 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   // nebenbei fällige Termin-Erinnerungen senden (höchstens alle 5 Minuten, blockiert die Antwort nicht)
   try {
     c.executionCtx.waitUntil(pushTick(c.env, new URL(c.req.url).origin).catch(() => {}));
+    c.executionCtx.waitUntil(archiveTick(c.env).catch(() => {}));
   } catch {
     /* ohne Ausführungskontext (Tests) */
   }
@@ -498,7 +504,33 @@ app.use('/members/*', requireUser, requireAdmin);
 app.use('/admin/*', requireUser, requireAdmin);
 app.use('/rk/*', requireUser);
 
-app.get('/me', c => c.json(c.get('user')));
+app.get('/me', async c => {
+  const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('archiveVisibility', 'tabOrder')`)
+    .all<{ key: string; value: string }>();
+  const get = (k: string) => results.find(r => r.key === k)?.value;
+  const archive = get('archiveVisibility') === 'all' || (await isCommand(c, c.get('user')));
+  let tabOrder: string[] | undefined;
+  try {
+    const raw = get('tabOrder');
+    if (raw) tabOrder = normalizeTabOrder(JSON.parse(raw));
+  } catch {
+    /* ungültig → Standard */
+  }
+  return c.json({ ...c.get('user'), archive, ...(tabOrder ? { tabOrder } : {}) } satisfies Me);
+});
+
+/** Reihenfolge der Reiter für alle (Admin); leere Liste = zurück zum Standard */
+app.put('/admin/tab-order', async c => {
+  const b = await body<{ order: unknown }>(c);
+  if (!Array.isArray(b.order)) return fail(c, 400, 'Reihenfolge fehlt');
+  if (!b.order.length) {
+    await c.env.DB.prepare(`DELETE FROM settings WHERE key = 'tabOrder'`).run();
+    return c.json({ tabOrder: null });
+  }
+  const order = normalizeTabOrder(b.order);
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('tabOrder', ?)`).bind(JSON.stringify(order)).run();
+  return c.json({ tabOrder: order });
+});
 
 /** Ein Gerät entfernen: seine Push-Abos (und Abos ohne Gerätezuordnung) gleich mit */
 function removeDeviceStmts(db: D1Database, memberId: string, deviceId: string): D1PreparedStatement[] {
@@ -591,7 +623,16 @@ app.post('/register/pair', async c => {
 /** Aktuelle Einsätze aus BlaulichtSMS (nur Anzeige – alarmiert wird weiter über BlaulichtSMS) */
 app.get('/einsatz', async c => {
   try {
-    return c.json(await einsatzStatus(c.env));
+    const status = await einsatzStatus(c.env);
+    // frisch von BlaulichtSMS geholt → ins Einsatzarchiv übernehmen (im Hintergrund, nur Änderungen werden geschrieben)
+    if (Date.now() - status.fetchedAt < 3000 && status.alarms.length) {
+      try {
+        c.executionCtx.waitUntil(archiveAlarms(c.env.DB, status.alarms).catch(() => {}));
+      } catch {
+        await archiveAlarms(c.env.DB, status.alarms).catch(() => {});
+      }
+    }
+    return c.json(status);
   } catch (err) {
     if (err instanceof BlsError) return fail(c, 503, err.message);
     throw err;
@@ -605,7 +646,7 @@ async function isCommand(c: C, user: Me): Promise<boolean> {
   if (user.role === 'admin') return true;
   const row = await c.env.DB.prepare(
     `SELECT 1 FROM member_groups mg JOIN groups g ON g.id = mg.group_id
-     WHERE mg.member_id = ? AND (g.id = 'kommandantschaft' OR lower(trim(g.name)) = 'kommandantschaft') LIMIT 1`,
+     WHERE mg.member_id = ? AND lower(trim(g.name)) = 'kommandantschaft' LIMIT 1`,
   ).bind(user.id).first();
   return !!row;
 }
@@ -652,14 +693,26 @@ app.put('/settings', requireAdmin, async c => {
   const b = await body<{ liveUrl: string; liveCode: string; liveCodeCommand: string }>(c);
   const stmts: D1PreparedStatement[] = [];
   const bad = `Bitte den Login-Code (nur Buchstaben und Ziffern) oder einen Link ${LIVE_BASE}… eingeben`;
+  const current = (await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('liveUrl', 'liveUrlCommand')`)
+    .all<{ key: string; value: string }>()).results;
+  let newCrew = current.find(r => r.key === 'liveUrl')?.value ?? '';
+  let newCommand = current.find(r => r.key === 'liveUrlCommand')?.value ?? '';
   if (b.liveCode !== undefined || b.liveUrl !== undefined) {
     const crew = readLiveInput(b.liveCode ?? b.liveUrl);
     if (!crew) return fail(c, 400, bad);
+    newCrew = crew;
     stmts.push(c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrl', ?)`).bind(crew));
   }
   if (b.liveCodeCommand !== undefined) {
     const command = readLiveInput(b.liveCodeCommand);
     if (command === null) return fail(c, 400, `Kommando-Login: ${bad}`);
+    newCommand = command;
+  }
+  if (newCrew && newCommand && liveCodeOf(newCrew) === liveCodeOf(newCommand)) {
+    return fail(c, 400, 'Mannschafts- und Kommando-Login sind gleich – bitte zwei verschiedene Codes eintragen (oder den Kommando-Login leer lassen)');
+  }
+  if (b.liveCodeCommand !== undefined) {
+    const command = newCommand;
     stmts.push(command
       ? c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('liveUrlCommand', ?)`).bind(command)
       : c.env.DB.prepare(`DELETE FROM settings WHERE key = 'liveUrlCommand'`));
@@ -1193,6 +1246,8 @@ app.post('/admin/groups', async c => {
 app.put('/admin/groups/:id', async c => {
   const name = str((await body<{ name: string }>(c)).name, 40);
   if (!name) return fail(c, 400, 'Name fehlt');
+  const dup = await c.env.DB.prepare(`SELECT 1 FROM groups WHERE lower(name) = lower(?) AND id != ?`).bind(name, c.req.param('id')).first();
+  if (dup) return fail(c, 409, 'Diese Gruppe gibt es schon');
   const res = await c.env.DB.prepare(`UPDATE groups SET name = ? WHERE id = ?`).bind(name, c.req.param('id')).run();
   if (!res.meta.changes) return fail(c, 404, 'Gruppe nicht gefunden');
   return c.json({ ok: true });
@@ -1206,6 +1261,23 @@ app.delete('/admin/groups/:id', async c => {
     c.env.DB.prepare(`DELETE FROM groups WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
+});
+
+/** Mitglieder einer Gruppe auf einmal festlegen (auch sich selbst) */
+app.put('/admin/groups/:id/members', async c => {
+  const id = c.req.param('id');
+  const b = await body<{ memberIds: unknown }>(c);
+  if (!Array.isArray(b.memberIds) || b.memberIds.length > 500) return fail(c, 400, 'Mitgliederliste fehlt');
+  const group = await c.env.DB.prepare(`SELECT 1 FROM groups WHERE id = ?`).bind(id).first();
+  if (!group) return fail(c, 404, 'Gruppe nicht gefunden');
+  const { results } = await c.env.DB.prepare(`SELECT id FROM members`).all<{ id: string }>();
+  const known = new Set(results.map(m => m.id));
+  const ids = [...new Set(b.memberIds.map(x => str(x, 40)))].filter(m => known.has(m));
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM member_groups WHERE group_id = ?`).bind(id),
+    ...ids.map(m => c.env.DB.prepare(`INSERT INTO member_groups VALUES (?, ?)`).bind(m, id)),
+  ]);
+  return c.json({ count: ids.length });
 });
 
 // ---------------------------------------------------------------- Push-Benachrichtigungen
@@ -1271,7 +1343,153 @@ app.post('/cron/run', async c => {
   if (key.length < 24 || !safeEqual(c.req.header('x-cron-key') ?? '', key)) return fail(c, 403, 'Kein Zugriff');
   await queueReminders(c.env.DB);
   const sent = await processQueue(c.env.DB, new URL(c.req.url).origin);
+  await archiveTick(c.env, true).catch(() => {});
   return c.json({ sent, remaining: await queueSize(c.env.DB) });
+});
+
+// ---------------------------------------------------------------- Einsatzarchiv
+
+let lastArchiveTick = 0;
+/**
+ * Im Hintergrund (bei normalen App-Aufrufen, höchstens alle 10 Minuten; Wecker immer) BlaulichtSMS abfragen und neue
+ * Alarme samt Rückmeldungen archivieren – so fehlt kein Einsatz, auch wenn gerade niemand den Live-Tab offen hat.
+ * BlaulichtSMS liefert jeweils die Alarme der letzten 24 Stunden plus den letzten.
+ */
+async function archiveTick(env: Env, force = false): Promise<void> {
+  if (!blaulichtConfigured(env)) return;
+  const now = Date.now();
+  if (!force) {
+    if (now - lastArchiveTick < 60_000) return; // je Server-Instanz höchstens jede Minute die DB fragen
+    lastArchiveTick = now;
+    await env.DB.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('archiveTick', '0')`).run();
+    const claim = await env.DB.prepare(`UPDATE settings SET value = ? WHERE key = 'archiveTick' AND CAST(value AS INTEGER) < ?`)
+      .bind(String(now), now - 10 * 60_000).run();
+    if (!claim.meta.changes) return;
+  }
+  const status = await einsatzStatus(env);
+  await archiveAlarms(env.DB, status.alarms);
+}
+
+/** Wer darf das Einsatzarchiv sehen? Standard: Kommando (Admins + Kommandantschaft); Admins können es für alle freigeben */
+async function archiveVisibility(c: C): Promise<'command' | 'all'> {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'archiveVisibility'`).first<{ value: string }>();
+  return row?.value === 'all' ? 'all' : 'command';
+}
+async function archiveAllowed(c: C): Promise<boolean> {
+  return (await archiveVisibility(c)) === 'all' || isCommand(c, c.get('user'));
+}
+
+app.use('/einsaetze', requireUser);
+
+app.get('/einsaetze', async c => {
+  if (!(await archiveAllowed(c))) return fail(c, 403, 'Das Einsatzarchiv ist nur für das Kommando freigegeben');
+  const { results: years } = await c.env.DB.prepare(
+    `SELECT CAST(strftime('%Y', started_at / 1000 + 3600, 'unixepoch') AS INTEGER) AS year, COUNT(*) AS count
+     FROM einsaetze GROUP BY year ORDER BY year DESC`,
+  ).all<{ year: number; count: number }>();
+  const thisYear = viennaYear();
+  const year = Number(c.req.query('year')) || years[0]?.year || thisYear;
+  // Jahresgrenzen in österreichischer Zeit
+  const from = Date.parse(`${year}-01-01T00:00:00+01:00`);
+  const to = Date.parse(`${year + 1}-01-01T00:00:00+01:00`);
+  const { results } = await c.env.DB.prepare(
+    `SELECT e.*, k.yes AS c_yes, k.no AS c_no, k.other AS c_other, k.pending AS c_pending
+     FROM einsaetze e LEFT JOIN einsatz_counts k ON k.einsatz_id = e.id
+     WHERE e.started_at >= ? AND e.started_at < ? ORDER BY e.started_at DESC LIMIT 1000`,
+  ).bind(from, to).all<ArchiveRow>();
+  const out: ArchiveList = { years, year, entries: results.map(toEntry) };
+  if (c.get('user').role === 'admin') out.visibility = await archiveVisibility(c);
+  return c.json(out);
+});
+
+app.put('/admin/einsaetze-sichtbarkeit', async c => {
+  const v = (await body<{ visibility: string }>(c)).visibility === 'all' ? 'all' : 'command';
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('archiveVisibility', ?)`).bind(v).run();
+  return c.json({ visibility: v });
+});
+
+/** Import der Einsatz-Info-Übersichtsliste (CSV wird im Browser gelesen, hier kommen die Zeilen an) */
+app.post('/admin/einsaetze/import', async c => {
+  const b = await body<{ rows: ArchiveImportRow[] }>(c);
+  if (!Array.isArray(b.rows) || !b.rows.length) return fail(c, 400, 'Keine Zeilen');
+  if (b.rows.length > 200) return fail(c, 413, 'Höchstens 200 Zeilen auf einmal');
+  return c.json(await importFwei(c.env.DB, b.rows));
+});
+
+/** Import des BlaulichtSMS-Alarmexports (Excel wird im Browser gelesen) */
+app.post('/admin/einsaetze/import-bls', async c => {
+  const b = await body<{ rows: BlsExportRow[] }>(c);
+  if (!Array.isArray(b.rows) || !b.rows.length) return fail(c, 400, 'Keine Zeilen');
+  if (b.rows.length > 200) return fail(c, 413, 'Höchstens 200 Zeilen auf einmal');
+  return c.json(await importBls(c.env.DB, b.rows));
+});
+
+type ArchiveEdit = {
+  startedAt: string; title: string; description: string; address: string; municipality: string; units: string;
+  note: string; lat: number | null; lng: number | null;
+};
+
+/** Felder eines Eintrags prüfen (alle optional) */
+function readArchiveEdit(b: Partial<ArchiveEdit>): { sets: string[]; vals: unknown[] } | string {
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  const text = (k: keyof ArchiveEdit, col: string, max: number) => {
+    if (b[k] === undefined) return;
+    sets.push(`${col} = ?`);
+    vals.push(str(b[k], max));
+  };
+  if (b.startedAt !== undefined) {
+    const t = parseFweiDate(str(b.startedAt, 40));
+    if (!t) return 'Datum/Uhrzeit ungültig (z. B. 26.11.2026 09:04)';
+    sets.push('started_at = ?');
+    vals.push(t);
+  }
+  text('title', 'title', 200);
+  text('description', 'description', 2000);
+  text('address', 'address', 300);
+  text('municipality', 'municipality', 120);
+  text('units', 'units', 1000);
+  text('note', 'note', 2000);
+  if (b.lat !== undefined || b.lng !== undefined) {
+    const ok = typeof b.lat === 'number' && typeof b.lng === 'number' && b.lat > 46 && b.lat < 49.1 && b.lng > 9.4 && b.lng < 17.2;
+    if (!ok && !(b.lat === null && b.lng === null)) return 'Koordinaten ungültig';
+    sets.push('lat = ?', 'lng = ?');
+    vals.push(ok ? b.lat : null, ok ? b.lng : null);
+  }
+  return { sets, vals };
+}
+
+app.post('/admin/einsaetze', async c => {
+  const b = await body<ArchiveEdit>(c);
+  if (!str(b.title, 200)) return fail(c, 400, 'Bitte ein Stichwort eingeben');
+  if (!b.startedAt) return fail(c, 400, 'Bitte Datum und Uhrzeit angeben');
+  const e = readArchiveEdit(b);
+  if (typeof e === 'string') return fail(c, 400, e);
+  const id = randomHex(8);
+  const now = Date.now();
+  await c.env.DB.batch([
+    c.env.DB.prepare(`INSERT INTO einsaetze (id, started_at, manual, created_at, updated_at) VALUES (?, 0, 1, ?, ?)`).bind(id, now, now),
+    c.env.DB.prepare(`UPDATE einsaetze SET ${e.sets.join(', ')} WHERE id = ?`).bind(...e.vals, id),
+  ]);
+  return c.json({ id });
+});
+
+app.put('/admin/einsaetze/:id', async c => {
+  const e = readArchiveEdit(await body<ArchiveEdit>(c));
+  if (typeof e === 'string') return fail(c, 400, e);
+  if (!e.sets.length) return fail(c, 400, 'Keine Änderung');
+  const res = await c.env.DB.prepare(`UPDATE einsaetze SET ${e.sets.join(', ')}, updated_at = ? WHERE id = ?`)
+    .bind(...e.vals, Date.now(), c.req.param('id')).run();
+  if (!res.meta.changes) return fail(c, 404, 'Eintrag nicht gefunden');
+  return c.json({ ok: true });
+});
+
+app.delete('/admin/einsaetze/:id', async c => {
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM einsatz_counts WHERE einsatz_id = ?`).bind(c.req.param('id')),
+    c.env.DB.prepare(`DELETE FROM einsaetze WHERE id = ?`).bind(c.req.param('id')),
+  ]);
+  return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Rettungskarten

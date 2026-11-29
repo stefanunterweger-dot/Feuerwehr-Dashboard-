@@ -21,6 +21,20 @@ export interface Me {
   aiAccess: boolean;
   /** darf das Einsatzarchiv sehen (nur in /me gesetzt) */
   archive?: boolean;
+  /** Reihenfolge der Reiter, vom Admin für alle festgelegt (nur in /me gesetzt; fehlt = Standard) */
+  tabOrder?: string[];
+}
+
+/** Alle Bereiche der App (Reihenfolge = Standard) – die ersten vier sichtbaren stehen in der Leiste unten */
+export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'admin'] as const;
+export type TabId = (typeof TAB_IDS)[number];
+
+/** Reihenfolge prüfen: nur bekannte Bereiche, keine doppelten, fehlende hinten in Standard-Reihenfolge */
+export function normalizeTabOrder(order: unknown): TabId[] {
+  const known = new Set<string>(TAB_IDS);
+  const list = Array.isArray(order) ? order.filter((x): x is TabId => typeof x === 'string' && known.has(x)) : [];
+  const uniq = [...new Set(list)];
+  return [...uniq, ...TAB_IDS.filter(id => !uniq.includes(id))];
 }
 
 /** Name zur Auswahl beim Notfall-Zugang */
@@ -312,6 +326,8 @@ export interface ArchiveEntry {
   lng: number | null;
   responders: ArchiveResponder[];
   alertedCount: number | null;
+  /** Rückmelde-Zahlen ohne Namen (aus dem BlaulichtSMS-Export) */
+  counts: { yes: number; no: number; other: number; pending: number } | null;
   /** Notiz der Admins (z. B. eingesetzte Fahrzeuge, Übung, Fehlalarm) */
   note: string;
   sources: ('blaulichtsms' | 'einsatzinfo' | 'manuell')[];
@@ -340,4 +356,22 @@ export interface ArchiveImportRow {
   link: string;
   lat?: number | null;
   lng?: number | null;
+}
+
+/** Eine Zeile aus dem BlaulichtSMS-Alarmexport (Auswertungen → Alarme → Exportieren, Excel) */
+export interface BlsExportRow {
+  id: string;
+  startDate: string;
+  endDate: string;
+  authorName: string;
+  groups: string;
+  userAlerted: number | null;
+  yes: number | null;
+  no: number | null;
+  other: number | null;
+  pending: number | null;
+  alarmText: string;
+  type: string;
+  lat: number | null;
+  lng: number | null;
 }

@@ -10,7 +10,7 @@
 //  - Admins können Einträge anlegen, ergänzen (z. B. Fahrzeuge in der Notiz) und löschen.
 // Gehören ein BlaulichtSMS-Alarm und ein Einsatz-Info-Eintrag zusammen (Zeitabstand ≤ 20 Minuten), werden sie zu
 // einem Eintrag zusammengeführt.
-import type { Alarm, ArchiveEntry, ArchiveImportRow, ArchiveResponder } from '../shared/types';
+import type { Alarm, ArchiveEntry, ArchiveImportRow, ArchiveResponder, BlsExportRow } from '../shared/types';
 import { randomHex } from './crypto';
 
 const MERGE_WINDOW = 20 * 60_000;
@@ -38,6 +38,10 @@ export interface ArchiveRow {
   bls_hash: string | null;
   fwei_ref: string | null;
   manual: number;
+  c_yes?: number | null;
+  c_no?: number | null;
+  c_other?: number | null;
+  c_pending?: number | null;
 }
 
 const parseJson = <T>(v: string, fallback: T): T => {
@@ -71,6 +75,8 @@ export function toEntry(r: ArchiveRow): ArchiveEntry {
     lng: r.lng,
     responders: parseJson<ArchiveResponder[]>(r.responders_json, []),
     alertedCount: r.alerted_count,
+    counts: r.c_yes === null || r.c_yes === undefined ? null
+      : { yes: r.c_yes ?? 0, no: r.c_no ?? 0, other: r.c_other ?? 0, pending: r.c_pending ?? 0 },
     note: r.note,
     sources,
   };
@@ -243,6 +249,65 @@ export async function importFwei(db: D1Database, rows: ArchiveImportRow[]): Prom
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(randomHex(8), startedAt, f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, ref, now, now).run();
     out.created++;
+  }
+  return out;
+}
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100000 ? Math.round(v) : null);
+
+/**
+ * BlaulichtSMS-Alarmexport (Excel aus „Auswertungen“) übernehmen. Die Kennung (id) ist dieselbe wie bei der
+ * Live-Schnittstelle → schon erfasste Alarme werden ergänzt statt doppelt angelegt. Der Export enthält keine Namen,
+ * nur Rückmelde-Zahlen; Telefonnummern werden nie übernommen.
+ */
+export async function importBls(db: D1Database, rows: BlsExportRow[]): Promise<ImportResult> {
+  const out: ImportResult = { created: 0, merged: 0, updated: 0, skipped: 0 };
+  const now = Date.now();
+  for (const row of rows.slice(0, 500)) {
+    const id = clip(row.id, 80);
+    const startedAt = parseFweiDate(clip(row.startDate, 40));
+    const text = typeof row.alarmText === 'string' ? row.alarmText.trim().slice(0, 5000) : '';
+    if (!id || !startedAt || !text) { out.skipped++; continue; }
+    const endedAt = parseFweiDate(clip(row.endDate, 40));
+    const groups = clip(row.groups, 300).split(/\s+/).filter(Boolean);
+    const lat = coord(row.lat, 46, 49.1);
+    const lng = coord(row.lng, 9.4, 17.2);
+    const alerted = num(row.userAlerted);
+    const counts = [num(row.yes) ?? 0, num(row.no) ?? 0, num(row.other) ?? 0, num(row.pending) ?? 0];
+    let target = (await db.prepare(`SELECT id FROM einsaetze WHERE bls_id = ?`).bind(id).first<{ id: string }>())?.id;
+    if (target) {
+      // schon live erfasst (mit Namen) → nur Lücken füllen
+      await db.prepare(
+        `UPDATE einsaetze SET alarm_text = CASE WHEN alarm_text = '' THEN ? ELSE alarm_text END,
+           ended_at = COALESCE(ended_at, ?), lat = COALESCE(lat, ?), lng = COALESCE(lng, ?),
+           alerted_count = COALESCE(alerted_count, ?), updated_at = ? WHERE id = ?`,
+      ).bind(text, endedAt, lat, lng, alerted, now, target).run();
+      out.updated++;
+    } else {
+      const match = await db.prepare(
+        `SELECT id FROM einsaetze WHERE bls_id IS NULL AND fwei_ref IS NOT NULL AND started_at BETWEEN ? AND ?
+         ORDER BY ABS(started_at - ?) LIMIT 1`,
+      ).bind(startedAt - MERGE_WINDOW, startedAt + MERGE_WINDOW, startedAt).first<{ id: string }>();
+      if (match) {
+        target = match.id;
+        await db.prepare(
+          `UPDATE einsaetze SET bls_id = ?, alarm_text = ?, ended_at = ?, groups_json = ?, author = ?, alerted_count = ?,
+             lat = COALESCE(lat, ?), lng = COALESCE(lng, ?), updated_at = ? WHERE id = ?`,
+        ).bind(id, text, endedAt, JSON.stringify(groups), clip(row.authorName, 200), alerted, lat, lng, now, target).run();
+        out.merged++;
+      } else {
+        target = randomHex(8);
+        await db.prepare(
+          `INSERT INTO einsaetze (id, started_at, ended_at, title, alarm_text, groups_json, author, lat, lng, alerted_count, bls_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).bind(target, startedAt, endedAt, titleFromText(text), text, JSON.stringify(groups), clip(row.authorName, 200), lat, lng, alerted, id, now, now).run();
+        out.created++;
+      }
+    }
+    await db.prepare(
+      `INSERT INTO einsatz_counts (einsatz_id, yes, no, other, pending) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (einsatz_id) DO UPDATE SET yes = excluded.yes, no = excluded.no, other = excluded.other, pending = excluded.pending`,
+    ).bind(target, ...counts).run();
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Me } from '../shared/types';
-import { api, ApiError, clearCache, isServerTrouble, readCache, writeCache } from './lib/api';
+import { api, ApiError, clearCache, currentCacheEpoch, isServerTrouble, readCache, writeCache } from './lib/api';
 
 // Anmeldung: Jedes Handy wird einmal mit Vorname, Nachname und Feuerwehrpassnummer registriert und bleibt danach angemeldet.
 // phase: loading → setup (Ersteinrichtung) | register (Gerät nicht registriert) | ready
@@ -44,7 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMe(null);
         return setPhase('setup');
       }
+      const epoch = currentCacheEpoch();
       const user = await api.get<Me>('/me');
+      if (epoch !== currentCacheEpoch() && !readCache<Me>('me')) return; // inzwischen abgemeldet
       writeCache('me', user);
       setMe(user);
       setOffline(false);
@@ -89,6 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [offline, refresh]);
 
   const signedIn = useCallback((user: Me) => {
+    // anderes Konto als zuvor auf diesem Gerät → gespeicherte Daten des alten Kontos verwerfen
+    if (readCache<Me>('me')?.id !== user.id) clearCache();
     writeCache('me', user);
     setMe(user);
     setOffline(false);
@@ -96,7 +100,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPhase('ready');
     // Codes aus der Adresse entfernen (alter QR-Link, Kopplungscode)
     if (/#\/r\//.test(location.hash) || location.search.includes('koppeln=')) history.replaceState(null, '', location.pathname);
-  }, []);
+    // vollständige Angaben (z. B. Freigabe fürs Einsatzarchiv) nachladen
+    void refresh();
+  }, [refresh]);
 
   const logout = useCallback(async () => {
     try {

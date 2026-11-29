@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
-import {
-  BookOpen, CalendarDays, CarFront, ChevronRight, ClipboardList, CloudSun, Ellipsis, MapPin, Radio, ShieldCheck, TriangleAlert, UserRound,
-} from 'lucide-react';
+import { ChevronRight, Ellipsis, ShieldCheck, UserRound } from 'lucide-react';
+import type { TabId } from '../shared/types';
+import { BAR_SLOTS, readOwnTabOrder, visibleTabs } from './lib/tabs';
 import { Sheet } from './components/Sheet';
 import { useAuth } from './auth';
 import type { Place } from './lib/geo';
@@ -23,6 +23,7 @@ const loaders = {
   rettungskarten: () => import('./modules/rettungskarten/RettungskartenPage').then(m => ({ default: m.RettungskartenPage })),
   uebungsplan: () => import('./modules/uebungsplan/UebungsplanPage').then(m => ({ default: m.UebungsplanPage })),
   admin: () => import('./modules/admin/AdminPage').then(m => ({ default: m.AdminPage })),
+  archiv: () => import('./modules/archiv/ArchivPage').then(m => ({ default: m.ArchivPage })),
 };
 const LivePage = lazy(loaders.live);
 const WetterPage = lazy(loaders.wetter);
@@ -33,6 +34,7 @@ const TerminePage = lazy(loaders.termine);
 const RettungskartenPage = lazy(loaders.rettungskarten);
 const UebungsplanPage = lazy(loaders.uebungsplan);
 const AdminPage = lazy(loaders.admin);
+const ArchivPage = lazy(loaders.archiv);
 
 /** Gemeinsame Werkzeuge, die jeder Bereich bekommt */
 export interface PageProps {
@@ -43,33 +45,19 @@ export interface PageProps {
   clearNavTarget: () => void;
 }
 
-interface Tab {
-  id: string;
-  label: string;
-  icon: ComponentType<{ size?: number }>;
-  page: ComponentType<PageProps>;
-  adminOnly?: boolean;
-  /** Platz in der Leiste unten; sonst unter „Mehr“ */
-  primary?: boolean;
-  /** Kurzname im fünften Reiter, solange dieser „Mehr“-Bereich offen ist (muss bei 360 px passen) */
-  short?: string;
-  /** Beschreibung im „Mehr“-Menü */
-  hint?: string;
-}
-
-// Neuer Bereich = neuer Eintrag hier + Ordner unter src/modules/
-// Leiste unten: die vier wichtigsten Bereiche + „Mehr“ (passt auch auf kleine Handys)
-const TABS: Tab[] = [
-  { id: 'live', label: 'Live', icon: Radio, page: LivePage, primary: true },
-  { id: 'gefahrstoff', label: 'Gefahrgut', icon: TriangleAlert, page: GefahrstoffPage, primary: true },
-  { id: 'rettungskarten', label: 'Rettungskarten', icon: CarFront, page: RettungskartenPage, primary: true },
-  { id: 'termine', label: 'Termine', icon: CalendarDays, page: TerminePage, primary: true },
-  { id: 'uebungsplan', label: 'Übungsplan', short: 'Übungsplan', icon: ClipboardList, page: UebungsplanPage, hint: 'Übungsplan des Jahres (PDF)' },
-  { id: 'navi', label: 'Navi', short: 'Navi', icon: MapPin, page: NaviPage, hint: 'Karte, Route zum Einsatzort' },
-  { id: 'wetter', label: 'Wetter', short: 'Wetter', icon: CloudSun, page: WetterPage, hint: 'Wetter am Feuerwehrhaus, Wind, Warnungen' },
-  { id: 'ausbildung', label: 'Ausbildung', short: 'Quiz', icon: BookOpen, page: AusbildungPage, hint: 'Wissenstest und Quiz' },
-  { id: 'admin', label: 'Administration', short: 'Admin', icon: ShieldCheck, page: AdminPage, adminOnly: true, hint: 'Mitglieder, Geräte, Einstellungen' },
-];
+// Neuer Bereich = Eintrag in shared/types.ts (TAB_IDS), src/lib/tabs.ts (TAB_META), hier + Ordner unter src/modules/
+const PAGES: Record<TabId, ComponentType<PageProps>> = {
+  live: LivePage,
+  gefahrstoff: GefahrstoffPage,
+  rettungskarten: RettungskartenPage,
+  termine: TerminePage,
+  uebungsplan: UebungsplanPage,
+  navi: NaviPage,
+  wetter: WetterPage,
+  ausbildung: AusbildungPage,
+  archiv: ArchivPage,
+  admin: AdminPage,
+};
 
 // Adresse: #tab oder #tab?parameter (z. B. #gefahrstoff?un=1203)
 const tabFromHash = () => location.hash.replace('#', '').split('?')[0] || 'live';
@@ -88,6 +76,13 @@ function MainApp() {
   const [navTarget, setNavTarget] = useState<Place | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [ownOrder, setOwnOrder] = useState(readOwnTabOrder);
+
+  useEffect(() => {
+    const update = () => setOwnOrder(readOwnTabOrder());
+    window.addEventListener('ffs-tab-order', update);
+    return () => window.removeEventListener('ffs-tab-order', update);
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => Object.values(loaders).forEach(load => void load().catch(() => {})), 3000);
@@ -102,10 +97,13 @@ function MainApp() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const tabs = TABS.filter(t => !t.adminOnly || me?.role === 'admin');
+  // Leiste unten: die ersten vier sichtbaren Bereiche (Reihenfolge einstellbar) + „Mehr“
+  const tabs = visibleTabs(me, ownOrder);
+  const bar = tabs.slice(0, BAR_SLOTS);
+  const more = tabs.slice(BAR_SLOTS);
   const tab = tabs.find(t => t.id === tabId) ?? tabs[0];
   const go = (id: string) => { location.hash = id; setTabId(id); setMoreOpen(false); };
-  const inMore = !tab.primary;
+  const inMore = !bar.includes(tab);
 
   const navigateTo = useCallback((target: Place) => {
     setNavTarget(target);
@@ -115,7 +113,7 @@ function MainApp() {
 
   const clearNavTarget = useCallback(() => setNavTarget(null), []);
 
-  const Page = tab.page;
+  const Page = PAGES[tab.id];
   // Fünfter Reiter: „Mehr“ – oder, solange ein Mehr-Bereich offen ist, dessen Icon und Kurzname
   const MoreIcon = inMore ? tab.icon : Ellipsis;
   const moreLabel = inMore ? (tab.short ?? tab.label) : 'Mehr';
@@ -146,7 +144,7 @@ function MainApp() {
         </ErrorBoundary>
       </main>
       <nav className="tabbar" aria-label="Bereiche">
-        {tabs.filter(t => t.primary).map(t => (
+        {bar.map(t => (
           <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <t.icon />
             <span>{t.label}</span>
@@ -163,7 +161,7 @@ function MainApp() {
           <div className="stack">
             <h2>Mehr</h2>
             <div className="list">
-              {tabs.filter(t => !t.primary).map(t => (
+              {more.map(t => (
                 <button key={t.id} className="list-item" aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => go(t.id)}>
                   <t.icon size={22} />
                   <span className="grow">
