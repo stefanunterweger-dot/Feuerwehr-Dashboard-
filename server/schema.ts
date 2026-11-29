@@ -334,6 +334,18 @@ const MIGRATIONS: string[][] = [
     `INSERT OR IGNORE INTO settings (key, value)
      SELECT 'publicGroups', json_group_array(id) FROM groups WHERE lower(trim(name)) = 'einsatzgruppe'`,
   ],
+  // Zug-Termine sehen alle (wer im 1. Zug ist, sieht auch den 2. Zug und umgekehrt; ohne Zuteilung: alle + beide Züge).
+  // Push weiterhin nur an den Zug. Bestehende Einstellungen bleiben erhalten (Gruppen werden nur ergänzt).
+  [
+    `INSERT OR IGNORE INTO settings (key, value) VALUES ('publicGroups', '[]')`,
+    `UPDATE settings SET value = (
+       SELECT json_group_array(id) FROM (
+         SELECT j.value AS id FROM settings s, json_each(s.value) j WHERE s.key = 'publicGroups'
+         UNION
+         SELECT id FROM groups WHERE id IN ('zug1', 'zug2') OR lower(trim(name)) IN ('1. zug', '2. zug')
+       )
+     ) WHERE key = 'publicGroups'`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

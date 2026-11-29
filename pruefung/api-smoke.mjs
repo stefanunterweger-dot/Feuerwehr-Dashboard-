@@ -542,6 +542,11 @@ await step('Termine für eine Gruppe sehen nur deren Mitglieder (Admins alle); P
   const eg = groupsNow.find(g => g.name === 'Einsatzgruppe');
   assert.equal(eg.public, true, 'Einsatzgruppe ist für alle sichtbar');
   assert.equal(groupsNow.find(g => g.name === 'Kommandantschaft').public, false);
+  assert.equal(groupsNow.find(g => g.name === '1. Zug').public, true, 'Zug-Termine sehen alle');
+  assert.equal(groupsNow.find(g => g.name === '2. Zug').public, true);
+  const zugEv = await admin('POST', '/events', { title: 'Übung 1. Zug', category: 'Übung', startsAt: Date.UTC(2031, 2, 6, 18), endsAt: null, allDay: false, location: '', description: '', groups: ['zug1'] });
+  assert.ok((await list(maxNow)).includes('Übung 1. Zug'), 'auch ohne Zuteilung / aus dem anderen Zug sichtbar');
+  await admin('DELETE', '/events/' + zugEv.data.id);
   const egEv = await admin('POST', '/events', { title: 'Einsatzgruppe Übung', category: 'Übung', startsAt: Date.UTC(2031, 2, 5, 18), endsAt: null, allDay: false, location: '', description: '', groups: [eg.id] });
   assert.ok((await list(maxNow)).includes('Einsatzgruppe Übung'), 'Kamerad außerhalb der Einsatzgruppe sieht den Termin');
   assert.equal((await maxNow('PUT', `/admin/groups/${eg.id}/public`, { public: false })).status, 403);

@@ -12,8 +12,9 @@
   Mitglieder dieser Gruppen sichtbar** (und für Administratoren, die die Termine pflegen), und nur sie bekommen
   Erinnerung und Push. Dasselbe gilt für Nachrichten an Gruppen.
   **Ausnahme je Gruppe:** In der aufgeklappten Gruppe (Admin-Bereich → Gruppen) lässt sich „Termine dieser Gruppe sehen
-  alle“ einschalten – dann sehen alle den Termin, den Push bekommt trotzdem nur die Gruppe. Bei **Einsatzgruppe** ist
-  das von Anfang an eingeschaltet. Die Zuteilung pflegt ein Admin bei jedem Mitglied
+  alle“ einschalten – dann sehen alle den Termin, den Push bekommt trotzdem nur die Gruppe. Bei **Einsatzgruppe, 1. Zug
+  und 2. Zug** ist das von Anfang an eingeschaltet (wer im 1. Zug ist, sieht auch die Termine des 2. Zugs und umgekehrt;
+  ohne Zuteilung sieht man die Termine für alle und beider Züge). Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.
 - **An alle Administratoren** (Rolle Administrator – nicht die Gruppe Kommandantschaft), auf jedem ihrer Geräte mit
   eingeschalteten Benachrichtigungen:
