@@ -1115,3 +1115,11 @@ a.link svg { width: 16px; height: 16px; }
 .fb-actions { flex-wrap: wrap; align-items: center; }
 .fb-actions > .btn { flex: 0 1 auto; }
 .fb-actions > .icon-btn { margin-left: auto; }
+
+/* Rettungskarten: Euro RESCUE eingebettet */
+.rk-euro { overflow: hidden; }
+.rk-euro-head { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--border); }
+.rk-euro-frame { position: relative; height: 68dvh; min-height: 500px; background: #fff; }
+.rk-euro-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.rk-euro-loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--surface); }
+.rk-maker-toggle { width: 100%; }

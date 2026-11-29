@@ -2,6 +2,13 @@
 
 ## Was der Reiter kann
 
+**Reihenfolge:** zuerst **Euro RESCUE**, erst wenn dort nichts gefunden wird, beim Hersteller.
+
+- **Euro RESCUE direkt in der App:** Oben im Reiter ist die offizielle Webseite **rescue.euroncap.com** (Euro NCAP / CTIF)
+  eingebettet – dieselben Rettungskarten wie in der Euro-Rescue-App, ohne die App zu wechseln. Die Seite wird unverändert
+  angezeigt (wie ein Link, keine Kopie; sie erlaubt das Einbetten technisch). Beim ersten Öffnen zeigt Euro NCAP einen
+  Haftungsausschluss („Verstanden“). Braucht Netz.
+- **„Nicht in Euro RESCUE gefunden? Beim Hersteller suchen“** öffnet darunter unsere Herstellerliste:
 - **Suche** nach Marke, Modell, Baujahr und Antrieb (Elektro, Plug-in-Hybrid, Hybrid, Wasserstoff, Gas).
 - **Öffnen der Rettungskarte** im Original beim Hersteller – am iPhone und an Android-Handys ab Android 12
   öffnet sie sich direkt als PDF. **Optional** (Admin-Schalter) die Anzeige im eingebauten PDF-Viewer der App.

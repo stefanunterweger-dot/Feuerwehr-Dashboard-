@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BatteryCharging, CarFront, ChevronRight, CircleHelp, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, Search, Star, Trash2, X, Zap,
+  BatteryCharging, CarFront, ChevronDown, ChevronRight, ChevronUp, CircleHelp, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, RefreshCw, Search, Star, Trash2, X, Zap,
 } from 'lucide-react';
 import { DRIVES, foldName, HAZARD_DRIVES, type Drive, type PlateLinkInfo, type RescuePack, type RescueSheet } from '../../../shared/types';
 import { api, errorText, getCached } from '../../lib/api';
@@ -60,6 +60,14 @@ export function RettungskartenPage(_props: PageProps) {
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState<string | null>(null);
   const [offlineTick, setOfflineTick] = useState(0);
+  // 1. Euro RESCUE (eingebettet) – 2. nur wenn dort nichts gefunden: Herstellerliste
+  const [maker, setMaker] = useState(() => {
+    try { return sessionStorage.getItem('ffs-rk-maker') === '1'; } catch { return false; }
+  });
+  const toggleMaker = () => setMaker(v => {
+    try { sessionStorage.setItem('ffs-rk-maker', v ? '0' : '1'); } catch { /* egal */ }
+    return !v;
+  });
 
   useEffect(() => {
     loadRescueData().then(setData).catch(err => setLoadError(errorText(err)));
@@ -144,6 +152,14 @@ export function RettungskartenPage(_props: PageProps) {
 
       <PlateCard admin={admin} />
 
+      <EuroRescueCard />
+
+      <button className={`btn ${maker ? 'ghost' : 'secondary'} rk-maker-toggle`} aria-expanded={maker} onClick={toggleMaker}>
+        {maker ? <><ChevronUp /> Herstellerliste ausblenden</> : <><ChevronDown /> Nicht in Euro RESCUE gefunden? Beim Hersteller suchen</>}
+      </button>
+
+      {maker && <>
+      <h3 className="section-head">Beim Hersteller suchen</h3>
       <div className="btn-row">
         <button className="btn secondary" onClick={() => { setScanned(null); setScanning(true); }}><QrCode /> QR am Fahrzeug scannen</button>
       </div>
@@ -239,9 +255,13 @@ export function RettungskartenPage(_props: PageProps) {
       {data && <OfflineCard data={data} pack={pack} />}
 
       <p className="small muted" style={{ margin: 0 }}>
-        Rettungskarten kommen direkt von den offiziellen Seiten der Hersteller{inApp ? ' und werden in der App angezeigt' : ' und öffnen sich dort als PDF'}.
-        Tipp: die App „Euro Rescue“ installieren und dort alle Karten für unterwegs offline laden.
+        Die Herstellerliste verweist direkt auf die offiziellen Seiten der Hersteller{inApp ? '; die Karten werden in der App angezeigt' : ' – die Karte öffnet sich dort als PDF'}.
+      </p>
+      </>}
+
+      <p className="small muted" style={{ margin: 0 }}>
         Nachrüstungen (z. B. Gasanlage) stehen nicht auf der Rettungskarte – die Kennzeichenabfrage zeigt die zugelassene Antriebsart.
+        Ohne Netz: die App „Euro Rescue“ mit offline geladenen Karten oder die Polizei vor Ort (EKIS).
       </p>
 
       {scanning && (
@@ -333,7 +353,6 @@ function NotFoundHelp({ portal, makeName, admin }: { portal?: string; makeName?:
       <h3><CircleHelp /> Nicht dabei?</h3>
       <div className="link-buttons">
         {portal && <button className="btn secondary small" onClick={() => openExternal(portal)}><ExternalLink /> Portal {makeName}</button>}
-        <button className="btn secondary small" onClick={() => openExternal(EURO_RESCUE)}><ExternalLink /> Euro Rescue</button>
         <button className="btn secondary small" onClick={() => openExternal(OEAMTC)}><ExternalLink /> ÖAMTC-Herstellerliste</button>
       </div>
       <div className="small muted">
@@ -341,6 +360,27 @@ function NotFoundHelp({ portal, makeName, admin }: { portal?: string; makeName?:
         {admin && ' Als Admin kannst du fehlende Fahrzeuge im Admin-Bereich unter „Rettungskarten“ ergänzen.'}
       </div>
     </div>
+  );
+}
+
+/**
+ * Euro RESCUE (Euro NCAP / CTIF): offizielle Rettungskarten nach ISO 17840 – die Webseite rescue.euroncap.com wird
+ * unverändert eingebettet (wie ein Link; keine Kopie). Zuerst hier suchen, erst dann beim Hersteller.
+ */
+function EuroRescueCard() {
+  const [key, setKey] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <section className="card flush rk-euro" aria-label="Euro RESCUE">
+      <div className="rk-euro-head">
+        <span className="grow"><b>Euro RESCUE</b> <span className="small muted">· offizielle Rettungskarten (Euro NCAP)</span></span>
+        <button className="icon-btn" aria-label="Euro RESCUE neu laden" onClick={() => { setLoaded(false); setKey(k => k + 1); }}><RefreshCw size={18} /></button>
+      </div>
+      <div className="rk-euro-frame">
+        {!loaded && <div className="empty rk-euro-loading">Euro RESCUE wird geladen …</div>}
+        <iframe key={key} src={EURO_RESCUE} title="Euro RESCUE – Rettungskarten" allow="camera; fullscreen" onLoad={() => setLoaded(true)} />
+      </div>
+    </section>
   );
 }
 
@@ -360,7 +400,7 @@ function PlateCard({ admin }: { admin: boolean }) {
     return admin ? (
       <div className="banner orange">
         <KeyRound /> Kennzeichenabfrage: Im Admin-Bereich den Teilungs-Link von feuerwehrapp.at hinterlegen,
-        dann können alle Kameraden hier abfragen.
+        dann können Administratoren und die Kommandantschaft hier abfragen.
       </div>
     ) : null;
   }
@@ -388,7 +428,7 @@ function PlateCard({ admin }: { admin: boolean }) {
               {info.owner ? <> – im Namen von <b>{info.owner}</b></> : null}. Die App vermerkt zusätzlich, wer den Link geöffnet hat.
             </div>
             <p className="small muted" style={{ margin: 0 }}>
-              Ergebnis: Marke, Type, Baujahr und Antriebsart. Danach hier in der App die passende Rettungskarte suchen.
+              Ergebnis: Marke, Type, Baujahr und Antriebsart. Danach oben in Euro RESCUE die Rettungskarte suchen.
               Nur österreichische Kennzeichen – ausländische Fahrzeuge über die Polizei.
             </p>
             {error && <div className="msg error">{error}</div>}
