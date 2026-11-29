@@ -141,11 +141,12 @@ die Rückmeldungen mit Funktionen (z. B. „3 kommen – 2× AS, 1× MA“) und 
 direkt die passende ERICard. **Alarmiert wird weiterhin nur über BlaulichtSMS** – auch zurückmelden wie gewohnt
 in der BlaulichtSMS-App.
 
-1. Wer bei euch das BlaulichtSMS-Konto verwaltet: auf https://start.blaulichtsms.net unter **Dashboard** einen
-   **eigenen Dashboard-Zugang nur für die App** anlegen (pro Zugang ist nur eine Sitzung gleichzeitig möglich –
-   ein gemeinsam genutzter Zugang würde z. B. euren Einsatzmonitor abmelden).
-   Ob euer BlaulichtSMS-Paket das Dashboard enthält, bitte dort nachsehen bzw. bei BlaulichtSMS nachfragen.
-2. In KeePass einen Eintrag **„BlaulichtSMS Dashboard (App)“** anlegen: Kundennummer, Benutzername, Passwort.
+1. Wer bei euch das BlaulichtSMS-Konto verwaltet: auf https://start.blaulichtsms.net im Menü **Einsatzmonitor** →
+   **„+ Neuer Einsatzmonitor“** einen **eigenen Einsatzmonitor nur für die App** anlegen (Name z. B. „FF Sirnitz App“,
+   eigener Benutzername + Passwort, alle Alarmgruppen der FF Sirnitz; falls angeboten „Teilnehmer/Rückmeldungen
+   anzeigen“ einschalten). Pro Zugang ist nur eine Sitzung gleichzeitig möglich – einen bestehenden Monitor-Zugang
+   nicht mitbenutzen, sonst wird der Monitor abgemeldet. Fehlt der Menüpunkt, bei BlaulichtSMS nachfragen.
+2. In KeePass einen Eintrag **„BlaulichtSMS Einsatzmonitor (App)“** anlegen: Kundennummer, Benutzername, Passwort.
 3. In Cloudflare im Projekt → **Settings → Variables and Secrets → Add**, jeweils Type **Secret**:
    - `BLAULICHTSMS_CUSTOMER_ID` = Kundennummer
    - `BLAULICHTSMS_USERNAME` = Benutzername
