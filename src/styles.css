@@ -553,7 +553,7 @@ button.list-item:active { background: var(--surface-2); }
 }
 .explain b { color: var(--text); }
 .prose { white-space: pre-line; font-size: 15px; line-height: 1.5; color: var(--text-2); }
-button.link { display: inline; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px; font-size: inherit; font-weight: 600; }
+button.link, a.link { display: inline; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px; font-size: inherit; font-weight: 600; }
 
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
 .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; }
@@ -1022,3 +1022,5 @@ iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
 .pair-qr { display: block; margin: 0 auto; border-radius: var(--r-md); background: #fff; padding: 8px; }
 .pair-code-big { font: 700 34px/1.1 var(--font-cond); letter-spacing: 0.12em; text-align: center; color: var(--text); }
 .input.pair-code { font: 700 24px/1.2 var(--font-cond); letter-spacing: 0.14em; text-align: center; text-transform: uppercase; }
+a.link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+a.link svg { width: 16px; height: 16px; }

@@ -1,11 +1,42 @@
 import { useEffect, useState } from 'react';
 import {
-  BarChart3, Biohazard, BookOpen, Check, ChevronLeft, ChevronRight, Droplet, Droplets, FireExtinguisher, Flag, Flame, HeartPulse, LifeBuoy,
+  BarChart3, Biohazard, BookOpen, Check, ChevronLeft, ChevronRight, Droplet, Droplets, ExternalLink, FireExtinguisher, Flag, Flame, HeartPulse, LifeBuoy, Medal,
   RadioTower, RotateCcw, Truck, Wind, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import type { QuizCategory, QuizQuestion, QuizStatsMember } from '../../../shared/types';
 import { api, getCached } from '../../lib/api';
 import { useApiError, useAuth } from '../../auth';
+
+/** Lernplattform des Kärntner Landesfeuerwehrverbands (Moodle): Kurse der Feuerwehrjugend, als Gast zugänglich.
+ *  Einbetten verbietet die Seite (X-Frame-Options) – deshalb öffnen die Knöpfe den Kurs direkt. */
+const LFV_LERNEN = 'https://lernen.feuerwehr-ktn.at';
+const JUGEND_KURSE = [
+  { stufe: 'Bronze', id: 10, color: '#A86B32' },
+  { stufe: 'Silber', id: 13, color: '#8A9099' },
+  { stufe: 'Gold', id: 19, color: '#C9A227' },
+];
+
+function JugendCard() {
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <h3><Medal /> Feuerwehrjugend – Wissenstest</h3>
+      <p className="small muted" style={{ margin: 0 }}>
+        Vorbereitung auf das Wissenstestabzeichen auf der Lernplattform des Kärntner Landesfeuerwehrverbands.
+        Ohne eigenes Konto: auf der Anmeldeseite <b>„Als Gast anmelden“</b> antippen.
+      </p>
+      <div className="link-buttons">
+        {JUGEND_KURSE.map(k => (
+          <a key={k.id} className="btn secondary" href={`${LFV_LERNEN}/course/view.php?id=${k.id}`} target="_blank" rel="noopener noreferrer">
+            <Medal style={{ color: k.color }} aria-hidden="true" /> {k.stufe}
+          </a>
+        ))}
+      </div>
+      <a className="link small" href={`${LFV_LERNEN}/course/index.php?categoryid=7`} target="_blank" rel="noopener noreferrer">
+        <ExternalLink /> Alle Kurse der Feuerwehrjugend
+      </a>
+    </div>
+  );
+}
 
 /** Passendes Symbol je Kategorie (nach Stichwort), sonst ein Buch */
 const CATEGORY_ICONS: [RegExp, LucideIcon][] = [
@@ -70,6 +101,7 @@ function Categories({ isAdmin, onStart, onStats }: { isAdmin: boolean; onStart: 
           </div>
         </div>
       )}
+      <JugendCard />
       {isAdmin && <button className="btn secondary" onClick={onStats}><BarChart3 /> Auswertung Kameraden</button>}
     </div>
   );
