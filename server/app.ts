@@ -892,11 +892,15 @@ app.post('/members/import', async c => {
   const rows = Array.isArray(b.rows) ? b.rows.slice(0, 300) : [];
   if (!rows.length) return fail(c, 400, 'Keine Zeilen');
   const { results } = await c.env.DB.prepare(
-    `SELECT l.pass_number, m.name FROM member_login l JOIN members m ON m.id = l.member_id`,
-  ).all<{ pass_number: string; name: string }>();
-  const holder = new Map(results.map(r => [r.pass_number, r.name]));
+    `SELECT l.pass_number, l.first_name, l.last_name, m.id, m.name FROM member_login l JOIN members m ON m.id = l.member_id`,
+  ).all<{ pass_number: string; first_name: string; last_name: string; id: string; name: string }>();
+  const holder = new Map(results.map(r => [r.pass_number, r]));
   const knownGroups = new Set((await c.env.DB.prepare(`SELECT id FROM groups`).all<{ id: string }>()).results.map(g => g.id));
-  const out: ImportResult = { created: 0, skipped: [] };
+  const out: ImportResult = { created: 0, updated: 0, skipped: [] };
+  const sameName = (a: string, b: string) => {
+    const x = foldName(a), y = foldName(b);
+    return x === y || x.split(' ')[0] === y || y.split(' ')[0] === x;
+  };
   const stmts: D1PreparedStatement[] = [];
   const now = Date.now();
   rows.forEach((row, i) => {
@@ -904,10 +908,21 @@ app.post('/members/import', async c => {
     const name = `${str(row?.firstName, 60)} ${str(row?.lastName, 60)}`.trim() || '–';
     if (typeof login === 'string') return out.skipped.push({ line: i + 1, name, reason: login });
     const taken = holder.get(login.passNumber);
-    if (taken) return out.skipped.push({ line: i + 1, name, reason: `Passnummer schon bei ${taken}` });
+    if (taken) {
+      // dieselbe Person schon angelegt → nur die Zuteilung ergänzen (nie etwas wegnehmen)
+      const groups = [...new Set(Array.isArray(row.groups) ? row.groups : [])].filter(g => knownGroups.has(g));
+      if (sameName(taken.first_name, login.firstName) && foldName(taken.last_name) === foldName(login.lastName)) {
+        if (groups.length) {
+          stmts.push(...groups.map(g => c.env.DB.prepare(`INSERT OR IGNORE INTO member_groups VALUES (?, ?)`).bind(taken.id, g)));
+          out.updated!++;
+        } else out.skipped.push({ line: i + 1, name, reason: 'schon angelegt' });
+        return;
+      }
+      return out.skipped.push({ line: i + 1, name, reason: `Passnummer schon bei ${taken.name}` });
+    }
     const id = randomHex(8);
     const full = `${login.firstName} ${login.lastName}`;
-    holder.set(login.passNumber, full);
+    holder.set(login.passNumber, { pass_number: login.passNumber, first_name: login.firstName, last_name: login.lastName, id, name: full });
     stmts.push(
       c.env.DB.prepare(`INSERT INTO members (id, name, rank, role, pin_hash, created_at) VALUES (?, ?, ?, 'member', '', ?)`)
         .bind(id, full, str(row.rank, 60) || 'Feuerwehrmann/-frau', now),
@@ -1423,6 +1438,21 @@ app.delete('/admin/groups/:id', async c => {
     c.env.DB.prepare(`DELETE FROM event_groups WHERE group_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM groups WHERE id = ?`).bind(id),
   ]);
+  return c.json({ ok: true });
+});
+
+/** Eine Person einer Gruppe zuteilen bzw. aus ihr entfernen (Auswahlfeld im Admin-Bereich) */
+app.post('/admin/groups/:id/members/:member', async c => {
+  const [g, m] = await Promise.all([
+    c.env.DB.prepare(`SELECT 1 FROM groups WHERE id = ?`).bind(c.req.param('id')).first(),
+    c.env.DB.prepare(`SELECT 1 FROM members WHERE id = ?`).bind(c.req.param('member')).first(),
+  ]);
+  if (!g || !m) return fail(c, 404, 'Gruppe oder Mitglied nicht gefunden');
+  await c.env.DB.prepare(`INSERT OR IGNORE INTO member_groups VALUES (?, ?)`).bind(c.req.param('member'), c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+app.delete('/admin/groups/:id/members/:member', async c => {
+  await c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ? AND group_id = ?`).bind(c.req.param('member'), c.req.param('id')).run();
   return c.json({ ok: true });
 });
 

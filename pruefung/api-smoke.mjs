@@ -428,6 +428,29 @@ await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', as
   assert.equal((await maxNow('GET', '/groups')).data.groups.length, 5);
 });
 
+await step('Gruppen: einzelne Person hinzufügen/entfernen; Listen-Import ergänzt die Zuteilung schon angelegter Mitglieder', async () => {
+  assert.equal((await maxNow('POST', '/admin/groups/zug2/members/' + maxId)).status, 403);
+  assert.equal((await admin('POST', '/admin/groups/zug2/members/' + maxId)).status, 200);
+  assert.equal((await admin('POST', '/admin/groups/zug2/members/' + maxId)).status, 200, 'doppelt ist kein Fehler');
+  assert.ok((await maxNow('GET', '/groups')).data.mine.includes('zug2'));
+  assert.equal((await admin('POST', '/admin/groups/gibtsnicht/members/' + maxId)).status, 404);
+  assert.equal((await admin('DELETE', '/admin/groups/zug2/members/' + maxId)).status, 200);
+  assert.ok(!(await maxNow('GET', '/groups')).data.mine.includes('zug2'));
+  const before = (await admin('GET', '/members')).data.length;
+  const imp = await admin('POST', '/members/import', { rows: [
+    { firstName: 'Max', lastName: 'Muster', passNumber: MAX.passNumber, groups: ['zug2', 'maschinisten'] },
+    { firstName: 'Fremder', lastName: 'Name', passNumber: MAX.passNumber, groups: ['zug1'] },
+  ] });
+  assert.equal(imp.data.created, 0);
+  assert.equal(imp.data.updated, 1, JSON.stringify(imp.data));
+  assert.match(imp.data.skipped[0].reason, /Passnummer schon bei/);
+  assert.equal((await admin('GET', '/members')).data.length, before, 'niemand doppelt angelegt');
+  const mine = (await maxNow('GET', '/groups')).data.mine;
+  assert.ok(mine.includes('zug2') && mine.includes('maschinisten'), 'Zuteilung ergänzt');
+  await admin('DELETE', '/admin/groups/zug2/members/' + maxId);
+  await admin('DELETE', '/admin/groups/maschinisten/members/' + maxId);
+});
+
 await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wiederherstellbar', async () => {
   assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined, 'Standard');
   assert.equal((await maxNow('PUT', '/admin/tab-order', { order: ['termine'] })).status, 403);

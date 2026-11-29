@@ -101,8 +101,11 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
    **Weitere Admins** (mindestens zwei sind sinnvoll): Admin-Bereich → Karte **Administratoren** → „Administrator
    hinzufügen“ → Mitglied wählen → **Hinzufügen**. Entziehen mit dem Schild-Symbol neben dem Namen (die eigene
    Admin-Rolle kann nur ein anderer Admin entziehen).
-   **Gruppen zuteilen:** Admin-Bereich → **Gruppen und Benachrichtigungen** → Gruppe antippen → Mitglieder anhaken
-   (auch dich selbst, „Du“ steht oben) → Speichern. Alternativ Mitglied antippen → „Zuteilung“.
+   **Gruppen zuteilen:** Admin-Bereich → **Gruppen und Benachrichtigungen** → Gruppe antippen → sie klappt auf:
+   mit **„+ Person hinzufügen …“** jemanden dazunehmen, mit **×** neben dem Namen entfernen (sofort gespeichert).
+   Für viele auf einmal: „Mehrere auf einmal an- oder abwählen“. Alternativ Mitglied antippen → „Zuteilung“.
+   Die **Liste** lässt sich auch erneut einfügen: Wer schon angelegt ist (gleiche Passnummer und gleicher Name),
+   bekommt nur die fehlenden Gruppen dazu – es wird niemand doppelt angelegt und nichts weggenommen.
 2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Mannschafts-Login** (Login-Code) und – falls vorhanden – den
    **Kommando-Login** eintragen (oder jeweils den ganzen Link `https://feuerwehr.einsatz.or.at/l/…`) → **Speichern**.
    Den Kommando-Login bekommen im Live-Tab automatisch nur Administratoren und Mitglieder der Gruppe

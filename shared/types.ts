@@ -56,6 +56,8 @@ export interface ImportRow {
 
 export interface ImportResult {
   created: number;
+  /** schon vorhandene Mitglieder (gleiche Passnummer und gleicher Name), deren Zuteilung ergänzt wurde */
+  updated?: number;
   /** Zeilen, die nicht angelegt wurden (Zeilennummer ab 1 und Grund) */
   skipped: { line: number; name: string; reason: string }[];
 }

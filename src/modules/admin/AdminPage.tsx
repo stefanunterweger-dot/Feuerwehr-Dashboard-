@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronRight, ClipboardList, LayoutGrid, Link2, Mail, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, TriangleAlert, UserPlus, Users,
+  ChevronRight, ClipboardList, LayoutGrid, Link2, Mail, Pencil, Plus, Printer, QrCode, Search, Share2, ShieldCheck, ShieldOff, Smartphone, Trash2, TriangleAlert, UserPlus, Users, X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import {
@@ -410,7 +410,7 @@ function ImportSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose: (
         )}
         {result && (
           <div className={`banner ${result.skipped.length ? 'orange' : 'green'}`}>
-            {result.created} angelegt{result.skipped.length ? `, ${result.skipped.length} übersprungen:` : '.'}
+            {result.created} angelegt{result.updated ? `, bei ${result.updated} schon vorhandenen die Zuteilung ergänzt` : ''}{result.skipped.length ? `, ${result.skipped.length} übersprungen:` : '.'}
             {result.skipped.length > 0 && (
               <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                 {result.skipped.map(s => <li key={s.line}>Zeile {s.line} ({s.name}): {s.reason}</li>)}
@@ -647,6 +647,52 @@ function AdminsCard({ admins, candidates, onChanged }: { admins: Member[]; candi
   );
 }
 
+/** Aufgeklappte Gruppe: Mitglieder als Namen mit ×, Auswahlfeld zum Hinzufügen; jede Änderung wird sofort gespeichert */
+function GroupInline({ group, members, meId, onChanged, onMany }: {
+  group: Group; members: Member[]; meId?: string; onChanged: () => void; onMany: () => void;
+}) {
+  const toError = useApiError();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const byName = (a: Member, b: Member) => a.lastName.localeCompare(b.lastName, 'de') || a.firstName.localeCompare(b.firstName, 'de');
+  const inGroup = members.filter(m => m.groups.includes(group.id)).sort(byName);
+  const others = members.filter(m => !m.groups.includes(group.id)).sort(byName);
+  const change = async (m: Member, add: boolean) => {
+    setBusy(m.id);
+    setError('');
+    try {
+      if (add) await api.post(`/admin/groups/${group.id}/members/${m.id}`);
+      else await api.del(`/admin/groups/${group.id}/members/${m.id}`);
+      onChanged();
+    } catch (err) {
+      setError(toError(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="group-inline stack">
+      <select className="input small" value="" aria-label={`Person zu ${group.name} hinzufügen`} disabled={!!busy || !others.length}
+        onChange={e => { const m = others.find(x => x.id === e.target.value); if (m) void change(m, true); }}>
+        <option value="">{others.length ? '+ Person hinzufügen …' : 'Alle Mitglieder sind zugeteilt'}</option>
+        {others.map(m => <option key={m.id} value={m.id}>{m.lastName} {m.firstName}{m.id === meId ? ' (du)' : ''}</option>)}
+      </select>
+      {inGroup.length ? (
+        <div className="member-chips">
+          {inGroup.map(m => (
+            <span key={m.id} className={`member-chip${busy === m.id ? ' busy' : ''}`}>
+              {m.lastName} {m.firstName}{m.id === meId ? ' (du)' : ''}
+              <button type="button" aria-label={`${m.name} aus ${group.name} entfernen`} disabled={!!busy} onClick={() => void change(m, false)}><X size={14} /></button>
+            </span>
+          ))}
+        </div>
+      ) : <div className="small muted">Noch niemand zugeteilt.</div>}
+      {error && <div className="msg error">{error}</div>}
+      <button type="button" className="link small" onClick={onMany}>Mehrere auf einmal an- oder abwählen</button>
+    </div>
+  );
+}
+
 /** Gruppe antippen → Mitglieder auswählen (auch sich selbst) */
 function GroupMembersSheet({ group, members, onClose, onSaved }: { group: Group; members: Member[]; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
@@ -739,6 +785,7 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
   const [days, setDays] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<Group | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const { me } = useAuth();
 
   useEffect(() => {
@@ -770,18 +817,22 @@ function GroupsCard({ groups, members, onChanged }: { groups: Group[]; members: 
     <div className="card stack">
       <h3><Users /> Gruppen und Benachrichtigungen</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Gruppe antippen und die Mitglieder auswählen – auch dich selbst. Bei Terminen bestimmt „Für wen?“, wer die
+        Gruppe antippen: Personen mit dem Auswahlfeld hinzufügen oder mit × entfernen – auch dich selbst. Bei Terminen bestimmt „Für wen?“, wer die
         Benachrichtigung bekommt (z. B. Atemschutzübung nur an „Atemschutz“, Gesamtübung an alle). Neue Gruppen z. B. „Jugend“ oder „Einsatzleitung“.
       </p>
       <div className="list">
         {groups.map(g => (
-          <div key={g.id} className="list-item" style={{ cursor: 'default' }}>
-            <button className="grow plain-btn" style={{ flex: 1 }} onClick={() => setOpen(g)} aria-label={`${g.name}: Mitglieder zuteilen`}>
-              <div className="title">{g.name}{me && members.some(m => m.id === me.id && m.groups.includes(g.id)) && <span className="badge">Du</span>}</div>
-              <div className="sub num">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder · antippen zum Zuteilen</div>
-            </button>
-            <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={18} /></button>
-            <button className="icon-btn danger" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={18} /></button>
+          <div key={g.id} className="group-block">
+            <div className="list-item" style={{ cursor: 'default' }}>
+              <button className="grow plain-btn" style={{ flex: 1 }} aria-expanded={expanded === g.id}
+                onClick={() => setExpanded(x => (x === g.id ? null : g.id))} aria-label={`${g.name}: Mitglieder anzeigen und zuteilen`}>
+                <div className="title">{g.name}{me && members.some(m => m.id === me.id && m.groups.includes(g.id)) && <span className="badge">Du</span>}</div>
+                <div className="sub num">{members.filter(m => m.groups.includes(g.id)).length} Mitglieder · {expanded === g.id ? 'zuklappen' : 'antippen zum Zuteilen'}</div>
+              </button>
+              <button className="icon-btn" aria-label={`${g.name} umbenennen`} onClick={() => rename(g)}><Pencil size={18} /></button>
+              <button className="icon-btn danger" aria-label={`${g.name} löschen`} onClick={() => remove(g)}><Trash2 size={18} /></button>
+            </div>
+            {expanded === g.id && <GroupInline group={g} members={members} meId={me?.id} onChanged={onChanged} onMany={() => setOpen(g)} />}
           </div>
         ))}
       </div>

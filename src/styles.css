@@ -1124,3 +1124,16 @@ a.link svg { width: 16px; height: 16px; }
 .rk-euro-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
 .rk-euro-loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--surface); }
 .rk-maker-toggle { width: 100%; }
+
+/* Gruppen: aufgeklappte Zuteilung */
+.group-block + .group-block { border-top: 1px solid var(--border); }
+.group-block > .list-item + .group-inline { border-top: 1px dashed var(--border); }
+.group-inline { gap: 10px; padding: 10px 14px 14px; background: var(--surface-2); }
+.member-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.member-chip {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 34px; padding: 0 2px 0 12px; border-radius: 17px;
+  background: var(--surface); border: 1px solid var(--border-mid); font: 600 14px/1.2 var(--font); color: var(--text);
+}
+.member-chip button { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--text-3); }
+.member-chip button:active { background: var(--surface-2); }
+.member-chip.busy { opacity: 0.5; }
