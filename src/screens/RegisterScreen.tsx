@@ -3,6 +3,7 @@ import { ChevronRight, KeyRound, Link2, LogIn, Send, Share, SquarePlus } from 'l
 import type { Me, RegisterMember } from '../../shared/types';
 import { api, ApiError, errorText } from '../lib/api';
 import { deviceLabel, isIos, isStandalone } from '../lib/device';
+import { askPermissionEarly, subscribeAfterRegister } from '../lib/push';
 import { useAuth } from '../auth';
 import { LoginHero } from '../components/LoginLogos';
 
@@ -95,12 +96,14 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
     if (!firstName.trim() || !lastName.trim() || !passNumber.trim()) {
       return setError('Bitte Vorname, Nachname und Feuerwehrpassnummer eingeben.');
     }
+    const permission = askPermissionEarly(); // Benachrichtigungen gleich mit diesem Fingertipp erlauben lassen
     setBusy(true);
     setError('');
     setWrong(false);
     setDeviceExists(false);
     try {
       signedIn(await api.post<Me>('/register', { firstName, lastName, passNumber, deviceLabel: deviceLabel() }));
+      void subscribeAfterRegister(permission);
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) setWrong(true);
       if (err instanceof ApiError && err.code === 'device-exists') {
@@ -174,6 +177,7 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
         </div>
       )}
       <button className="btn" disabled={busy}><LogIn /> {busy ? 'Prüfe …' : 'Gerät registrieren'}</button>
+      <p className="small muted" style={{ margin: 0 }}>Danach fragt das Handy, ob die App Benachrichtigungen schicken darf – bitte <b>„Erlauben“</b> (Termin-Erinnerungen).</p>
     </form>
   );
 }
@@ -187,10 +191,12 @@ function PairForm({ setError, onBack }: { setError: (s: string) => void; onBack:
   const submit = async () => {
     const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (clean.length !== 8) return setError('Bitte den 8-stelligen Kopplungscode eingeben.');
+    const permission = askPermissionEarly();
     setBusy(true);
     setError('');
     try {
       signedIn(await api.post<Me>('/register/pair', { code: clean, deviceLabel: deviceLabel() }));
+      void subscribeAfterRegister(permission);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -312,10 +318,12 @@ function EmergencyFlow({ setError }: { setError: (s: string) => void }) {
 
   const register = async () => {
     if (!chosen) return;
+    const permission = askPermissionEarly();
     setBusy(true);
     setError('');
     try {
       signedIn(await api.post<Me>('/emergency', { code, memberId: chosen.id, deviceLabel: deviceLabel() }));
+      void subscribeAfterRegister(permission);
     } catch (err) {
       setChosen(null);
       setError(errorText(err));

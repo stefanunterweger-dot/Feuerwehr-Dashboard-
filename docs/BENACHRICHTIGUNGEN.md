@@ -21,6 +21,11 @@
 
 ## Was jedes Mitglied tun muss
 
+**Neu:** Beim Tippen auf **„Gerät registrieren“** fragt das Handy sofort, ob die App Benachrichtigungen schicken darf –
+„Erlauben“ genügt, die Benachrichtigungen sind dann gleich eingeschaltet (auch beim Kopplungscode und Notfall-Zugang).
+Wer das ablehnt oder schon vorher registriert war, schaltet sie wie unten beschrieben ein.
+
+
 Einmal **Benachrichtigungen einschalten**: im Reiter Termine („Benachrichtigungen einschalten“) oder unter
 „Mein Konto“. Dort gibt es auch **„Probe senden“**.
 
