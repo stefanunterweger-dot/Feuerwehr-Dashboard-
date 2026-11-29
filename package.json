@@ -1,0 +1,9 @@
+{
+  "name": "ff-sirnitz-fwei",
+  "private": true,
+  "description": "Durchleitung der Einsatzkarte (Feuerwehr Einsatz Info) für die FF-Sirnitz-App am iPhone",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
