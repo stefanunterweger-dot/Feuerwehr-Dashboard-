@@ -670,8 +670,21 @@ function GroupInline({ group, members, meId, onChanged, onMany }: {
       setBusy(null);
     }
   };
+  const togglePublic = async (on: boolean) => {
+    setError('');
+    try {
+      await api.put(`/admin/groups/${group.id}/public`, { public: on });
+      onChanged();
+    } catch (err) {
+      setError(toError(err));
+    }
+  };
   return (
     <div className="group-inline stack">
+      <label className="check small">
+        <input type="checkbox" checked={!!group.public} onChange={e => void togglePublic(e.target.checked)} />
+        Termine dieser Gruppe sehen alle (Benachrichtigungen bekommt trotzdem nur die Gruppe)
+      </label>
       <select className="input small" value="" aria-label={`Person zu ${group.name} hinzufügen`} disabled={!!busy || !others.length}
         onChange={e => { const m = others.find(x => x.id === e.target.value); if (m) void change(m, true); }}>
         <option value="">{others.length ? '+ Person hinzufügen …' : 'Alle Mitglieder sind zugeteilt'}</option>

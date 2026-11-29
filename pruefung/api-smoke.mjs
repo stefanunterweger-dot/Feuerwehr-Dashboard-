@@ -537,6 +537,19 @@ await step('Termine für eine Gruppe sehen nur deren Mitglieder (Admins alle); P
   assert.deepEqual((await list(maxNow)).sort(), ['Gesamtübung', 'Kommando-Sitzung'], 'in der Gruppe → sichtbar');
   assert.equal((await admin('DELETE', '/admin/groups/kommandantschaft/members/' + maxId)).status, 200);
   assert.deepEqual((await list(maxNow)).sort(), ['Gesamtübung']);
+  // Einsatzgruppe: Termine sehen alle (Einstellung je Gruppe, für Einsatzgruppe von Anfang an an)
+  const groupsNow = (await maxNow('GET', '/groups')).data.groups;
+  const eg = groupsNow.find(g => g.name === 'Einsatzgruppe');
+  assert.equal(eg.public, true, 'Einsatzgruppe ist für alle sichtbar');
+  assert.equal(groupsNow.find(g => g.name === 'Kommandantschaft').public, false);
+  const egEv = await admin('POST', '/events', { title: 'Einsatzgruppe Übung', category: 'Übung', startsAt: Date.UTC(2031, 2, 5, 18), endsAt: null, allDay: false, location: '', description: '', groups: [eg.id] });
+  assert.ok((await list(maxNow)).includes('Einsatzgruppe Übung'), 'Kamerad außerhalb der Einsatzgruppe sieht den Termin');
+  assert.equal((await maxNow('PUT', `/admin/groups/${eg.id}/public`, { public: false })).status, 403);
+  assert.equal((await admin('PUT', `/admin/groups/${eg.id}/public`, { public: false })).status, 200);
+  assert.ok(!(await list(maxNow)).includes('Einsatzgruppe Übung'), 'ausgeschaltet → nur für die Gruppe');
+  assert.equal((await admin('PUT', `/admin/groups/${eg.id}/public`, { public: true })).status, 200);
+  assert.ok((await list(maxNow)).includes('Einsatzgruppe Übung'));
+  await admin('DELETE', '/events/' + egEv.data.id);
   await admin('DELETE', '/events/' + ev.data.id);
   await admin('DELETE', '/events/' + allEv.data.id);
 });

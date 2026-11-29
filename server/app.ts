@@ -1087,9 +1087,11 @@ app.get('/events', async c => {
   const me = c.get('user');
   const mine = me.role === 'admin' ? null : new Set((await c.env.DB.prepare(`SELECT group_id FROM member_groups WHERE member_id = ?`)
     .bind(me.id).all<{ group_id: string }>()).results.map(r => r.group_id));
+  const pub = mine ? await publicGroups(c) : new Set<string>();
   const visible = results.filter(r => {
     const groups = byEvent.get(r.id) ?? [];
-    return !mine || !groups.length || groups.some(g => mine.has(g));
+    // sichtbar: Termin für alle, für eine eigene Gruppe oder für eine Gruppe, deren Termine alle sehen (z. B. Einsatzgruppe)
+    return !mine || !groups.length || groups.some(g => mine.has(g) || pub.has(g));
   });
   return c.json(visible.map(r => toEvent(r, byEvent.get(r.id))));
 });
@@ -1479,12 +1481,36 @@ app.post('/admin/notify-settings/test', async c => {
 app.use('/groups', requireUser);
 
 /** Alle Gruppen und die eigenen Zuteilungen (für „Nur meine Termine“) */
+/** Gruppen, deren Termine alle sehen dürfen (Einstellung je Gruppe) */
+async function publicGroups(c: C): Promise<Set<string>> {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'publicGroups'`).first<{ value: string }>();
+  try {
+    const list = JSON.parse(row?.value ?? '[]');
+    return new Set(Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 app.get('/groups', async c => {
-  const [{ results: groups }, { results: mine }] = await Promise.all([
+  const [{ results: groups }, { results: mine }, pub] = await Promise.all([
     c.env.DB.prepare(`SELECT id, name FROM groups ORDER BY sort, name`).all<Group>(),
     c.env.DB.prepare(`SELECT group_id FROM member_groups WHERE member_id = ?`).bind(c.get('user').id).all<{ group_id: string }>(),
+    publicGroups(c),
   ]);
-  return c.json({ groups, mine: mine.map(m => m.group_id) });
+  return c.json({ groups: groups.map(g => ({ ...g, public: pub.has(g.id) })), mine: mine.map(m => m.group_id) });
+});
+
+/** Admin: Termine dieser Gruppe für alle sichtbar machen (oder wieder nur für die Gruppe) */
+app.put('/admin/groups/:id/public', async c => {
+  const id = c.req.param('id');
+  const on = !!(await body<{ public: boolean }>(c)).public;
+  const exists = await c.env.DB.prepare(`SELECT 1 FROM groups WHERE id = ?`).bind(id).first();
+  if (!exists) return fail(c, 404, 'Gruppe nicht gefunden');
+  const pub = await publicGroups(c);
+  if (on) pub.add(id); else pub.delete(id);
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('publicGroups', ?)`).bind(JSON.stringify([...pub])).run();
+  return c.json({ ok: true });
 });
 
 app.post('/admin/groups', async c => {

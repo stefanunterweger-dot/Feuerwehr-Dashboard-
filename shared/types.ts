@@ -226,6 +226,8 @@ export const EVENT_CATEGORIES = ['Übung', 'Ausbildung', 'Sitzung', 'Veranstaltu
 export interface Group {
   id: string;
   name: string;
+  /** Termine dieser Gruppe sehen alle (Benachrichtigungen bekommt trotzdem nur die Gruppe) */
+  public?: boolean;
 }
 
 export interface EventItem {

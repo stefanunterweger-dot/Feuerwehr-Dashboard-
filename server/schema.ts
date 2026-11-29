@@ -329,6 +329,11 @@ const MIGRATIONS: string[][] = [
      SELECT 'chargen', 'Chargen', COALESCE(MAX(sort), 0) + 1 FROM groups
      WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'chargen')`,
   ],
+  // Gruppen, deren Termine alle sehen (Push trotzdem nur an die Gruppe) – Einsatzgruppe von Anfang an
+  [
+    `INSERT OR IGNORE INTO settings (key, value)
+     SELECT 'publicGroups', json_group_array(id) FROM groups WHERE lower(trim(name)) = 'einsatzgruppe'`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

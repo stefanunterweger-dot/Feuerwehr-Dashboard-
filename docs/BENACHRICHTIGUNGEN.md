@@ -10,7 +10,10 @@
 - **Nur für die Zielgruppe:** Beim Termin „Für wen?“ wählen – **Alle** (z. B. Gesamtübung, Ausrückung) oder
   Gruppen wie **1. Zug, 2. Zug, Atemschutz, Maschinisten, Kommandantschaft**. Ein Gruppen-Termin ist **nur für die
   Mitglieder dieser Gruppen sichtbar** (und für Administratoren, die die Termine pflegen), und nur sie bekommen
-  Erinnerung und Push. Dasselbe gilt für Nachrichten an Gruppen. Die Zuteilung pflegt ein Admin bei jedem Mitglied
+  Erinnerung und Push. Dasselbe gilt für Nachrichten an Gruppen.
+  **Ausnahme je Gruppe:** In der aufgeklappten Gruppe (Admin-Bereich → Gruppen) lässt sich „Termine dieser Gruppe sehen
+  alle“ einschalten – dann sehen alle den Termin, den Push bekommt trotzdem nur die Gruppe. Bei **Einsatzgruppe** ist
+  das von Anfang an eingeschaltet. Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.
 - **An alle Administratoren** (Rolle Administrator – nicht die Gruppe Kommandantschaft), auf jedem ihrer Geräte mit
   eingeschalteten Benachrichtigungen:

@@ -414,9 +414,11 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
             ))}
           </div>
           <span className="small muted">
-            {audienceIds.length
-              ? 'Nur diese Gruppen sehen den Termin und bekommen die Benachrichtigungen (dazu alle Administratoren).'
-              : 'Alle sehen den Termin und bekommen die Benachrichtigungen.'}
+            {!audienceIds.length
+              ? 'Alle sehen den Termin und bekommen die Benachrichtigungen.'
+              : audienceIds.some(id => groups.find(g => g.id === id)?.public)
+                ? 'Alle sehen den Termin (Gruppe für alle sichtbar), die Benachrichtigungen bekommen nur diese Gruppen.'
+                : 'Nur diese Gruppen sehen den Termin und bekommen die Benachrichtigungen (dazu alle Administratoren).'}
           </span>
         </div>
 
