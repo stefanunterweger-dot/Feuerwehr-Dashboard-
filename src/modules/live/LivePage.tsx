@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, MapPin, Navigation, RefreshCw, Smartphone } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
 import { getCached } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
@@ -7,6 +7,20 @@ import { isIos } from '../../lib/device';
 import { useApiError } from '../../auth';
 import type { PageProps } from '../../App';
 import { EinsatzCard } from './EinsatzCard';
+
+/**
+ * Durchleitung der Einsatzkarte für iPhones (Branch „fwei“ → fwei.<app>.pages.dev, dieselbe „Site“ wie die App).
+ * Am iPhone blockiert Apple Cookies fremder Seiten in eingebetteten Seiten; Feuerwehr Einsatz Info merkt sich die
+ * Anmeldung per Cookie – direkt eingebettet sähe man dort nur den Demo-Einsatz. Über die Durchleitung klappt es.
+ * (localStorage „ffs-fwei-origin“ nur für lokale Tests.)
+ */
+function fweiOrigin(): string | null {
+  try {
+    const test = localStorage.getItem('ffs-fwei-origin');
+    if (test) return test;
+  } catch { /* ohne Speicher */ }
+  return location.hostname.endsWith('.pages.dev') ? `https://fwei.${location.hostname}` : null;
+}
 
 export function LivePage({ navigateTo }: PageProps) {
   const toError = useApiError();
@@ -16,19 +30,25 @@ export function LivePage({ navigateTo }: PageProps) {
   const [address, setAddress] = useState('');
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [alarmActive, setAlarmActive] = useState(false);
-  // iPhone/iPad: Apple blockiert Cookies fremder Seiten in eingebetteten Seiten – Feuerwehr Einsatz Info merkt sich die
-  // Anmeldung aber per Cookie. Ohne die Safari-Einstellung unten zeigt die Karte dort nur den Demo-Einsatz.
-  const [iosHint, setIosHint] = useState(() => {
-    try {
-      return isIos() && localStorage.getItem('ffs-ios-map-hint') !== 'done';
-    } catch {
-      return isIos();
-    }
-  });
-  const hideIosHint = () => {
-    setIosHint(false);
-    try { localStorage.setItem('ffs-ios-map-hint', 'done'); } catch { /* egal */ }
-  };
+  // iPhone/iPad: Karte über die Durchleitung einbetten, sofern sie bereitsteht (sonst direkt + Hinweis)
+  const ios = isIos();
+  const proxy = useMemo(() => (ios ? fweiOrigin() : null), [ios]);
+  const [via, setVia] = useState<'checking' | 'proxy' | 'direct'>(proxy ? 'checking' : 'direct');
+  useEffect(() => {
+    if (!proxy) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    fetch(`${proxy}/__ffs/ok`, { mode: 'cors', credentials: 'omit', cache: 'no-store', signal: ctrl.signal })
+      .then(r => setVia(r.ok ? 'proxy' : 'direct'))
+      .catch(() => setVia('direct'))
+      .finally(() => clearTimeout(timer));
+    return () => { ctrl.abort(); clearTimeout(timer); };
+  }, [proxy]);
+  const frameUrl = useMemo(() => {
+    if (!liveUrl || via !== 'proxy' || !proxy) return liveUrl;
+    const u = new URL(liveUrl);
+    return `${proxy}${u.pathname}${u.search}${u.hash}`;
+  }, [liveUrl, via, proxy]);
   const openMap = () => window.open(liveUrl, '_blank', 'noopener');
 
   useEffect(() => {
@@ -94,23 +114,11 @@ export function LivePage({ navigateTo }: PageProps) {
       )}
 
       {liveError && !liveUrl && <div className="banner orange">{liveError}</div>}
-      {liveUrl && iosHint && (
-        <div className="banner orange stack" style={{ gap: 8 }}>
-          <div>
-            <b><Smartphone /> iPhone: Steht in der Karte „Demoeinsatz – Du bist nicht eingeloggt“?</b> Apple blockiert sonst die
-            Anmeldung in eingebetteten Seiten. Einmal einstellen:
-          </div>
-          <ol className="steps small" style={{ color: 'inherit' }}>
-            <li><b>Einstellungen → Apps → Safari</b> (ältere iPhones: Einstellungen → Safari)</li>
-            <li><b>„Websiteübergreifendes Tracking verhindern“</b> ausschalten</li>
-            <li>Die App ganz schließen, neu öffnen und hier <b>Neu laden</b> tippen</li>
-          </ol>
-          <button className="btn small secondary" onClick={hideIosHint}>Erledigt – Hinweis ausblenden</button>
-        </div>
-      )}
       <div className="card flush">
-        {liveUrl ? (
-          <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={liveUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
+        {liveUrl && via === 'checking' ? (
+          <div className="empty" style={{ minHeight: 420, display: 'grid', placeItems: 'center' }}>Einsatzkarte wird geladen …</div>
+        ) : liveUrl ? (
+          <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={frameUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
         ) : (
           <div className="empty">Noch kein Login-Code für Feuerwehr Einsatz Info hinterlegt. Ein Admin trägt ihn im Admin-Bereich ein.</div>
         )}
@@ -119,11 +127,10 @@ export function LivePage({ navigateTo }: PageProps) {
         <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
         <button className="btn ghost" disabled={!liveUrl} onClick={openMap}><ExternalLink /> Im Browser</button>
       </div>
-      {liveUrl && !iosHint && (
+      {liveUrl && via === 'direct' && (
         <p className="small muted" style={{ margin: 0 }}>
           Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Dann blockiert das Gerät die Anmeldung in
-          eingebetteten Seiten{isIos() ? ' – Einstellungen → Apps → Safari → „Websiteübergreifendes Tracking verhindern“ ausschalten' : ''}.
-          Sonst „Im Browser“ öffnen.
+          eingebetteten Seiten – bitte „Im Browser“ öffnen.
         </p>
       )}
       <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at, Kärntner Landesfeuerwehrverband). Die eingebettete Seite zählt Seitenaufrufe anonym (Matomo, ohne Cookies).</p>

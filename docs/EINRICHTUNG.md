@@ -127,10 +127,12 @@ ein Plan für das nächste Jahr erscheint bei allen automatisch am 1. Jänner.
 
 Es gibt nur diese eine App (Web-App) – keine Datei zum Herunterladen, kein App Store. Der QR-Code am Aushang öffnet sie.
 
-**iPhone und Einsatzkarte:** Zeigt die Karte im Live-Tab „Demoeinsatz – Du bist nicht eingeloggt“, blockiert iOS die
-Anmeldung von Feuerwehr Einsatz Info in der eingebetteten Karte. Abhilfe am jeweiligen iPhone: **Einstellungen → Apps →
-Safari → „Websiteübergreifendes Tracking verhindern“ ausschalten**, die App ganz schließen und neu öffnen. Die App zeigt
-diesen Hinweis am iPhone selbst an (ausblendbar). Android und PC sind nicht betroffen.
+**iPhone und Einsatzkarte:** Am iPhone blockiert Apple die Anmeldung von Feuerwehr Einsatz Info in eingebetteten
+Seiten (man sähe nur den „Demoeinsatz“). Deshalb läuft die Karte am iPhone über eine kleine Durchleitung unter
+`fwei.ff-sirnitz.pages.dev` (eigener Branch `fwei` im Repo). Einmalig einschalten: Cloudflare → Projekt `ff-sirnitz` →
+**Settings → Build → Branch control** → Preview-Branches **Custom branches** → bei **Include** `fwei` eintragen →
+Speichern. Danach einmal etwas auf `fwei` pushen bzw. unter Deployments den Branch bauen lassen. Solange die
+Durchleitung nicht erreichbar ist, bettet die App die Karte wie bisher direkt ein (Android/PC sind nicht betroffen).
 
 ## Schritt 8 (optional): BlaulichtSMS verbinden
 
