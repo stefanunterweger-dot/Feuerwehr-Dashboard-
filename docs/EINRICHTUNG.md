@@ -127,6 +127,11 @@ ein Plan für das nächste Jahr erscheint bei allen automatisch am 1. Jänner.
 
 Es gibt nur diese eine App (Web-App) – keine Datei zum Herunterladen, kein App Store. Der QR-Code am Aushang öffnet sie.
 
+**iPhone und Einsatzkarte:** Zeigt die Karte im Live-Tab „Demoeinsatz – Du bist nicht eingeloggt“, blockiert iOS die
+Anmeldung von Feuerwehr Einsatz Info in der eingebetteten Karte. Abhilfe am jeweiligen iPhone: **Einstellungen → Apps →
+Safari → „Websiteübergreifendes Tracking verhindern“ ausschalten**, die App ganz schließen und neu öffnen. Die App zeigt
+diesen Hinweis am iPhone selbst an (ausblendbar). Android und PC sind nicht betroffen.
+
 ## Schritt 8 (optional): BlaulichtSMS verbinden
 
 Dann zeigt der Live-Tab bei einem Einsatz automatisch Alarmtext, Einsatzort (ein Tipp startet die Navigation),

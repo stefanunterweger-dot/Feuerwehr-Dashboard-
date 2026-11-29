@@ -483,6 +483,7 @@ Zum Recht „Status Seite“: Einen **Kommando-Login** sollten wir dafür **nich
 > 8. **GPS-Service-App:** Ist die Android-GPS-Service-App (Anleitung auf einsatz.or.at) in Kärnten offiziell unterstützt und für dauerhaftes Senden am Fahrzeug-Tablet empfohlen?
 > 9. **Schnittstelle:** Gibt es eine offizielle Schnittstelle oder ist eine geplant, über die eine Feuerwehr die GPS-Positionen bzw. Status der **eigenen** Fahrzeuge in einer eigenen Anwendung anzeigen darf? Oder ist die Einbettung der FWEI-Ansicht der einzige vorgesehene Weg?
 > 10. **Öffentliche Einsatzübersicht:** Dürfen wir alarmierungen.feuerwehr-ktn.at als zusätzliche Ansicht in unsere vereinsinterne App einbinden?
+> 11. **Einbettung am iPhone:** Eingebettet (iframe) zeigt die Karte am iPhone nur „Demoeinsatz – Du bist nicht eingeloggt“, weil iOS das Sitzungs-Cookie `connect.sid` (SameSite=None) als Drittanbieter-Cookie blockiert. Könnten Sie das Cookie zusätzlich mit dem Attribut `Partitioned` setzen (CHIPS) oder die Storage Access API unterstützen? Dann funktioniert die Anmeldung auch eingebettet am iPhone, ohne dass jeder Nutzer den Tracking-Schutz von Safari ausschalten muss.
 >
 > Danke und kameradschaftliche Grüße
 > [Name, Funktion], FF Sirnitz

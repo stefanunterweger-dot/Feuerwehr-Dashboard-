@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, Map as MapIcon, MapPin, Navigation, RefreshCw } from 'lucide-react';
+import { ExternalLink, MapPin, Navigation, RefreshCw, Smartphone } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
 import { getCached } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
@@ -17,8 +17,18 @@ export function LivePage({ navigateTo }: PageProps) {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [alarmActive, setAlarmActive] = useState(false);
   // iPhone/iPad: Apple blockiert Cookies fremder Seiten in eingebetteten Seiten – Feuerwehr Einsatz Info merkt sich die
-  // Anmeldung aber per Cookie. Eingebettet zeigt die Karte dort nur den Demo-Einsatz → stattdessen direkt öffnen.
-  const embedBlocked = isIos();
+  // Anmeldung aber per Cookie. Ohne die Safari-Einstellung unten zeigt die Karte dort nur den Demo-Einsatz.
+  const [iosHint, setIosHint] = useState(() => {
+    try {
+      return isIos() && localStorage.getItem('ffs-ios-map-hint') !== 'done';
+    } catch {
+      return isIos();
+    }
+  });
+  const hideIosHint = () => {
+    setIosHint(false);
+    try { localStorage.setItem('ffs-ios-map-hint', 'done'); } catch { /* egal */ }
+  };
   const openMap = () => window.open(liveUrl, '_blank', 'noopener');
 
   useEffect(() => {
@@ -84,35 +94,37 @@ export function LivePage({ navigateTo }: PageProps) {
       )}
 
       {liveError && !liveUrl && <div className="banner orange">{liveError}</div>}
-      {liveUrl && embedBlocked ? (
-        <div className="card stack">
-          <h3><MapIcon /> Einsatzkarte</h3>
-          <button className="btn" onClick={openMap}><ExternalLink /> Einsatzkarte öffnen</button>
-          <div className="small muted">
-            Die Karte von Feuerwehr Einsatz Info öffnet sich in Safari – dort bist du automatisch angemeldet.
-            In die App eingebettet geht es am iPhone nicht: Apple blockiert dabei die Anmeldung, man sähe nur den Demo-Einsatz.
+      {liveUrl && iosHint && (
+        <div className="banner orange stack" style={{ gap: 8 }}>
+          <div>
+            <b><Smartphone /> iPhone: Steht in der Karte „Demoeinsatz – Du bist nicht eingeloggt“?</b> Apple blockiert sonst die
+            Anmeldung in eingebetteten Seiten. Einmal einstellen:
           </div>
+          <ol className="steps small" style={{ color: 'inherit' }}>
+            <li><b>Einstellungen → Apps → Safari</b> (ältere iPhones: Einstellungen → Safari)</li>
+            <li><b>„Websiteübergreifendes Tracking verhindern“</b> ausschalten</li>
+            <li>Die App ganz schließen, neu öffnen und hier <b>Neu laden</b> tippen</li>
+          </ol>
+          <button className="btn small secondary" onClick={hideIosHint}>Erledigt – Hinweis ausblenden</button>
         </div>
-      ) : (
-        <>
-          <div className="card flush">
-            {liveUrl ? (
-              <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={liveUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
-            ) : (
-              <div className="empty">Noch kein Login-Code für Feuerwehr Einsatz Info hinterlegt. Ein Admin trägt ihn im Admin-Bereich ein.</div>
-            )}
-          </div>
-          <div className="btn-row">
-            <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
-            <button className="btn ghost" disabled={!liveUrl} onClick={openMap}><ExternalLink /> Im Browser</button>
-          </div>
-          {liveUrl && (
-            <p className="small muted" style={{ margin: 0 }}>
-              Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Dann blockiert der Browser die Anmeldung
-              in eingebetteten Seiten – bitte „Im Browser“ öffnen.
-            </p>
-          )}
-        </>
+      )}
+      <div className="card flush">
+        {liveUrl ? (
+          <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={liveUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
+        ) : (
+          <div className="empty">Noch kein Login-Code für Feuerwehr Einsatz Info hinterlegt. Ein Admin trägt ihn im Admin-Bereich ein.</div>
+        )}
+      </div>
+      <div className="btn-row">
+        <button className="btn ghost" onClick={() => setFrameKey(k => k + 1)}><RefreshCw /> Neu laden</button>
+        <button className="btn ghost" disabled={!liveUrl} onClick={openMap}><ExternalLink /> Im Browser</button>
+      </div>
+      {liveUrl && !iosHint && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Steht in der Karte „Du bist nicht eingeloggt“ oder „Demoeinsatz“? Dann blockiert das Gerät die Anmeldung in
+          eingebetteten Seiten{isIos() ? ' – Einstellungen → Apps → Safari → „Websiteübergreifendes Tracking verhindern“ ausschalten' : ''}.
+          Sonst „Im Browser“ öffnen.
+        </p>
       )}
       <p className="small muted" style={{ margin: 0 }}>Einsatzkarte von Feuerwehr Einsatz Info (feuerwehr.einsatz.or.at, Kärntner Landesfeuerwehrverband). Die eingebettete Seite zählt Seitenaufrufe anonym (Matomo, ohne Cookies).</p>
     </div>
