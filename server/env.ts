@@ -20,4 +20,4 @@ export interface Env {
   BLAULICHTSMS_API?: string;
 }
 
-export type AppEnv = { Bindings: Env; Variables: { user: Me } };
+export type AppEnv = { Bindings: Env; Variables: { user: Me; deviceId: string } };

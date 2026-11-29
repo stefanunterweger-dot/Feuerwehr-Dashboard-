@@ -10,7 +10,7 @@ import { mailConfigured, parseEmails, sendMail } from './mail';
 import {
   checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
 } from './rettungskarten';
-import { hmacHex, randomHex, safeEqual } from './crypto';
+import { hmacHex, randomCode, randomHex, safeEqual } from './crypto';
 import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
   EVENT_CATEGORIES,
@@ -21,6 +21,8 @@ import {
   type EventItem,
   type Me,
   type Member,
+  type OwnDevice,
+  type PairCode,
   type QuizCategory,
   type QuizQuestion,
   type QuizStatsMember,
@@ -40,7 +42,9 @@ import {
 //
 // Ein Kamerad registriert sein Handy einmal mit Vorname, Nachname und Feuerwehrpassnummer – diese Daten
 // pflegen die Admins. Stimmen alle drei, bekommt das Gerät einen zufälligen Schlüssel als HttpOnly-Cookie
-// (in der Datenbank liegt nur dessen HMAC) und bleibt angemeldet. Pro Mitglied höchstens ein Gerät.
+// (in der Datenbank liegt nur dessen HMAC) und bleibt angemeldet. Pro Mitglied höchstens ein Gerät –
+// Administratoren bis zu MAX_ADMIN_DEVICES: weitere Geräte schaltet ein schon angemeldetes Admin-Gerät mit
+// einem Kopplungscode frei (Name + Passnummer allein reichen dafür nicht).
 // Admins sehen alle Geräte und können sie entfernen. Notfall-Zugang: mit dem SETUP_CODE kann man sich
 // jederzeit als Admin registrieren (falls alle Admins ihr Handy verloren haben).
 
@@ -48,6 +52,8 @@ const DEVICE_COOKIE = 'ffs_device';
 const DEVICE_MAX_AGE = 400 * 86_400; // Sekunden – Höchstwert, den Browser für Cookies akzeptieren
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+const MAX_ADMIN_DEVICES = 5;
+const PAIR_TTL = 10 * 60_000;
 const LIVE_HOST = 'feuerwehr.einsatz.or.at';
 const PASS_RULE = /^[A-Z0-9]{3,20}$/;
 const LOGIN_FAILED = 'Daten falsch – bitte geben Sie die korrekten Daten ein (Vorname, Nachname und Feuerwehrpassnummer wie im Feuerwehrpass).';
@@ -100,17 +106,37 @@ function setDeviceCookie(c: C, token: string) {
   setCookie(c, DEVICE_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: DEVICE_MAX_AGE });
 }
 
-/** Registriert ein neues Gerät für ein Mitglied (ersetzt ein vorhandenes, wenn replace=true) */
-async function registerDevice(c: C, memberId: string, label: string, replace: boolean): Promise<boolean> {
+/** Push-Abos, deren Gerät es nicht mehr gibt, löschen (nach jedem Entfernen von Geräten mitschicken) */
+const ORPHAN_SUBS = `DELETE FROM push_subs WHERE id IN (SELECT sub_id FROM push_sub_device WHERE device_id NOT IN (SELECT id FROM devices))`;
+
+/**
+ * Registriert ein neues Gerät für ein Mitglied:
+ *  - 'replace': alle bisherigen Geräte des Mitglieds ersetzen (Einrichtung, Notfall-Zugang)
+ *  - 'first':   nur, wenn das Mitglied noch kein Gerät hat (normale Registrierung)
+ *  - 'add':     zusätzliches Gerät (nur Admins, per Kopplungscode), höchstens MAX_ADMIN_DEVICES
+ */
+async function registerDevice(c: C, memberId: string, label: string, mode: 'replace' | 'first' | 'add'): Promise<boolean> {
   const token = randomHex(32);
   const now = Date.now();
-  const insert = c.env.DB.prepare(
-    `INSERT ${replace ? 'OR REPLACE' : 'OR IGNORE'} INTO devices (id, member_id, token_hash, label, created_at, last_seen)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).bind(randomHex(8), memberId, await tokenHash(c, token), label, now, now);
-  const res = await insert.run();
-  if (!res.meta.changes) return false; // Mitglied hat schon ein Gerät (UNIQUE member_id)
-  await c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId).run(); // neues Gerät = neues Abo
+  const db = c.env.DB;
+  const values = [randomHex(8), memberId, await tokenHash(c, token), label, now, now];
+  const insert = `INSERT INTO devices (id, member_id, token_hash, label, created_at, last_seen) SELECT ?, ?, ?, ?, ?, ?`;
+  if (mode === 'replace') {
+    await db.batch([
+      db.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId), // neues Gerät = neues Abo
+      db.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(memberId),
+      db.prepare(insert).bind(...values),
+    ]);
+  } else {
+    const res = await db.prepare(
+      mode === 'first'
+        ? `${insert} WHERE NOT EXISTS (SELECT 1 FROM devices WHERE member_id = ?)`
+        : `${insert} WHERE (SELECT COUNT(*) FROM devices WHERE member_id = ?) < ${MAX_ADMIN_DEVICES}`,
+    ).bind(...values, memberId).run();
+    if (!res.meta.changes) return false; // schon ein Gerät bzw. Höchstzahl erreicht
+    // erstes Gerät: alte Abos ohne Gerät (z. B. vom entfernten Handy) aufräumen
+    if (mode === 'first') await db.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId).run();
+  }
   setDeviceCookie(c, token);
   return true;
 }
@@ -175,6 +201,7 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     return fail(c, 401, 'Dieses Gerät ist nicht (mehr) registriert');
   }
   c.set('user', toMe(row));
+  c.set('deviceId', row.device_id);
   // "zuletzt aktiv" höchstens stündlich schreiben und dabei das Cookie verlängern
   if (Date.now() - row.last_seen > HOUR) {
     await c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(Date.now(), row.device_id).run();
@@ -262,7 +289,7 @@ app.post('/setup', async c => {
   if (!res.meta.changes) return fail(c, 409, 'Einrichtung bereits abgeschlossen');
   await c.env.DB.prepare(`INSERT OR REPLACE INTO member_login VALUES (?, ?, ?, ?)`)
     .bind(id, login.firstName, login.lastName, login.passNumber).run();
-  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
+  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), 'replace');
   const row = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
   return c.json(toMe(row!));
 });
@@ -300,8 +327,9 @@ app.post('/register', async c => {
   const already = await currentDevice(c);
   if (already && already.member_id !== row.id) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert.`);
   if (already) return c.json(toMe(row)); // schon für diese Person registriert
-  if (!(await registerDevice(c, row.id, deviceLabel(c, b.deviceLabel), false))) {
+  if (!(await registerDevice(c, row.id, deviceLabel(c, b.deviceLabel), 'first'))) {
     // altes Handy noch registriert → die App bietet „Admin um Freigabe bitten“ an
+    // (Admins koppeln weitere Geräte am bereits angemeldeten Gerät – das erklärt die App allgemein, ohne die Rolle zu verraten)
     return c.json({ error: 'Für dich ist bereits ein anderes Gerät registriert (z. B. dein altes Handy).', code: 'device-exists' }, 409);
   }
   return c.json(toMe(row));
@@ -312,7 +340,8 @@ app.post('/register/request-reset', async c => {
   const b = await body<{ firstName: string; lastName: string; passNumber: string; deviceLabel: string; message: string }>(c);
   const row = await verifyLogin(c, b);
   if (row instanceof Response) return row;
-  const device = await c.env.DB.prepare(`SELECT label FROM devices WHERE member_id = ?`).bind(row.id).first<{ label: string }>();
+  const device = await c.env.DB.prepare(`SELECT label FROM devices WHERE member_id = ? ORDER BY last_seen DESC LIMIT 1`)
+    .bind(row.id).first<{ label: string }>();
   if (!device) return c.json({ ok: true, registerNow: true, message: 'Es ist kein altes Gerät mehr registriert – du kannst dich jetzt registrieren.' });
   const label = deviceLabel(c, b.deviceLabel);
   const message = str(b.message, 300);
@@ -341,10 +370,12 @@ app.post('/emergency', async c => {
   const id = str(b.memberId, 40);
   // War dieses Gerät schon für jemand anderen registriert, diese alte Registrierung lösen
   const already = await currentDevice(c);
-  if (already && already.member_id !== id) await c.env.DB.prepare(`DELETE FROM devices WHERE id = ?`).bind(already.id).run();
+  if (already && already.member_id !== id) {
+    await c.env.DB.batch([c.env.DB.prepare(`DELETE FROM devices WHERE id = ?`).bind(already.id), c.env.DB.prepare(ORPHAN_SUBS)]);
+  }
   const res = await c.env.DB.prepare(`UPDATE members SET role = 'admin' WHERE id = ? AND active = 1`).bind(id).run();
   if (!res.meta.changes) return fail(c, 404, 'Name nicht gefunden');
-  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), true);
+  await registerDevice(c, id, deviceLabel(c, b.deviceLabel), 'replace');
   const m = await c.env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(id).first<MemberRow>();
   return c.json(toMe(m!));
 });
@@ -410,11 +441,12 @@ app.post('/reset-request', async c => {
     return fail(c, 429, 'Zu viele Anfragen. Bitte später nochmal probieren oder einen Admin direkt anrufen.');
   }
   const { results } = await c.env.DB.prepare(
-    `SELECT m.id, m.name, l.first_name, l.last_name, d.label AS device, d.last_seen
+    `SELECT m.id, m.name, l.first_name, l.last_name,
+            (SELECT d.label FROM devices d WHERE d.member_id = m.id ORDER BY d.last_seen DESC LIMIT 1) AS device
      FROM member_phone p JOIN members m ON m.id = p.member_id AND m.active = 1
-     JOIN member_login l ON l.member_id = m.id LEFT JOIN devices d ON d.member_id = m.id
+     JOIN member_login l ON l.member_id = m.id
      WHERE p.phone = ?`,
-  ).bind(phone).all<{ id: string; name: string; first_name: string; last_name: string; device: string | null; last_seen: number | null }>();
+  ).bind(phone).all<{ id: string; name: string; first_name: string; last_name: string; device: string | null }>();
   const hit = results.find(r => foldName(r.first_name) === first && foldName(r.last_name) === last);
   if (hit) {
     const label = deviceLabel(c, b.deviceLabel);
@@ -442,14 +474,92 @@ app.use('/rk/*', requireUser);
 
 app.get('/me', c => c.json(c.get('user')));
 
-/** Dieses Gerät abmelden – danach ist eine neue Registrierung per QR-Code nötig */
+/** Ein Gerät entfernen: seine Push-Abos (und Abos ohne Gerätezuordnung) gleich mit */
+function removeDeviceStmts(db: D1Database, memberId: string, deviceId: string): D1PreparedStatement[] {
+  return [
+    db.prepare(
+      `DELETE FROM push_subs WHERE member_id = ? AND (id IN (SELECT sub_id FROM push_sub_device WHERE device_id = ?)
+         OR id NOT IN (SELECT sub_id FROM push_sub_device))`,
+    ).bind(memberId, deviceId),
+    db.prepare(`DELETE FROM devices WHERE id = ? AND member_id = ?`).bind(deviceId, memberId),
+  ];
+}
+
+/** Dieses Gerät abmelden (andere Geräte eines Admins bleiben angemeldet) */
 app.post('/logout', async c => {
-  await c.env.DB.batch([
-    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(c.get('user').id),
-    c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(c.get('user').id),
-  ]);
+  await c.env.DB.batch(removeDeviceStmts(c.env.DB, c.get('user').id, c.get('deviceId')));
   deleteCookie(c, DEVICE_COOKIE, { path: '/' });
   return c.json({ ok: true });
+});
+
+// ---------- Eigene Geräte, weiteres Gerät koppeln (Admins)
+
+app.use('/account/*', requireUser);
+
+app.get('/account/devices', async c => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, label, created_at, last_seen FROM devices WHERE member_id = ? ORDER BY last_seen DESC`,
+  ).bind(c.get('user').id).all<{ id: string; label: string; created_at: number; last_seen: number }>();
+  const current = c.get('deviceId');
+  return c.json({
+    max: c.get('user').role === 'admin' ? MAX_ADMIN_DEVICES : 1,
+    devices: results.map((d): OwnDevice => ({ id: d.id, label: d.label, createdAt: d.created_at, lastSeen: d.last_seen, current: d.id === current })),
+  });
+});
+
+/** Eines der eigenen Geräte abmelden (z. B. alter PC); das eigene aktuelle Gerät = Abmelden */
+app.delete('/account/devices/:id', async c => {
+  const id = c.req.param('id');
+  const me = c.get('user');
+  const res = await c.env.DB.batch(removeDeviceStmts(c.env.DB, me.id, id));
+  if (!res[1].meta.changes) return fail(c, 404, 'Gerät nicht gefunden');
+  if (id === c.get('deviceId')) deleteCookie(c, DEVICE_COOKIE, { path: '/' });
+  return c.json({ ok: true });
+});
+
+const pairHash = (c: C, code: string) => hmacHex(c.env.APP_SECRET, `pair:${code}`);
+const normalizePair = (v: unknown) => str(v, 40).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** Kopplungscode für ein weiteres Gerät erzeugen (nur Admins; 10 Minuten gültig, einmalig) */
+app.post('/account/pair', async c => {
+  const me = c.get('user');
+  if (me.role !== 'admin') return fail(c, 403, 'Nur Administratoren können weitere Geräte registrieren');
+  const count = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM devices WHERE member_id = ?`).bind(me.id).first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_ADMIN_DEVICES) {
+    return fail(c, 409, `Du hast schon ${MAX_ADMIN_DEVICES} Geräte – zuerst ein altes Gerät abmelden.`);
+  }
+  const code = randomCode(8);
+  const now = Date.now();
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM pair_codes WHERE member_id = ? OR expires_at < ?`).bind(me.id, now),
+    c.env.DB.prepare(`INSERT INTO pair_codes (code_hash, member_id, created_at, expires_at) VALUES (?, ?, ?, ?)`)
+      .bind(await pairHash(c, code), me.id, now, now + PAIR_TTL),
+  ]);
+  const origin = new URL(c.req.url).origin;
+  return c.json({ code, expiresAt: now + PAIR_TTL, url: `${origin}/?koppeln=${code}` } satisfies PairCode);
+});
+
+/** Neues Gerät mit Kopplungscode registrieren (öffentlich, begrenzt: 10 Versuche/Stunde je Anschluss, 60 insgesamt) */
+app.post('/register/pair', async c => {
+  const b = await body<{ code: string; deviceLabel: string }>(c);
+  const code = normalizePair(b.code);
+  if (code.length !== 8) return fail(c, 400, 'Bitte den 8-stelligen Kopplungscode eingeben.');
+  if ((await throttled(c, 'pair', 10, HOUR)) || (await throttled(c, 'pair-all', 60, HOUR, true))) {
+    return fail(c, 429, 'Zu viele Versuche. Bitte in einer Stunde erneut probieren.');
+  }
+  const row = await c.env.DB.prepare(
+    `DELETE FROM pair_codes WHERE code_hash = ? AND expires_at > ? RETURNING member_id`,
+  ).bind(await pairHash(c, code), Date.now()).first<{ member_id: string }>();
+  const member = row && await c.env.DB.prepare(`SELECT * FROM members WHERE id = ? AND active = 1 AND role = 'admin'`)
+    .bind(row.member_id).first<MemberRow>();
+  if (!member) return fail(c, 403, 'Kopplungscode falsch oder abgelaufen – am angemeldeten Gerät einen neuen erzeugen.');
+  const already = await currentDevice(c);
+  if (already && already.member_id === member.id) return c.json(toMe(member)); // schon gekoppelt
+  if (already) return fail(c, 409, `Dieses Gerät ist bereits für ${already.name} registriert – dort zuerst abmelden.`);
+  if (!(await registerDevice(c, member.id, deviceLabel(c, b.deviceLabel), 'add'))) {
+    return fail(c, 409, `Höchstens ${MAX_ADMIN_DEVICES} Geräte – zuerst ein altes Gerät abmelden.`);
+  }
+  return c.json(toMe(member));
 });
 
 /** Aktuelle Einsätze aus BlaulichtSMS (nur Anzeige – alarmiert wird weiter über BlaulichtSMS) */
@@ -557,14 +667,17 @@ app.get('/quiz/stats', requireAdmin, async c => {
 app.get('/members', async c => {
   const { results } = await c.env.DB.prepare(
     `SELECT m.*, d.label AS device_label, d.created_at AS device_created, d.last_seen AS device_seen,
+            (SELECT COUNT(*) FROM devices x WHERE x.member_id = m.id) AS device_count,
             l.first_name, l.last_name, l.pass_number,
             (SELECT GROUP_CONCAT(g.group_id) FROM member_groups g WHERE g.member_id = m.id) AS group_ids,
             (SELECT p.phone FROM member_phone p WHERE p.member_id = m.id) AS phone,
             (SELECT COUNT(*) FROM quiz_results r WHERE r.member_id = m.id) AS quiz_count
-     FROM members m LEFT JOIN devices d ON d.member_id = m.id LEFT JOIN member_login l ON l.member_id = m.id
+     FROM members m
+     LEFT JOIN devices d ON d.id = (SELECT x.id FROM devices x WHERE x.member_id = m.id ORDER BY x.last_seen DESC LIMIT 1)
+     LEFT JOIN member_login l ON l.member_id = m.id
      ORDER BY m.name`,
   ).all<MemberRow & {
-    device_label: string | null; device_created: number | null; device_seen: number | null; quiz_count: number;
+    device_label: string | null; device_created: number | null; device_seen: number | null; device_count: number; quiz_count: number;
     first_name: string | null; last_name: string | null; pass_number: string | null; group_ids: string | null; phone: string | null;
   }>();
   const members: Member[] = results.map(r => ({
@@ -576,6 +689,7 @@ app.get('/members', async c => {
     quizAccess: parseAccess(r.quiz_access),
     createdAt: r.created_at,
     device: r.device_created ? { label: r.device_label ?? '', createdAt: r.device_created, lastSeen: r.device_seen ?? r.device_created } : null,
+    deviceCount: r.device_count,
     quizCount: r.quiz_count,
     groups: r.group_ids ? r.group_ids.split(',') : [],
     phone: r.phone,
@@ -739,12 +853,21 @@ app.patch('/members/:id', async c => {
   if (b.active === false) {
     stmts.push(c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id));
     stmts.push(c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(id));
+    stmts.push(c.env.DB.prepare(`DELETE FROM pair_codes WHERE member_id = ?`).bind(id));
+  }
+  if (b.role !== undefined && b.role !== 'admin') {
+    // kein Admin mehr: nur das zuletzt benutzte Gerät behalten, offene Kopplungscodes verfallen
+    stmts.push(c.env.DB.prepare(
+      `DELETE FROM devices WHERE member_id = ? AND id <> COALESCE((SELECT id FROM devices WHERE member_id = ? ORDER BY last_seen DESC LIMIT 1), '')`,
+    ).bind(id, id));
+    stmts.push(c.env.DB.prepare(ORPHAN_SUBS));
+    stmts.push(c.env.DB.prepare(`DELETE FROM pair_codes WHERE member_id = ?`).bind(id));
   }
   await c.env.DB.batch(stmts);
   return c.json({ ok: true });
 });
 
-/** Registriertes Gerät eines Mitglieds entfernen (Handy verloren, neues Handy, falsche Registrierung) */
+/** Registrierte Geräte eines Mitglieds entfernen (Handy verloren, neues Handy, falsche Registrierung) – bei Admins alle */
 app.delete('/members/:id/device', async c => {
   const id = c.req.param('id');
   if (id === c.get('user').id) return fail(c, 400, 'Dein eigenes Gerät meldest du unter „Mein Konto“ ab');
@@ -763,6 +886,7 @@ app.delete('/members/:id', async c => {
     c.env.DB.prepare(`DELETE FROM member_groups WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM member_phone WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM reset_requests WHERE member_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM pair_codes WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM member_login WHERE member_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM quiz_results WHERE member_id = ?`).bind(id),
@@ -919,8 +1043,9 @@ app.delete('/events/:id', requireAdmin, async c => {
 
 app.get('/admin/reset-requests', async c => {
   const { results } = await c.env.DB.prepare(
-    `SELECT r.*, m.name, d.label AS current_device FROM reset_requests r JOIN members m ON m.id = r.member_id
-     LEFT JOIN devices d ON d.member_id = r.member_id
+    `SELECT r.*, m.name,
+            (SELECT d.label FROM devices d WHERE d.member_id = r.member_id ORDER BY d.last_seen DESC LIMIT 1) AS current_device
+     FROM reset_requests r JOIN members m ON m.id = r.member_id
      WHERE r.status = 'open' OR r.created_at > ? ORDER BY r.status = 'open' DESC, r.created_at DESC LIMIT 50`,
   ).bind(Date.now() - 30 * DAY).all<{
     id: string; member_id: string; name: string; created_at: number; device_label: string; message: string;
@@ -1018,12 +1143,16 @@ app.use('/push/*', requireUser);
 
 app.get('/push/key', async c => c.json({ publicKey: (await getVapid(c.env.DB)).publicKey }));
 
+/** Abos dieses Geräts (plus ältere Abos ohne Gerätezuordnung) */
+const MY_SUBS = `SELECT s.id FROM push_subs s LEFT JOIN push_sub_device d ON d.sub_id = s.id
+  WHERE s.member_id = ? AND (d.device_id = ? OR d.device_id IS NULL)`;
+
 app.get('/push/status', async c => {
-  const row = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM push_subs WHERE member_id = ?`).bind(c.get('user').id).first<{ n: number }>();
+  const row = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM (${MY_SUBS})`).bind(c.get('user').id, c.get('deviceId')).first<{ n: number }>();
   return c.json({ subscribed: (row?.n ?? 0) > 0, remindDays: await getRemindDays(c.env.DB) });
 });
 
-/** Abo dieses Geräts speichern (ein Gerät pro Mitglied → ein Abo pro Mitglied) */
+/** Abo dieses Geräts speichern (ein Abo pro Gerät; Admins können mehrere Geräte haben) */
 app.post('/push/subscribe', async c => {
   const b = await body<{ endpoint: string; keys: { p256dh: string; auth: string } }>(c);
   const endpoint = str(b.endpoint, 1000);
@@ -1031,16 +1160,19 @@ app.post('/push/subscribe', async c => {
   const auth = str(b.keys?.auth, 100);
   if (!validEndpoint(endpoint) || !/^[\w-]{80,100}$/.test(p256dh) || !/^[\w-]{16,30}$/.test(auth)) return fail(c, 400, 'Ungültiges Abo');
   const me = c.get('user').id;
+  const device = c.get('deviceId');
+  const id = randomHex(8);
   await c.env.DB.batch([
-    c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ? OR endpoint = ?`).bind(me, endpoint),
+    c.env.DB.prepare(`DELETE FROM push_subs WHERE endpoint = ? OR id IN (${MY_SUBS})`).bind(endpoint, me, device),
     c.env.DB.prepare(`INSERT INTO push_subs (id, member_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
-      .bind(randomHex(8), me, endpoint, p256dh, auth, Date.now()),
+      .bind(id, me, endpoint, p256dh, auth, Date.now()),
+    c.env.DB.prepare(`INSERT OR REPLACE INTO push_sub_device (sub_id, device_id) VALUES (?, ?)`).bind(id, device),
   ]);
   return c.json({ ok: true });
 });
 
 app.delete('/push/subscribe', async c => {
-  await c.env.DB.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(c.get('user').id).run();
+  await c.env.DB.prepare(`DELETE FROM push_subs WHERE id IN (${MY_SUBS})`).bind(c.get('user').id, c.get('deviceId')).run();
   return c.json({ ok: true });
 });
 
@@ -1048,8 +1180,8 @@ app.delete('/push/subscribe', async c => {
 app.post('/push/test', async c => {
   const me = c.get('user');
   const n = await c.env.DB.prepare(
-    `INSERT INTO push_queue (sub_id, payload, next_at) SELECT id, ?, ? FROM push_subs WHERE member_id = ?`,
-  ).bind(JSON.stringify({ title: 'FF Sirnitz', body: `Benachrichtigungen funktionieren, ${me.name.split(' ')[0]}!`, url: '/#termine', tag: 'test' }), Date.now(), me.id).run();
+    `INSERT INTO push_queue (sub_id, payload, next_at) SELECT id, ?, ? FROM (${MY_SUBS})`,
+  ).bind(JSON.stringify({ title: 'FF Sirnitz', body: `Benachrichtigungen funktionieren, ${me.name.split(' ')[0]}!`, url: '/#termine', tag: 'test' }), Date.now(), me.id, c.get('deviceId')).run();
   if (!n.meta.changes) return fail(c, 404, 'Dieses Gerät hat Benachrichtigungen noch nicht eingeschaltet');
   await processQueue(c.env.DB, new URL(c.req.url).origin);
   return c.json({ ok: true });

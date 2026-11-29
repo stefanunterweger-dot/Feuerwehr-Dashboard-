@@ -33,7 +33,7 @@ Wiederherstellungscodes ebenfalls in KeePass ablegen.
 
 ## Schritt 2: Datenbank anlegen
 
-1. Links im Menü **Storage & Databases → D1 SQL Database** (manchmal unter „Workers & Pages“)
+1. Links im Menü **Storage & databases → D1 SQLite Database**
 2. **Create Database**
 3. Name: `ff-sirnitz`
 4. Location: **Western Europe** (falls gefragt)
@@ -43,12 +43,16 @@ Tabellen musst du keine anlegen – das macht die App beim ersten Start selbst.
 
 ## Schritt 3: App mit GitHub verbinden
 
-1. Links **Workers & Pages** → **Create** → Reiter **Pages** → **Connect to Git** (bzw. „Import an existing Git repository“)
+1. Links **Compute → Workers & Pages** → **Create application**.
+   Cloudflare zeigt zuerst den Ablauf für „Workers“ – **den nicht verwenden**. Ganz oben steht klein
+   *„Need to use the legacy Pages workflow? **Continue to Pages**“* → das antippen → **Connect to Git**.
+   (Pages ist weiterhin gratis und voll unterstützt; „legacy“ heißt nur, dass Cloudflare gerade Workers bewirbt.)
 2. GitHub verbinden. Wenn GitHub fragt, welche Repositories: **Only select repositories** → `Feuerwehr-Dashboard-`
 3. Repository `Feuerwehr-Dashboard-` auswählen → **Begin setup**
 4. Einstellungen:
-   - **Project name:** `ff-sirnitz` → daraus wird die Adresse `ff-sirnitz.pages.dev`
-     (falls schon vergeben, z. B. `ff-sirnitz-app`)
+   - **Project name:** `ff-sirnitz` → daraus wird die Adresse `ff-sirnitz.pages.dev`.
+     **Achtung:** Cloudflare schlägt den Repo-Namen vor (`feuerwehr-dashboard`) – den Vorschlag löschen und
+     `ff-sirnitz` eintragen. Der Name lässt sich später **nicht** ändern (nur Projekt löschen und neu anlegen).
    - **Production branch:** `main`
    - **Framework preset:** None
    - **Build command:** `npm run build`
@@ -64,8 +68,9 @@ Im Pages-Projekt `ff-sirnitz` → **Settings**:
    - D1 database: `ff-sirnitz`
    - Speichern
 2. **Variables and Secrets** → **Add**
-   - Type: **Secret**, Name: `APP_SECRET`, Value: aus KeePass → Speichern
+   - Type: **Secret** (nicht „Text“!), Name: `APP_SECRET`, Value: aus KeePass → Speichern
    - Type: **Secret**, Name: `SETUP_CODE`, Value: aus KeePass → Speichern
+   - Danach steht bei beiden „Value encrypted“. Die Werte nie in Chats, Mails oder Screenshots weitergeben.
 
 Danach unter **Deployments** beim obersten Eintrag **⋯ → Retry deployment**, damit die Einstellungen aktiv werden.
 
@@ -85,8 +90,12 @@ Die Einrichtungsseite verschwindet automatisch, sobald es ein Mitglied gibt.
 ## Schritt 6: Kameraden anlegen, Einsatz-Info-Code eintragen, Aushang aufhängen
 
 1. Admin-Bereich → **Mitglieder**: alle Kameraden mit **Vorname, Nachname und Feuerwehrpassnummer** anlegen –
-   einzeln mit **Neu** oder alle auf einmal mit **Liste**: pro Zeile `Vorname; Nachname; Passnummer; Funktion`
-   (die Funktion darf fehlen; Spalten aus Excel kopieren und einfügen geht auch).
+   einzeln mit **Neu** oder alle auf einmal mit **Liste**: pro Zeile
+   `Vorname; Nachname; Passnummer; Funktion; Zuteilung; Telefon`, z. B.
+   `Max; Muster; 123456; Lm; 1. Zug/Atemschutz; 0664 1234567`.
+   Funktion, Zuteilung und Telefon dürfen fehlen; mehrere Gruppen mit `/` trennen (Gruppen: 1. Zug, 2. Zug,
+   Atemschutz, Maschinisten, Kommandantschaft – weitere unter „Gruppen und Benachrichtigungen“). Die **Telefonnummer**
+   braucht es für „Zurücksetzung beantragen“. Spalten aus Excel kopieren und einfügen geht auch.
    Weitere Admins (mindestens zwei sind sinnvoll): Mitglied antippen → Rolle **Administrator**.
 2. Admin-Bereich → **Feuerwehr Einsatz Info**: den **Login-Code** eintragen (oder den ganzen Link
    `https://feuerwehr.einsatz.or.at/l/…` einfügen) → **Speichern**. Der Code gilt für alle – im Live-Tab muss
@@ -106,8 +115,10 @@ Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender 
 
 - **iPhone:** Adresse in **Safari** öffnen → Teilen-Symbol → **Zum Home-Bildschirm** → danach die App
   vom Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
-- **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren** – oder die **Android-App** über den
-  QR-Code am Aushang (Anleitung auf der Download-Seite). Einrichtung der Android-App: siehe [APPS.md](APPS.md).
+- **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren** (oder „Zum Startbildschirm hinzufügen“).
+- **PC:** Adresse in Chrome oder Edge öffnen; über das Installieren-Symbol in der Adresszeile als App ablegen.
+
+Es gibt nur diese eine App (Web-App) – keine Datei zum Herunterladen, kein App Store. Der QR-Code am Aushang öffnet sie.
 
 ## Schritt 8 (optional): BlaulichtSMS verbinden
 
@@ -146,6 +157,12 @@ registrierte Kameraden.
   automatisch veröffentlicht. Damit Cloudflare für andere Branches keine zusätzlichen Adressen anlegt:
   Projekt → **Settings → Builds → Branch control** → automatische Deployments für andere Branches auf
   **None / Keine** stellen.
+- **Mehrere Geräte für Administratoren** (z. B. Handy und PC): Kameraden haben genau ein Gerät, Admins bis zu fünf.
+  Am schon angemeldeten Gerät **Mein Konto (Personen-Symbol oben rechts) → Weiteres Gerät hinzufügen** → es erscheint
+  ein QR-Code mit einem Kopplungscode (10 Minuten gültig, nur einmal). Am neuen Gerät den QR-Code scannen – oder die App
+  öffnen und „Administrator: weiteres Gerät mit Kopplungscode verbinden“ wählen und den Code eintippen.
+  Am iPhone den Code in der App am **Home-Bildschirm** eintippen (nicht in Safari). Unter „Meine Geräte“ siehst du alle
+  deine Geräte und kannst einzelne abmelden. Wer kein Admin mehr ist, behält nur sein zuletzt benutztes Gerät.
 - **Neues oder verlorenes Handy:** Admin-Bereich → Mitglied antippen → **Gerät entfernen**. Danach registriert
   sich der Kamerad am neuen Handy wieder mit Vorname, Nachname und Feuerwehrpassnummer. Das alte Gerät ist
   sofort abgemeldet.

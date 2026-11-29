@@ -208,6 +208,41 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS reset_requests_status ON reset_requests (status, created_at)`,
   ],
+  // Administratoren dürfen mehrere Geräte haben: devices ohne UNIQUE(member_id) neu aufbauen.
+  // Läuft die Migration doppelt (gleichzeitige Instanzen), baut sie die Tabelle einfach nochmal aus dem
+  // aktuellen Stand auf – es geht nichts verloren.
+  [
+    `CREATE TABLE IF NOT EXISTS devices_new (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL
+    )`,
+    `INSERT OR IGNORE INTO devices_new (id, member_id, token_hash, label, created_at, last_seen)
+     SELECT id, member_id, token_hash, label, created_at, last_seen FROM devices`,
+    `DROP TABLE devices`,
+    `ALTER TABLE devices_new RENAME TO devices`,
+    `CREATE INDEX IF NOT EXISTS devices_member ON devices (member_id)`,
+    // Push-Abo ↔ Gerät (Admins mit mehreren Geräten bekommen auf jedem Gerät Benachrichtigungen)
+    `CREATE TABLE IF NOT EXISTS push_sub_device (
+      sub_id TEXT PRIMARY KEY REFERENCES push_subs(id) ON DELETE CASCADE,
+      device_id TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS push_sub_device_device ON push_sub_device (device_id)`,
+    // Kopplungscodes: ein angemeldetes Admin-Gerät schaltet ein weiteres Gerät frei (10 Minuten, einmalig)
+    `CREATE TABLE IF NOT EXISTS pair_codes (
+      code_hash TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`,
+    // Gruppe „Kommandantschaft“ – nur, wenn es sie (auch von Hand angelegt) noch nicht gibt
+    `INSERT OR IGNORE INTO groups (id, name, sort)
+     SELECT 'kommandantschaft', 'Kommandantschaft', COALESCE(MAX(sort), 0) + 1 FROM groups
+     WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'kommandantschaft')`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

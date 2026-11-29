@@ -20,8 +20,7 @@ Einmal **Benachrichtigungen einschalten**: im Reiter Termine („Benachrichtigun
 
 - **iPhone:** nur in der App **am Home-Bildschirm** (ab iOS 16.4), nicht im Safari-Fenster.
 - **Android / PC:** Web-App in Chrome, Edge oder Firefox.
-- **Android-App:** Benachrichtigungen kommen mit einem späteren Update (braucht Googles Gratis-Dienst
-  Firebase Cloud Messaging). Bis dahin für Benachrichtigungen die Web-App verwenden.
+- **Admins mit mehreren Geräten:** auf jedem Gerät einmal einschalten – jedes Gerät bekommt die Nachrichten.
 
 Kosten: keine. Die Schlüssel für die Benachrichtigungen erzeugt der Server beim ersten Gebrauch selbst.
 

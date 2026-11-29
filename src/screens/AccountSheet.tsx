@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Bell, BellOff, LogOut, Smartphone } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Bell, BellOff, LogOut, Plus, Smartphone, Trash2, X } from 'lucide-react';
+import type { OwnDevice, PairCode } from '../../shared/types';
 import { disablePush, enablePush, pushState, testPush, type PushState } from '../lib/push';
-import { errorText } from '../lib/api';
-import { deviceLabel } from '../lib/device';
-import { useAuth } from '../auth';
+import { api, errorText } from '../lib/api';
+import { formatDateTime } from '../lib/format';
+import { useApiError, useAuth } from '../auth';
 import { Sheet } from '../components/Sheet';
 
 /** Initialen für den Avatar: „Max Mustermann“ → „MM“ */
@@ -16,7 +17,6 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
   const { me, logout } = useAuth();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const label = deviceLabel();
 
   const signOut = async () => {
     if (!confirm('Dieses Gerät wirklich abmelden? Danach musst du dich mit Vorname, Nachname und Feuerwehrpassnummer neu registrieren.')) return;
@@ -41,14 +41,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
             <div className="muted small">{[me?.rank, me?.role === 'admin' ? 'Administrator' : ''].filter(Boolean).join(' · ')}</div>
           </div>
         </div>
-        <div className="card inset stack" style={{ gap: 8 }}>
-          <h3><Smartphone /> Dieses Gerät</h3>
-          <div className="device-status"><i className="dot device" aria-hidden="true" /> Registriert{label !== 'Gerät' ? ` · ${label}` : ''}</div>
-          <div className="small muted">
-            Bleibt angemeldet. Neues Handy? Dort einfach mit Vorname, Nachname und Feuerwehrpassnummer
-            registrieren – vorher hier abmelden oder einen Admin bitten, das alte Gerät zu entfernen.
-          </div>
-        </div>
+        <DevicesCard admin={me?.role === 'admin'} />
         <PushCard />
         <button className="btn danger" onClick={() => void signOut()} disabled={busy}><LogOut /> Dieses Gerät abmelden</button>
         <div className="msg error">{error}</div>
@@ -58,12 +51,144 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Eigene Geräte; Administratoren können weitere Geräte per Kopplungscode hinzufügen (bis zu 5) */
+function DevicesCard({ admin }: { admin: boolean }) {
+  const toError = useApiError();
+  const [list, setList] = useState<{ max: number; devices: OwnDevice[] } | null>(null);
+  const [pair, setPair] = useState<PairCode | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(() => api.get<{ max: number; devices: OwnDevice[] }>('/account/devices').then(setList), []);
+  useEffect(() => { load().catch(() => {}); }, [load]);
+
+  const start = async () => {
+    setMsg(null);
+    try {
+      setPair(await api.post<PairCode>('/account/pair'));
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  const remove = async (d: OwnDevice) => {
+    if (!confirm(`„${d.label}“ abmelden? Dieses Gerät muss danach neu gekoppelt werden.`)) return;
+    try {
+      await api.del(`/account/devices/${d.id}`);
+      await load();
+    } catch (err) {
+      setMsg({ ok: false, text: toError(err) });
+    }
+  };
+  const paired = useCallback(() => {
+    setPair(null);
+    setMsg({ ok: true, text: 'Neues Gerät ist verbunden.' });
+  }, []);
+
+  const devices = list?.devices ?? [];
+  const multi = admin || devices.length > 1;
+  return (
+    <div className="card inset stack" style={{ gap: 8 }}>
+      <h3><Smartphone /> {multi ? 'Meine Geräte' : 'Dieses Gerät'}</h3>
+      {multi ? (
+        <div className="list" style={{ boxShadow: 'none' }}>
+          {devices.map(d => (
+            <div key={d.id} className="list-item" style={{ cursor: 'default' }}>
+              <span className="grow" style={{ flex: 1 }}>
+                <div className="title">{d.label || 'Gerät'}{d.current && <> <span className="badge grey">dieses Gerät</span></>}</div>
+                <div className="sub">zuletzt aktiv {formatDateTime(d.lastSeen)}</div>
+              </span>
+              {!d.current && (
+                <button className="icon-btn danger" aria-label={`${d.label} abmelden`} onClick={() => void remove(d)}><Trash2 size={18} /></button>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="device-status"><i className="dot device" aria-hidden="true" /> Registriert{devices[0]?.label ? ` · ${devices[0].label}` : ''}</div>
+      )}
+      {admin ? (
+        pair ? <PairPanel pair={pair} known={devices.length} reload={load} onPaired={paired} onClose={() => setPair(null)} />
+          : (
+            <>
+              <button className="btn secondary" disabled={!list || devices.length >= list.max} onClick={() => void start()}>
+                <Plus /> Weiteres Gerät hinzufügen
+              </button>
+              <div className="small muted">
+                Als Administrator kannst du bis zu {list?.max ?? 5} Geräte nutzen (z. B. Handy und PC). Das neue Gerät wird hier
+                mit einem Kopplungscode freigeschaltet.
+              </div>
+            </>
+          )
+      ) : (
+        <div className="small muted">
+          Bleibt angemeldet. Neues Handy? Dort einfach mit Vorname, Nachname und Feuerwehrpassnummer
+          registrieren – vorher hier abmelden oder einen Admin bitten, das alte Gerät zu entfernen.
+        </div>
+      )}
+      {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+    </div>
+  );
+}
+
+/** QR-Code + Code zum Abtippen; schaut alle paar Sekunden, ob das neue Gerät schon verbunden ist */
+function PairPanel({ pair, known, reload, onPaired, onClose }: {
+  pair: PairCode; known: number; reload: () => Promise<unknown>; onPaired: () => void; onClose: () => void;
+}) {
+  const [qr, setQr] = useState('');
+  const [left, setLeft] = useState(() => pair.expiresAt - Date.now());
+
+  useEffect(() => {
+    let alive = true;
+    import('qrcode')
+      .then(m => m.default.toDataURL(pair.url, { margin: 1, width: 240, errorCorrectionLevel: 'M' }))
+      .then(url => alive && setQr(url))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [pair.url]);
+
+  useEffect(() => {
+    const tick = setInterval(() => setLeft(pair.expiresAt - Date.now()), 1000);
+    const poll = setInterval(() => {
+      void api.get<{ devices: OwnDevice[] }>('/account/devices').then(r => {
+        if (r.devices.length > known) {
+          void reload();
+          onPaired();
+        }
+      }).catch(() => {});
+    }, 4000);
+    return () => { clearInterval(tick); clearInterval(poll); };
+  }, [pair.expiresAt, known, reload, onPaired]);
+
+  const expired = left <= 0;
+  const mm = Math.max(0, Math.floor(left / 60000));
+  const ss = String(Math.max(0, Math.floor((left % 60000) / 1000))).padStart(2, '0');
+  return (
+    <div className="pair-panel stack" style={{ gap: 10 }}>
+      {expired ? (
+        <div className="banner orange">Der Code ist abgelaufen. Bitte einen neuen erzeugen.</div>
+      ) : (
+        <>
+          {qr && <img className="pair-qr" src={qr} width={200} height={200} alt="QR-Code zum Koppeln" />}
+          <div className="pair-code-big num" aria-label={`Kopplungscode ${pair.code.split('').join(' ')}`}>
+            {pair.code.slice(0, 4)}-{pair.code.slice(4)}
+          </div>
+          <div className="small muted center">gültig noch {mm}:{ss} Minuten · nur einmal verwendbar</div>
+          <ol className="steps small">
+            <li>Am neuen Gerät die Kamera auf den QR-Code richten und den Link öffnen – oder die App öffnen und
+              „Administrator: weiteres Gerät mit Kopplungscode verbinden“ wählen und den Code eintippen.</li>
+            <li>iPhone: die App zuerst über Safari zum Home-Bildschirm hinzufügen und <b>dort</b> den Code eintippen.</li>
+          </ol>
+        </>
+      )}
+      <button className="btn ghost small" onClick={onClose}><X /> {expired ? 'Schließen' : 'Abbrechen'}</button>
+    </div>
+  );
+}
+
 const PUSH_TEXT: Record<PushState, string> = {
   on: 'Eingeschaltet – du bekommst Termin-Erinnerungen und Termin-Infos für deine Gruppen.',
   off: 'Ausgeschaltet.',
   denied: 'Im Handy blockiert. Bitte in den Einstellungen des Handys Benachrichtigungen für die App erlauben.',
   'ios-install': 'Am iPhone gehen Benachrichtigungen nur in der App am Home-Bildschirm (Teilen → Zum Home-Bildschirm, ab iOS 16.4).',
-  'native-app': 'In der Android-App kommen Benachrichtigungen mit einem späteren Update – bis dahin die Web-App verwenden.',
   unsupported: 'Dieses Gerät oder dieser Browser unterstützt keine Benachrichtigungen.',
 };
 

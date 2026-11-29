@@ -50,6 +50,21 @@ export interface DeviceInfo {
   lastSeen: number;
 }
 
+/** Eigenes Gerät (Mein Konto) */
+export interface OwnDevice extends DeviceInfo {
+  id: string;
+  /** das Gerät, auf dem man gerade ist */
+  current: boolean;
+}
+
+/** Kopplungscode für ein weiteres Admin-Gerät (10 Minuten gültig, einmalig) */
+export interface PairCode {
+  code: string;
+  expiresAt: number;
+  /** Adresse für den QR-Code: öffnet die App und füllt den Code aus */
+  url: string;
+}
+
 export interface Member extends Me {
   firstName: string;
   lastName: string;
@@ -59,8 +74,10 @@ export interface Member extends Me {
   /** null = alle Kategorien freigegeben */
   quizAccess: string[] | null;
   createdAt: number;
-  /** Registriertes Gerät (max. eines pro Mitglied) */
+  /** Zuletzt benutztes Gerät (Mitglieder: höchstens eines, Administratoren: bis zu 5) */
   device: DeviceInfo | null;
+  /** Anzahl registrierter Geräte */
+  deviceCount: number;
   quizCount: number;
   /** Zuteilungen (Gruppen-IDs) */
   groups: string[];

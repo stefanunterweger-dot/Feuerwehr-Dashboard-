@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, KeyRound, LogIn, Send, Share, SquarePlus } from 'lucide-react';
+import { ChevronRight, KeyRound, Link2, LogIn, Send, Share, SquarePlus } from 'lucide-react';
 import type { Me, RegisterMember } from '../../shared/types';
 import { api, ApiError, errorText } from '../lib/api';
 import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { useAuth } from '../auth';
 import { LoginHero } from '../components/LoginLogos';
 
-type Mode = 'register' | 'emergency' | 'reset';
+type Mode = 'register' | 'emergency' | 'reset' | 'pair';
+
+/** Kopplungscode aus der Adresse (QR-Code „Weiteres Gerät hinzufügen“): ?koppeln=ABCD2345 */
+const codeFromUrl = () => new URLSearchParams(location.search).get('koppeln') ?? '';
 
 /**
  * Gerät registrieren: einmal Vorname, Nachname und Feuerwehrpassnummer eingeben – stimmen die Angaben mit
  * den von den Admins gepflegten Daten überein, bleibt dieses Handy angemeldet.
  * Notfall-Zugang: mit dem Einrichtungscode (SETUP_CODE aus KeePass) als Admin registrieren.
+ * Kopplung: Administratoren schalten weitere Geräte am angemeldeten Gerät mit einem Kopplungscode frei.
  */
 export function RegisterScreen() {
   const { startError, refresh } = useAuth();
-  const [mode, setMode] = useState<Mode>('register');
+  const [mode, setMode] = useState<Mode>(() => (codeFromUrl() ? 'pair' : 'register'));
   const [error, setError] = useState(startError ?? '');
   useEffect(() => setError(startError ?? ''), [startError]);
   // iPhone: Die App vom Home-Bildschirm hat einen eigenen Speicher – deshalb erst installieren, dann registrieren
@@ -27,7 +31,8 @@ export function RegisterScreen() {
   };
 
   const title = needsInstall ? 'App installieren'
-    : mode === 'register' ? 'Gerät registrieren' : mode === 'reset' ? 'Zurücksetzung beantragen' : 'Notfall-Zugang für Admins';
+    : mode === 'register' ? 'Gerät registrieren' : mode === 'reset' ? 'Zurücksetzung beantragen'
+      : mode === 'pair' ? 'Weiteres Gerät koppeln' : 'Notfall-Zugang für Admins';
 
   return (
     <div className="login">
@@ -41,6 +46,8 @@ export function RegisterScreen() {
           <RegisterForm setError={setError} />
         ) : mode === 'reset' ? (
           <ResetForm setError={setError} onBack={() => switchMode('register')} />
+        ) : mode === 'pair' ? (
+          <PairForm setError={setError} onBack={() => switchMode('register')} />
         ) : (
           <EmergencyFlow setError={setError} />
         )}
@@ -55,9 +62,12 @@ export function RegisterScreen() {
             <button type="button" className="link small" onClick={() => switchMode('reset')}>
               Neues Handy oder Daten vergessen? Zurücksetzung beantragen
             </button>
+            <button type="button" className="link small" onClick={() => switchMode('pair')}>
+              <Link2 /> Administrator: weiteres Gerät mit Kopplungscode verbinden
+            </button>
           </div>
         )}
-        {!needsInstall && mode !== 'reset' && (
+        {!needsInstall && mode !== 'reset' && mode !== 'pair' && (
           <button type="button" className="link small"
             onClick={() => switchMode(mode === 'register' ? 'emergency' : 'register')}>
             {mode === 'register' ? <><KeyRound /> Notfall-Zugang für Admins</> : 'Zurück zur normalen Registrierung'}
@@ -153,6 +163,12 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
             {requested ? <> {requested}</> : <> Hast du das alte Handy noch: dort unter „Mein Konto → Dieses Gerät abmelden“. Sonst die Admins um Freigabe bitten:</>}
           </div>
           {!requested && (
+            <div className="small">
+              Administratoren können mehrere Geräte nutzen: am bereits angemeldeten Gerät unter „Mein Konto → Weiteres Gerät
+              hinzufügen“ einen Kopplungscode erzeugen.
+            </div>
+          )}
+          {!requested && (
             <button type="button" className="btn small" disabled={busy} onClick={() => void requestReset()}>Admin um Freigabe bitten</button>
           )}
         </div>
@@ -160,6 +176,49 @@ function RegisterForm({ setError }: { setError: (s: string) => void }) {
       <button className="btn" disabled={busy}><LogIn /> {busy ? 'Prüfe …' : 'Gerät registrieren'}</button>
     </form>
   );
+}
+
+/** Weiteres Gerät eines Administrators: Kopplungscode vom bereits angemeldeten Gerät eingeben */
+function PairForm({ setError, onBack }: { setError: (s: string) => void; onBack: () => void }) {
+  const { signedIn } = useAuth();
+  const [code, setCode] = useState(() => formatPair(codeFromUrl()));
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.length !== 8) return setError('Bitte den 8-stelligen Kopplungscode eingeben.');
+    setBusy(true);
+    setError('');
+    try {
+      signedIn(await api.post<Me>('/register/pair', { code: clean, deviceLabel: deviceLabel() }));
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="stack" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); void submit(); }}>
+      <p className="small muted" style={{ margin: 0 }}>
+        Nur für Administratoren: Am bereits angemeldeten Gerät unter <b>Mein Konto → Weiteres Gerät hinzufügen</b> einen
+        Kopplungscode erzeugen und hier eingeben (oder den QR-Code scannen). Der Code gilt 10 Minuten.
+      </p>
+      <div className="field">
+        <label htmlFor="p-code">Kopplungscode</label>
+        <input id="p-code" className="input num pair-code" value={code} onChange={e => setCode(formatPair(e.target.value))}
+          placeholder="ABCD-2345" autoCapitalize="characters" autoComplete="one-time-code" spellCheck={false} maxLength={9} enterKeyHint="go" />
+      </div>
+      <button className="btn" disabled={busy}><Link2 /> {busy ? 'Koppeln …' : 'Gerät koppeln'}</button>
+      <button type="button" className="btn ghost" onClick={onBack}>Zurück</button>
+    </form>
+  );
+}
+
+/** „abcd2345“ → „ABCD-2345“ */
+function formatPair(v: string): string {
+  const c = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return c.length > 4 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
 }
 
 /** Zurücksetzung beantragen: Vorname, Nachname, Telefonnummer – die Antwort ist immer gleich */

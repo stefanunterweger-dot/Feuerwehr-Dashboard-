@@ -137,7 +137,9 @@ function MemberList({ members, groups, onSelect, empty }: { members: Member[]; g
           <span className="grow" style={{ flex: 1, minWidth: 0 }}>
             <div className="title">{m.name} {m.role === 'admin' && <span className="badge">Admin</span>}</div>
             <div className="sub">
-              {[m.rank, m.device ? `${m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}` : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
+              {[m.rank, m.device
+                ? `${m.deviceCount > 1 ? `${m.deviceCount} Geräte, zuletzt ${m.device.label}` : m.device.label}, zuletzt aktiv ${formatDateTime(m.device.lastSeen)}`
+                : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
             </div>
             {m.groups.length > 0 && <div className="sub" style={{ fontWeight: 600 }}>{m.groups.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ')}</div>}
             {!m.passNumber && <div className="sub warn"><TriangleAlert aria-hidden="true" /> Feuerwehrpassnummer fehlt</div>}
@@ -149,20 +151,16 @@ function MemberList({ members, groups, onSelect, empty }: { members: Member[]; g
   );
 }
 
-/** Aushang für das Feuerwehrhaus: QR-Codes für die Web-App und die Android-App (kein Geheimnis – angemeldet wird mit Passnummer) */
+/** Aushang für das Feuerwehrhaus: QR-Code für die Web-App (kein Geheimnis – angemeldet wird mit Passnummer) */
 function QrCard() {
-  const [codes, setCodes] = useState<{ web: string; android: string } | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [printing, setPrinting] = useState(false);
   const web = appUrl();
-  const android = `${location.origin}/app/android/`;
 
   useEffect(() => {
-    const opts = { margin: 1, width: 640, errorCorrectionLevel: 'M' as const };
-    Promise.all([QRCode.toDataURL(web, opts), QRCode.toDataURL(android, opts)])
-      .then(([w, a]) => setCodes({ web: w, android: a }))
-      .catch(() => setCodes(null));
-  }, [web, android]);
+    QRCode.toDataURL(web, { margin: 1, width: 640, errorCorrectionLevel: 'M' }).then(setCode).catch(() => setCode(null));
+  }, [web]);
 
   useEffect(() => {
     if (!printing) return;
@@ -173,7 +171,7 @@ function QrCard() {
   }, [printing]);
 
   const share = async () => {
-    const text = `FF Sirnitz Einsatz-App\nWeb-App (iPhone und alle Geräte): ${web}\nAndroid-App: ${android}\nÖffnen, installieren und mit Vorname, Nachname und Feuerwehrpassnummer registrieren.`;
+    const text = `FF Sirnitz Einsatz-App: ${web}\nÖffnen, zum Home-Bildschirm hinzufügen und mit Vorname, Nachname und Feuerwehrpassnummer registrieren.`;
     try {
       if (navigator.share) await navigator.share({ title: 'FF Sirnitz App', text });
       else { await navigator.clipboard.writeText(text); setMsg('Text kopiert.'); }
@@ -186,27 +184,26 @@ function QrCard() {
     <div className="card stack">
       <h3><QrCode /> Aushang Feuerwehrhaus</h3>
       <p className="small muted" style={{ margin: 0 }}>
-        Die QR-Codes öffnen die Web-App bzw. laden die Android-App. Registrieren kann sich nur, wer mit Vorname,
-        Nachname und Feuerwehrpassnummer hier in der Mitgliederliste steht.
+        Der QR-Code öffnet die App. Registrieren kann sich nur, wer mit Vorname, Nachname und Feuerwehrpassnummer
+        hier in der Mitgliederliste steht.
       </p>
-      {codes && (
+      {code && (
         <div className="qr-pair">
-          <figure><img src={codes.web} alt="QR-Code Web-App" /><figcaption>Web-App<br /><span>iPhone & alle Geräte</span></figcaption></figure>
-          <figure><img src={codes.android} alt="QR-Code Android-App" /><figcaption>Android-App<br /><span>Anleitung & Download</span></figcaption></figure>
+          <figure><img src={code} alt="QR-Code der App" /><figcaption>FF Sirnitz App<br /><span>iPhone, Android & PC</span></figcaption></figure>
         </div>
       )}
       <div className="btn-row">
-        <button className="btn secondary" disabled={!codes} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
-        <button className="btn secondary" onClick={() => void share()}><Share2 /> Links teilen</button>
+        <button className="btn secondary" disabled={!code} onClick={() => setPrinting(true)}><Printer /> Drucken</button>
+        <button className="btn secondary" onClick={() => void share()}><Share2 /> Link teilen</button>
       </div>
       {msg && <div className="msg ok">{msg}</div>}
-      {printing && codes && createPortal(<Poster codes={codes} web={web} />, document.body)}
+      {printing && code && createPortal(<Poster code={code} web={web} />, document.body)}
     </div>
   );
 }
 
-/** Druckansicht A4: QR-Codes mit kurzer Anleitung */
-function Poster({ codes, web }: { codes: { web: string; android: string }; web: string }) {
+/** Druckansicht A4: QR-Code mit kurzer Anleitung */
+function Poster({ code, web }: { code: string; web: string }) {
   return (
     <div className="print-poster">
       <img className="poster-logos" src={posterLogos} alt="" />
@@ -214,17 +211,13 @@ function Poster({ codes, web }: { codes: { web: string; android: string }; web: 
       <p className="lead">QR-Code mit der Handy-Kamera scannen</p>
       <div className="poster-qr">
         <figure>
-          <img src={codes.web} alt="" />
-          <figcaption><b>Web-App</b><br />iPhone & alle Geräte</figcaption>
-        </figure>
-        <figure>
-          <img src={codes.android} alt="" />
-          <figcaption><b>Android-App</b><br />herunterladen & installieren</figcaption>
+          <img src={code} alt="" />
+          <figcaption><b>FF Sirnitz App</b><br />iPhone, Android & PC</figcaption>
         </figure>
       </div>
       <ol>
-        <li><b>iPhone:</b> Web-App öffnen → <b>Teilen → Zum Home-Bildschirm</b> → App am Home-Bildschirm öffnen</li>
-        <li><b>Android:</b> Android-App laden und installieren (einmalig „Installieren aus dieser Quelle“ erlauben) – oder die Web-App über Chrome-Menü → „App installieren“</li>
+        <li><b>iPhone:</b> in Safari öffnen → <b>Teilen → Zum Home-Bildschirm</b> → App am Home-Bildschirm öffnen</li>
+        <li><b>Android:</b> in Chrome öffnen → Menü <b>⋮ → App installieren</b> (oder „Zum Startbildschirm hinzufügen“)</li>
         <li>In der App <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig. Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
       </ol>
       <p className="code">{web.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
@@ -470,7 +463,8 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
   }));
 
   const removeDevice = () => {
-    if (!confirm(`Gerät von ${member.name} entfernen? Das Gerät ist sofort abgemeldet; danach kann ${member.name} ein Gerät neu registrieren.`)) return;
+    const what = member.deviceCount > 1 ? `Alle ${member.deviceCount} Geräte` : 'Gerät';
+    if (!confirm(`${what} von ${member.name} entfernen? Sofort abgemeldet; danach kann ${member.name} ein Gerät neu registrieren.`)) return;
     void run(() => api.del(`/members/${member.id}/device`));
   };
 
@@ -494,15 +488,15 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
         </div>
 
         <div className="card inset stack">
-          <h3><Smartphone /> Gerät</h3>
+          <h3><Smartphone /> {member.deviceCount > 1 ? `Geräte (${member.deviceCount})` : 'Gerät'}</h3>
           {member.device ? (
             <>
-              <div className="kv"><span className="k">Gerät</span><span className="v">{member.device.label}</span></div>
+              <div className="kv"><span className="k">{member.deviceCount > 1 ? 'Zuletzt benutzt' : 'Gerät'}</span><span className="v">{member.device.label}</span></div>
               <div className="kv"><span className="k">Registriert</span><span className="v">{formatDateTime(member.device.createdAt)}</span></div>
               <div className="kv"><span className="k">Zuletzt aktiv</span><span className="v">{formatDateTime(member.device.lastSeen)}</span></div>
               {self
-                ? <div className="small muted">Dein eigenes Gerät meldest du unter „Mein Konto“ ab.</div>
-                : <button className="btn danger" onClick={removeDevice}><Trash2 /> Gerät entfernen</button>}
+                ? <div className="small muted">Deine eigenen Geräte verwaltest du unter „Mein Konto“.</div>
+                : <button className="btn danger" onClick={removeDevice}><Trash2 /> {member.deviceCount > 1 ? 'Alle Geräte entfernen' : 'Gerät entfernen'}</button>}
             </>
           ) : (
             <div className="small muted">

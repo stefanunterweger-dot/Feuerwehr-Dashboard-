@@ -38,8 +38,8 @@ Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlo
 - **Rettungskarten:** eigene Liste mit Links auf die offiziellen Hersteller-PDFs (`data/rettungskarten/`), Anzeige in
   der App mit pdf.js über einen Durchreich-Abruf am Server (nur registrierte Geräte, freigegebene Quellen, keine
   Speicherung), Kennzeichenabfrage über den Teilungs-Link von feuerwehrapp.at – siehe [docs/RETTUNGSKARTEN.md](docs/RETTUNGSKARTEN.md)
-- **Apps:** Android- und iPhone-Projekt mit Capacitor (zeigen die Web-App an), Android-App wird von GitHub gebaut und
-  kostenlos über die eigene Seite verteilt – siehe [docs/APPS.md](docs/APPS.md)
+- **Nur eine App:** die Web-App (PWA) – am iPhone, Android-Handy und PC zum Home-Bildschirm hinzufügen;
+  der QR-Code am Aushang öffnet sie. Keine App-Store-Apps, keine APK-Dateien.
 - **Offline:** Der Service Worker speichert beim ersten Öffnen die ganze App inkl. Gefahrgut-Daten; Termine, Quiz
   und Einstellungen kommen ohne Netz aus dem zuletzt geladenen Stand
 - **Sicherheit:** Content-Security-Policy und weitere Header in `public/_headers`

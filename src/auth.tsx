@@ -94,7 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setOffline(false);
     setStartError(null);
     setPhase('ready');
-    if (/#\/r\//.test(location.hash)) history.replaceState(null, '', location.pathname); // Code aus der Adresse entfernen
+    // Codes aus der Adresse entfernen (alter QR-Link, Kopplungscode)
+    if (/#\/r\//.test(location.hash) || location.search.includes('koppeln=')) history.replaceState(null, '', location.pathname);
   }, []);
 
   const logout = useCallback(async () => {

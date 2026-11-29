@@ -2,11 +2,10 @@ import { api } from './api';
 import { isIos, isStandalone } from './device';
 
 // Benachrichtigungen (Web-Push): Termin-Erinnerungen und Termin-Infos.
-// iPhone: erst ab iOS 16.4 und nur in der App am Home-Bildschirm. Android-App (Capacitor): kommt später.
+// iPhone: erst ab iOS 16.4 und nur in der App am Home-Bildschirm.
 
-export type PushState = 'unsupported' | 'ios-install' | 'native-app' | 'denied' | 'off' | 'on';
+export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
 
-const isNativeApp = () => !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
 
 function supported() {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -20,7 +19,6 @@ function keyBytes(b64: string): Uint8Array<ArrayBuffer> {
 }
 
 export async function pushState(): Promise<PushState> {
-  if (isNativeApp()) return 'native-app';
   if (!supported()) return isIos() && !isStandalone() ? 'ios-install' : 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   const reg = await navigator.serviceWorker.getRegistration();

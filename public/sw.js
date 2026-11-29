@@ -42,8 +42,6 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  // Download-/Anleitungsseiten für die Apps (/app/…) sind eigene Seiten – nicht als App-Seite speichern
-  if (url.pathname.startsWith('/app/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith((async () => {

@@ -242,6 +242,31 @@ await step('Abmelden entfernt das eigene Gerät', async () => {
   assert.equal((await admin('GET', '/members')).data.find(m => m.id === annaId).device, null);
 });
 
+await step('Admins: weiteres Gerät nur per Kopplungscode (einmalig), Abmelden betrifft nur ein Gerät', async () => {
+  const pc = device();
+  assert.equal((await pc('POST', '/register/pair', { code: 'ABCD-EFGH' })).status, 403, 'falscher Code');
+  const code = (await admin('POST', '/account/pair', {})).data.code;
+  assert.match(code, /^[A-Z0-9]{8}$/);
+  const r = await pc('POST', '/register/pair', { code: code.slice(0, 4) + '-' + code.slice(4).toLowerCase(), deviceLabel: 'PC' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.role, 'admin');
+  assert.equal((await device()('POST', '/register/pair', { code })).status, 403, 'Code nur einmal gültig');
+  const own = (await admin('GET', '/account/devices')).data;
+  assert.equal(own.devices.length, 2);
+  assert.equal(own.devices.filter(d => d.current).length, 1);
+  assert.equal((await admin('GET', '/members')).data.find(m => m.role === 'admin' && m.deviceCount === 2) !== undefined, true);
+  // Mitglieder können nicht koppeln
+  const anna = device();
+  assert.equal((await anna('POST', '/register', { ...ANNA, lastName: 'Größer' })).status, 200);
+  assert.equal((await anna('POST', '/account/pair', {})).status, 403);
+  assert.equal((await anna('POST', '/logout', {})).status, 200);
+  // zweites Admin-Gerät abmelden: das erste bleibt angemeldet
+  assert.equal((await pc('POST', '/logout', {})).status, 200);
+  assert.equal((await pc('GET', '/me')).status, 401);
+  assert.equal((await admin('GET', '/me')).status, 200);
+  assert.equal((await admin('GET', '/account/devices')).data.devices.length, 1);
+});
+
 let maxNow;
 await step('Rettungskarten: Fahrzeuge ergänzen (nur Admin), Abruf nur von freigegebenen Quellen', async () => {
   await admin('DELETE', '/members/' + maxId + '/device');
@@ -306,7 +331,7 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
 
 await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', async () => {
   const g = (await maxNow('GET', '/groups')).data;
-  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten']);
+  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten', 'Kommandantschaft']);
   assert.deepEqual(g.mine, []);
   assert.equal((await maxNow('POST', '/admin/groups', { name: 'Jugend' })).status, 403);
   const jugend = (await admin('POST', '/admin/groups', { name: 'Jugend' })).data.id;
@@ -316,7 +341,7 @@ await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', as
   assert.deepEqual((await maxNow('GET', '/groups')).data.mine.sort(), ['atemschutz', 'zug1']);
   assert.deepEqual((await admin('GET', '/members')).data.find(m => m.id === maxId).groups.sort(), ['atemschutz', 'zug1']);
   assert.equal((await admin('DELETE', '/admin/groups/' + jugend)).status, 200);
-  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 4);
+  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 5);
 });
 
 await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit einstellbar', async () => {
