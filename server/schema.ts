@@ -320,6 +320,15 @@ const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX IF NOT EXISTS broadcasts_sent ON broadcasts (sent_at)`,
   ],
+  // Gruppen „Einsatzgruppe“ und „Chargen“ (Zug-Tabelle der FF, Übungsplan) – nur, wenn es sie noch nicht gibt
+  [
+    `INSERT OR IGNORE INTO groups (id, name, sort)
+     SELECT 'einsatzgruppe', 'Einsatzgruppe', COALESCE(MAX(sort), 0) + 1 FROM groups
+     WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'einsatzgruppe')`,
+    `INSERT OR IGNORE INTO groups (id, name, sort)
+     SELECT 'chargen', 'Chargen', COALESCE(MAX(sort), 0) + 1 FROM groups
+     WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'chargen')`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

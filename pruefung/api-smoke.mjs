@@ -405,7 +405,7 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
 
 await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', async () => {
   const g = (await maxNow('GET', '/groups')).data;
-  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten', 'Kommandantschaft']);
+  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten', 'Kommandantschaft', 'Einsatzgruppe', 'Chargen']);
   assert.deepEqual(g.mine, []);
   assert.equal((await maxNow('POST', '/admin/groups', { name: 'Jugend' })).status, 403);
   const jugend = (await admin('POST', '/admin/groups', { name: 'Jugend' })).data.id;
@@ -425,7 +425,7 @@ await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', as
   assert.ok(!(await admin('GET', '/groups')).data.mine.includes(jugend));
   assert.equal((await admin('PUT', '/admin/groups/nix/members', { memberIds: [] })).status, 404);
   assert.equal((await admin('DELETE', '/admin/groups/' + jugend)).status, 200);
-  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 5);
+  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 7);
 });
 
 await step('Gruppen: einzelne Person hinzufügen/entfernen; Listen-Import ergänzt die Zuteilung schon angelegter Mitglieder', async () => {
