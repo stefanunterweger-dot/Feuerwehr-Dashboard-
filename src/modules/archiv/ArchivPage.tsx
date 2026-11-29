@@ -40,7 +40,11 @@ function zusagen(e: ArchiveEntry): { yes: number; outOf: number } | null {
   if (e.responders.length) {
     return { yes: e.responders.filter(r => r.participation === 'yes').length, outOf: e.alertedCount ?? e.responders.length };
   }
-  if (e.counts) return { yes: e.counts.yes, outOf: e.alertedCount ?? e.counts.yes + e.counts.no + e.counts.other + e.counts.pending };
+  if (e.counts) {
+    const outOf = e.alertedCount ?? e.counts.yes + e.counts.no + e.counts.other + e.counts.pending;
+    // „0 von 0“: über BlaulichtSMS wurde niemand alarmiert (z. B. nur Leitstellen-Gruppe) → nichts anzeigen
+    return outOf > 0 || e.counts.yes > 0 ? { yes: e.counts.yes, outOf } : null;
+  }
   return null;
 }
 
@@ -126,7 +130,7 @@ export function ArchivPage(_props: PageProps) {
   const current = selected ? data?.entries.find(e => e.id === selected) ?? null : null;
 
   const remove = async (e: ArchiveEntry) => {
-    if (!confirm(`Einsatz „${e.title}“ vom ${formatDateTime(e.startedAt)} aus dem Archiv löschen?`)) return;
+    if (!confirm(`Einsatz „${essentials(e).headline}“ vom ${formatDateTime(e.startedAt)} aus dem Archiv löschen?`)) return;
     try {
       await api.del(`/admin/einsaetze/${e.id}`);
       back();
@@ -238,7 +242,8 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
   const title = useRef<HTMLHeadingElement>(null);
   // Screenreader/Tastatur: beim Öffnen mit dem Wesentlichen beginnen (ohne einem gedrückten Knopf den Fokus zu nehmen)
   useEffect(() => {
-    if (!document.activeElement || document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+    const a = document.activeElement as HTMLButtonElement | null;
+    if (!a || a === document.body || a.disabled) title.current?.focus({ preventScroll: true });
   }, [e.id]);
   const named = e.responders.length > 0;
   const fwei = e.sources.includes('einsatzinfo');
@@ -280,7 +285,7 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
       </section>
 
       {/* 3. Alarmierte Gruppen und Rückmeldungen */}
-      {(e.groups.length > 0 || ess.units || named || e.counts) && (
+      {(e.groups.length > 0 || ess.units || named || (e.counts && z)) && (
         <section className="card stack" aria-label="Alarmierung und Rückmeldungen">
           {e.groups.length > 0 && (
             <div>
@@ -290,7 +295,7 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
           )}
           {ess.units && <div><div className="field-label">Alarmierte Einheiten</div>{ess.units}</div>}
           {named && <Responders list={e.responders} alerted={e.alertedCount} />}
-          {!named && e.counts && (
+          {!named && e.counts && z && (
             <div className="zusagen-head">
               <span>Zusagen <b className="num">{e.counts.yes} / {z?.outOf ?? 0}</b></span>
               <span className="small">{e.counts.no} abgesagt{e.counts.other ? ` · ${e.counts.other} sonstige` : ''} · {e.counts.pending} ohne Rückmeldung · keine Namen im Export</span>

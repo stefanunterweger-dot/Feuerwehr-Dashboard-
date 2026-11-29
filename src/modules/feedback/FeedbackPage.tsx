@@ -30,7 +30,7 @@ export function FeedbackPage(_props: PageProps) {
     <div className="stack">
       <h2 className="page-title">Feedback</h2>
       {error && <div className="banner red">{error}</div>}
-      <NewFeedback onSent={load} />
+      {!admin && <NewFeedback onSent={load} />}
       {admin && <AdminPushHint />}
       {admin && list?.inbox && (
         <>
@@ -42,7 +42,9 @@ export function FeedbackPage(_props: PageProps) {
           ) : <div className="empty">Noch keine Meldungen.</div>}
         </>
       )}
-      {list && list.mine.length > 0 && (
+      {/* Admins: zuerst der Eingang (dorthin führt die Push-Benachrichtigung), dann das Formular; eigene Meldungen stehen im Eingang („du“) */}
+      {admin && <NewFeedback onSent={load} />}
+      {list && !list.inbox && list.mine.length > 0 && (
         <>
           <h3 className="section-head">Meine Meldungen <span className="count">{list.mine.length}</span></h3>
           <div className="stack" style={{ gap: 8 }}>
@@ -149,6 +151,7 @@ function InboxItem({ item, onChanged }: { item: FeedbackItem; onChanged: () => v
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const act = async (fn: () => Promise<unknown>) => {
+    setError('');
     try {
       await fn();
       setEditing(false);

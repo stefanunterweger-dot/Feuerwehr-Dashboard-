@@ -33,8 +33,8 @@ export interface AlarmFacts {
 const CATEGORY: Record<string, string> = { B: 'Brandeinsatz', T: 'Technischer Einsatz', S: 'Schadstoffeinsatz' };
 const LEVEL = /^([BTS])(\d)?(?=\s|,|$)[\s,]*(.*)$/;
 const DATE_LINE = /^\d{1,2}\.\d{1,2}\.\d{4}\s+\d{1,2}:\d{2}(:\d{2})?$/;
-/** Freitext-Alarm „T1 Weppernigweg 6“: der Rest nach dem Kürzel ist eine Adresse */
-const STREET = /(weg|stra(ß|ss)e|gasse|platz|allee|siedlung)(\s+\d+[a-z]?)?$/i;
+/** Freitext-Alarm „T1 Ölspur Weppernigweg 6“: nur die Straße am Ende (samt Hausnummer) ist der Ort */
+const STREET = /(?:^|\s)((?:St\.\s*)?(?:\S{3,}(?:weg|stra(?:ß|ss)e|gasse|platz|allee|siedlung)|[A-ZÄÖÜ]\S+\s+(?:Weg|Stra(?:ß|ss)e|Gasse|Platz|Allee|Siedlung))(?:\s+\d+[a-zA-Z]?)?)$/;
 
 /** Kürzel am Anfang eines Stichworts („T2“, „B4 Wohnhausbrand“, „T UNWETTER 1“) */
 export function splitLevel(s: string): { level: string; category: string; keyword: string } {
@@ -50,7 +50,8 @@ export function parseAlarmText(text: string): AlarmFacts {
   const skipEmpty = () => { while (i < lines.length && !lines[i]) i++; };
   skipEmpty();
   // „Stiller Alarm für …“, „Sirenenalarm für …“, „Probealarm für …“
-  const kind = lines[i]?.match(/^(.*?alarm)\s+für\b/i);
+  // eine Zeile mit Einsatzart-Kürzel (z. B. „B2 Brandmeldealarm für …“) ist nie die Alarmart-Zeile
+  const kind = LEVEL.test(lines[i] ?? '') ? null : lines[i]?.match(/^(.*?alarm)\s+für\b/i);
   if (kind) { out.kind = kind[1].trim(); i++; }
   skipEmpty();
   const head = lines[i]?.match(/einsatzmeldung:?\s*(.*)$/i);
@@ -84,7 +85,10 @@ export function parseAlarmText(text: string): AlarmFacts {
     if (alarmed) { section = 'units'; if (alarmed[1]) units.push(alarmed[1]); continue; }
     const info = l.match(/^zusatzinfo(?:rmation)?:?\s*(.*)$/i);
     if (info) { section = 'extra'; if (info[1]) extra.push(info[1]); continue; }
-    if (section === 'place') out.place.push(l.replace(/\s+km$/i, '')); // „L65 Hochrindl Straße km“ ohne Wert
+    if (section === 'place') {
+      if (/^lawz$/i.test(l)) continue; // Platzhalter der Leitstelle statt Ort
+      out.place.push(l.replace(/\s+km$/i, '')); // „L65 Hochrindl Straße km“ ohne Wert
+    }
     else if (section === 'units') units.push(l);
     else extra.push(l);
   }
@@ -139,13 +143,14 @@ export function essentials(e: ArchiveEntry): Essentials {
   const stored = [e.address, e.municipality].filter(Boolean).join(', ');
   let parsedPlace = lawz ? a!.place.join(', ') : '';
   // Freitext-Alarm „T1 Weppernigweg 6“ (ohne LAWZ-Aufbau): der Rest nach dem Kürzel ist die Adresse
-  if (!parsedPlace && !stored && category && keyword && STREET.test(keyword) && !/einsatzmeldung/i.test(e.alarmText)) {
-    parsedPlace = keyword;
-    keyword = '';
+  const street = !parsedPlace && category && keyword && !/einsatzmeldung/i.test(e.alarmText) ? keyword.match(STREET) : null;
+  if (street) {
+    parsedPlace = street[1];
+    keyword = keyword.slice(0, street.index).trim();
   }
   const place = parsedPlace || stored;
-  const firstPlace = place.split(',')[0].trim();
-  const headline = keyword || category || (handTitle ? e.title : '') || (firstPlace ? `Einsatz ${firstPlace}` : e.title || 'Einsatz');
+  // Leitstelle ohne Stichwort: ehrlich so benennen (der Ort steht darunter)
+  const headline = keyword || category || (handTitle ? e.title : '') || (lawz ? 'Alarm ohne Stichwort' : e.title || 'Einsatz');
   return {
     level, category: keyword ? category : '',
     headline,

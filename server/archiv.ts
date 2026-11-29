@@ -87,10 +87,11 @@ export function toEntry(r: ArchiveRow): ArchiveEntry {
  * "Stiller Alarm für FF Sirnitz\nLAWZ Einsatzmeldung:\nT UNWETTER 1, Baum auf Fahrbahn\n\nL65 …" → "T UNWETTER 1, Baum auf Fahrbahn"
  */
 export function titleFromText(text: string): string {
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  // leere Zeilen erst nach dem Kopf überspringen: eine leere Stichwortzeile ergibt einen leeren Titel (nicht die Ortszeile)
+  const lines = text.split(/\r?\n/).map(l => l.trim());
   const i = lines.findIndex(l => /einsatzmeldung:?$/i.test(l));
-  if (i >= 0 && lines[i + 1]) return lines[i + 1].slice(0, 200);
-  return (lines[0] ?? '').slice(0, 200);
+  if (i >= 0) return (lines[i + 1] ?? '').slice(0, 200);
+  return (lines.find(Boolean) ?? '').slice(0, 200);
 }
 
 async function sha(text: string): Promise<string> {

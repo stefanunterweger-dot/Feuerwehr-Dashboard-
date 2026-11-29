@@ -483,6 +483,12 @@ await step('Feedback: Kamerad meldet, nur Admins sehen den Eingang und erledigen
   assert.equal(after.status, 'done');
   assert.equal(after.reply, 'Behoben in der Suche');
   assert.equal(after.doneBy, 'Test Admin');
+  // „Wieder offen“ lässt den Verfasser der Antwort stehen
+  assert.equal((await admin('PUT', '/admin/feedback/' + item.id, { status: 'open' })).status, 200);
+  const reopened = (await maxNow('GET', '/feedback')).data.mine.find(i => i.id === item.id);
+  assert.equal(reopened.status, 'open');
+  assert.equal(reopened.doneBy, 'Test Admin');
+  assert.equal(reopened.reply, 'Behoben in der Suche');
   assert.equal((await admin('DELETE', '/admin/feedback/' + item.id)).status, 200);
   assert.equal((await maxNow('GET', '/feedback')).data.mine.length, 1);
 });

@@ -1298,11 +1298,8 @@ app.post('/feedback', async c => {
     ).bind(JSON.stringify({ title: `Feedback: ${kind}`, body: `${me.name}${area ? ` (${area})` : ''}: ${short}`, url: '/#feedback', tag: `feedback-${id}` }), now, me.id).run();
     await processQueue(c.env.DB, origin);
   };
-  try {
-    c.executionCtx.waitUntil(notify().catch(() => {}));
-  } catch {
-    void notify().catch(() => {});
-  }
+  // abwarten (wie bei Terminen): sonst kann der Hintergrund-Versand parallel dieselben Nachrichten nochmal schicken
+  await notify().catch(() => {});
   return c.json({ id });
 });
 
@@ -1310,9 +1307,14 @@ app.post('/feedback', async c => {
 app.put('/admin/feedback/:id', async c => {
   const b = await body<{ status: string; reply: string }>(c);
   const done = b.status === 'done';
+  const reply = b.reply === undefined ? null : str(b.reply, 1000);
+  // done_by = wer die Antwort geschrieben hat – nur bei geänderter Antwort neu setzen, ein Statuswechsel lässt es stehen
   const res = await c.env.DB.prepare(
-    `UPDATE feedback SET status = ?, reply = COALESCE(?, reply), done_by = ?, done_at = ? WHERE id = ?`,
-  ).bind(done ? 'done' : 'open', b.reply === undefined ? null : str(b.reply, 1000), done ? c.get('user').name : '', done ? Date.now() : null, c.req.param('id')).run();
+    `UPDATE feedback SET status = ?4, done_at = ?5,
+       done_by = CASE WHEN ?1 IS NOT NULL AND ?1 != reply THEN ?2 ELSE done_by END,
+       reply = COALESCE(?1, reply)
+     WHERE id = ?3`,
+  ).bind(reply, c.get('user').name, c.req.param('id'), done ? 'done' : 'open', done ? Date.now() : null).run();
   if (!res.meta.changes) return fail(c, 404, 'Meldung nicht gefunden');
   return c.json({ ok: true });
 });

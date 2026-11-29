@@ -1053,6 +1053,7 @@ a.link svg { width: 16px; height: 16px; }
 .ess-kind { padding: 3px 8px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); }
 .ess-kind.siren { background: var(--brand-tint); color: var(--brand-ink); }
 .ess-title { margin: 0; font: 700 24px/1.2 var(--font); letter-spacing: 0; text-transform: none; color: var(--text); overflow-wrap: anywhere; }
+.ess-title:focus { outline: none; } /* nur Fokus-Anker für Screenreader/Tastatur */
 .ess-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 4px 0 0; padding-top: 10px; border-top: 1px solid var(--border); }
 .ess-facts dt { font: 600 13px/22px var(--font-cond); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
 .ess-facts dd { margin: 0; font: 600 16px/22px var(--font); color: var(--text); overflow-wrap: anywhere; }
@@ -1109,7 +1110,7 @@ a.link svg { width: 16px; height: 16px; }
 .fb-status { margin-left: auto; font: 700 12px/1 var(--font-cond); letter-spacing: 0.06em; text-transform: uppercase; }
 .fb-status.open { color: var(--warning-ink); }
 .fb-status.done { color: var(--success-ink); }
-.fb-card.done { opacity: 0.8; }
+.fb-card.done > .pre-line, .fb-card.done > .fb-author { color: var(--text-2); }
 .fb-author { font: 700 15px/1.3 var(--font); }
 .fb-reply { font-size: 14px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); }
 .fb-actions { flex-wrap: wrap; align-items: center; }
