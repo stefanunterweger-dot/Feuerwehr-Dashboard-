@@ -266,13 +266,19 @@ await step('Rettungskarten: Fahrzeuge ergänzen (nur Admin), Abruf nur von freig
   assert.equal((await maxNow('GET', '/rk/custom')).data.length, 0);
 });
 
-await step('Rettungskarten: Offline nur nach Freigabe durch einen Admin', async () => {
-  assert.equal((await maxNow('GET', '/rk/pack')).data.offline, false, 'standardmäßig aus');
+await step('Rettungskarten: Anzeige in der App und Offline nur nach Freigabe durch einen Admin', async () => {
+  const pack = (await maxNow('GET', '/rk/pack')).data;
+  assert.equal(pack.inApp, false, 'standardmäßig: Original beim Hersteller öffnen');
+  assert.equal(pack.offline, false);
   assert.equal((await maxNow('PUT', '/admin/rk-pack', { offline: true })).status, 403);
-  const r = await admin('PUT', '/admin/rk-pack', { offline: true, drives: ['E', 'X'], makes: ['vw'], from: 2010 });
+  const onlyOffline = await admin('PUT', '/admin/rk-pack', { offline: true });
+  assert.equal(onlyOffline.data.offline, false, 'offline nur zusammen mit der Anzeige in der App');
+  const r = await admin('PUT', '/admin/rk-pack', { inApp: true, offline: true, drives: ['E', 'X'], makes: ['vw'], from: 2010 });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data, { offline: true, drives: ['E'], makes: ['vw'], from: 2010 });
+  assert.deepEqual(r.data, { inApp: true, offline: true, drives: ['E'], makes: ['vw'], from: 2010 });
   assert.equal((await maxNow('GET', '/rk/pack')).data.offline, true);
+  await admin('PUT', '/admin/rk-pack', { inApp: false });
+  assert.equal((await maxNow('GET', '/rk/pdf?u=' + encodeURIComponent('https://www.audi.com/x.pdf'))).status, 403, 'Server reicht nichts durch');
 });
 
 await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Geräte, mit Protokoll', async () => {
@@ -289,6 +295,11 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
   const log = (await admin('GET', '/admin/plate')).data.log;
   assert.equal(log[0].name, 'Max Muster');
   assert.equal((await maxNow('GET', '/admin/plate')).status, 403, 'Protokoll nur für Admins');
+  // nur für bestimmte Gruppen freigeben
+  assert.equal((await admin('PUT', '/admin/plate', { url: 'https://www.feuerwehrapp.at/t/abc123', groups: ['zug2'] })).status, 200);
+  assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false, 'Max ist nicht im 2. Zug');
+  assert.equal((await maxNow('POST', '/rk/plate/open', {})).status, 403);
+  assert.equal((await admin('GET', '/rk/plate')).data.configured, true, 'Admins immer');
   assert.equal((await admin('DELETE', '/admin/plate')).status, 200);
   assert.equal((await maxNow('GET', '/rk/plate')).data.configured, false);
 });

@@ -143,7 +143,9 @@ export interface RescueSheet {
 }
 
 export interface RescuePack {
-  /** Offline-Speicherung am Gerät erlaubt (schaltet ein Admin frei) */
+  /** Rettungskarten über unseren Server in der App anzeigen (sonst: Original beim Hersteller öffnen) */
+  inApp: boolean;
+  /** Offline-Speicherung am Gerät erlaubt (nur zusammen mit inApp; schaltet ein Admin frei) */
   offline: boolean;
   drives: Drive[];
   makes: string[];
@@ -152,6 +154,7 @@ export interface RescuePack {
 }
 
 export interface PlateLinkInfo {
+  /** Link hinterlegt UND dieses Mitglied darf ihn verwenden */
   configured: boolean;
   /** in wessen Namen die Abfragen bei feuerwehrapp.at protokolliert werden */
   owner: string;

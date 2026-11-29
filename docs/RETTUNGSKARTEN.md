@@ -3,8 +3,8 @@
 ## Was der Reiter kann
 
 - **Suche** nach Marke, Modell, Baujahr und Antrieb (Elektro, Plug-in-Hybrid, Hybrid, Wasserstoff, Gas).
-- **Anzeige direkt in der App** (eingebauter PDF-Viewer, Zoomen, Drehen) – auf iPhone und Android gleich,
-  ohne Download.
+- **Öffnen der Rettungskarte** im Original beim Hersteller – am iPhone und an Android-Handys ab Android 12
+  öffnet sie sich direkt als PDF. **Optional** (Admin-Schalter) die Anzeige im eingebauten PDF-Viewer der App.
 - **QR-Code am Fahrzeug** scannen (Tankdeckel, B-Säule, Scheibe).
 - **Kennzeichenabfrage** über den Teilungs-Link von feuerwehrapp.at.
 - **Nicht dabei?** Sprung zum Hersteller-Portal, zu Euro Rescue und zur ÖAMTC-Herstellerliste.
@@ -15,13 +15,19 @@
 
 Die App enthält **eine eigene Liste mit Links auf die offiziellen Rettungskarten der Hersteller**
 (`data/rettungskarten/*.json`, je Hersteller eine Datei). Die Hersteller-Portale haben oft auch ältere
-Modelle und die neuesten Modelle früher als Euro Rescue. Es werden **keine Kopien** der PDFs gespeichert:
+Modelle und die neuesten Modelle früher als Euro Rescue. Es werden **keine Kopien** der PDFs gespeichert.
 
-- Beim Antippen holt unser Server (Cloudflare) die Karte von der offiziellen Adresse und reicht sie an
-  die App weiter – **ohne sie zu speichern**. Nötig, weil Hersteller fremden Apps den direkten Abruf
-  meist nicht erlauben und Android PDFs sonst herunterlädt statt anzeigt.
-- Abrufen kann nur, wer ein registriertes Gerät hat, und nur von freigegebenen Quellen
-  (`server/rk-hosts.ts`, wird aus der Liste erzeugt). Gratis-Tarif: höchstens 50.000 Abrufe pro Tag.
+**Standard (empfohlen):** Ein Tipp öffnet die Rettungskarte **im Original beim Hersteller**. Das ist
+rechtlich unbedenklich (Verlinken).
+
+**Optional – Admin-Bereich → Rettungskarten → „In der App anzeigen (über unseren Server)“:** Dann holt
+unser Server die Karte beim Antippen von der offiziellen Adresse und reicht sie an den eingebauten
+PDF-Viewer weiter (ohne Speicherung; nur registrierte Geräte; nur freigegebene Quellen aus
+`server/rk-hosts.ts`; höchstens 50.000 Abrufe pro Tag). **Achtung:** Einige Hersteller verbieten das
+ausdrücklich ohne schriftliche Genehmigung – Audi („Jede Vervielfältigung, Verbreitung, Speicherung,
+Übermittlung … ist ohne schriftliche Genehmigung … untersagt“), Mercedes-Benz („… nicht … auf anderen
+Web-Sites verwendet werden“). Erst einschalten, wenn Genehmigungen vorliegen oder die Feuerwehr das bewusst
+verantwortet. Details: [RECHERCHE-RETTUNGSKARTEN.md](RECHERCHE-RETTUNGSKARTEN.md).
 
 Liste neu erzeugen nach Änderungen an den Herstellerdateien: `npm run data:rettungskarten`.
 
@@ -45,8 +51,10 @@ erreichbar ist (Hersteller bauen ihre Seiten manchmal um). Nicht erreichbare Ein
   erlauben das ausdrücklich; Euro NCAP verlangt in seinen Bedingungen vorab eine Erlaubnis. § 41 UrhG
   (öffentliche Sicherheit) könnte greifen – ob Menschenrettung durch eine Freiwillige Feuerwehr darunter
   fällt, ist nicht geklärt.
-- Deshalb ist die Offline-Speicherung **abgeschaltet**, bis ein Admin sie im Admin-Bereich einschaltet.
-  Beim Ausschalten werden gespeicherte Karten auf den Geräten wieder gelöscht.
+- Deshalb ist die Offline-Speicherung **abgeschaltet**; einschalten lässt sie sich nur zusammen mit der
+  Anzeige in der App. Beim Ausschalten werden gespeicherte Karten auf den Geräten wieder gelöscht.
+- **Für unterwegs ohne Netz:** jeder installiert die kostenlose App **Euro Rescue** (vom ÖBFV empfohlen)
+  und lädt dort in den Optionen alle Karten aufs eigene Handy – das ist erlaubt.
 
 ### Anfrage an Euro NCAP (Vorlage, Englisch)
 
@@ -86,7 +94,9 @@ erreichbar ist (Hersteller bauen ihre Seiten manchmal um). Nicht erreichbare Ein
 - Ergebnis: Marke, Type, Baujahr, Antriebsart – **kein** Rettungsdatenblatt. Danach in der App die
   Rettungskarte suchen. Nur österreichische Kennzeichen; ausländische Fahrzeuge über die Polizei.
 - **Einrichten:** bei feuerwehrapp.at angemeldet unter „Token verwalten“ einen Teilungs-Link erstellen,
-  im Admin-Bereich unter **Kennzeichenabfrage** einfügen. Abfragen laufen im Namen dessen, der den Link
+  im Admin-Bereich unter **Kennzeichenabfrage** einfügen. Unter „Wer darf abfragen?“ lässt er sich auf
+  Gruppen beschränken (z. B. eine Gruppe „Einsatzleitung“) – der ÖBFV hatte die Token-Links ursprünglich für
+  Einsatzleiter-Tablets gedacht; ob die Weitergabe an alle Mitglieder erlaubt ist, ist nicht geregelt. Abfragen laufen im Namen dessen, der den Link
   erstellt hat; die App merkt sich zusätzlich, **wer den Link wann geöffnet hat** (Admin-Bereich →
   „Wer hat abgefragt?“, Einträge werden nach 3 Jahren gelöscht).
 - Link weitergegeben oder Verdacht auf Missbrauch: bei feuerwehrapp.at den Token deaktivieren und im

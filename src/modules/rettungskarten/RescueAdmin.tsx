@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CarFront, KeyRound, LinkIcon, Pencil, Plus, Trash2 } from 'lucide-react';
-import { DRIVES, HAZARD_DRIVES, type Drive, type RescuePack, type RescueSheet } from '../../../shared/types';
+import { DRIVES, HAZARD_DRIVES, type Drive, type Group, type RescuePack, type RescueSheet } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useApiError } from '../../auth';
@@ -12,19 +12,24 @@ export function PlateLinkCard() {
   const toError = useApiError();
   const [url, setUrl] = useState('');
   const [owner, setOwner] = useState('');
+  const [groups, setGroups] = useState<string[]>([]);
+  const [allGroups, setAllGroups] = useState<Group[]>([]);
   const [saved, setSaved] = useState(false);
   const [log, setLog] = useState<{ name: string; at: number }[]>([]);
   const [showLog, setShowLog] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const load = () => api.get<{ url: string; owner: string; log: { name: string; at: number }[] }>('/admin/plate')
-    .then(r => { setUrl(r.url); setOwner(r.owner); setSaved(!!r.url); setLog(r.log); })
+  const load = () => api.get<{ url: string; owner: string; groups: string[]; log: { name: string; at: number }[] }>('/admin/plate')
+    .then(r => { setUrl(r.url); setOwner(r.owner); setGroups(r.groups); setSaved(!!r.url); setLog(r.log); })
     .catch(() => {});
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    api.get<{ groups: Group[] }>('/groups').then(r => setAllGroups(r.groups)).catch(() => {});
+  }, []);
 
   const save = async () => {
     try {
-      await api.put('/admin/plate', { url: url.trim(), owner });
+      await api.put('/admin/plate', { url: url.trim(), owner, groups });
       setMsg({ ok: true, text: 'Gespeichert – alle Kameraden können jetzt im Reiter „Rettungskarten“ abfragen.' });
       void load();
     } catch (err) {
@@ -54,6 +59,15 @@ export function PlateLinkCard() {
           placeholder="https://www.feuerwehrapp.at/…" autoComplete="off" autoCapitalize="off" spellCheck={false} />
         <label className="small" htmlFor="plate-owner" style={{ fontWeight: 600 }}>Erstellt von (wird beim Abfragen angezeigt)</label>
         <input id="plate-owner" className="input small" value={owner} onChange={e => setOwner(e.target.value)} placeholder="z. B. Kommandant Max Muster" />
+        <label className="small" style={{ fontWeight: 600 }}>Wer darf abfragen?</label>
+        <div className="chips">
+          <button type="button" className="chip" aria-pressed={!groups.length} onClick={() => setGroups([])}>Alle</button>
+          {allGroups.map(g => (
+            <button key={g.id} type="button" className="chip" aria-pressed={groups.includes(g.id)}
+              onClick={() => setGroups(l => (l.includes(g.id) ? l.filter(x => x !== g.id) : [...l, g.id]))}>{g.name}</button>
+          ))}
+        </div>
+        <span className="small muted">Admins dürfen immer. Tipp: z. B. eine Gruppe „Einsatzleitung“ anlegen und nur diese freigeben.</span>
         <div className="btn-row">
           <button className="btn secondary" disabled={!url.trim()}>Speichern</button>
           {saved && <button type="button" className="btn ghost" style={{ color: 'var(--red-ink)' }} onClick={() => void remove()}>Entfernen</button>}
@@ -108,6 +122,17 @@ export function RescueAdminCard() {
     }
   };
 
+  const toggleInApp = () => {
+    if (!pack) return;
+    if (!pack.inApp && !confirm(
+      'Rettungskarten über unseren Server in der App anzeigen?\n\nAchtung: Einige Hersteller verbieten das ausdrücklich ohne schriftliche '
+      + 'Genehmigung (z. B. Audi: „Übermittlung … Weitergabe … untersagt“, Mercedes: „nicht auf anderen Web-Sites verwenden“). '
+      + 'Ausgeschaltet öffnet die App die Rettungskarte im Original beim Hersteller (auch als PDF am Handy). '
+      + 'Nur einschalten, wenn Genehmigungen vorliegen oder die Feuerwehr das verantworten möchte (siehe docs/RETTUNGSKARTEN.md).',
+    )) return;
+    void savePack({ ...pack, inApp: !pack.inApp, offline: pack.inApp ? false : pack.offline });
+  };
+
   const toggleOffline = () => {
     if (!pack) return;
     if (!pack.offline && !confirm(
@@ -146,11 +171,17 @@ export function RescueAdminCard() {
       <h3><CarFront /> Rettungskarten</h3>
 
       <label className="check">
-        <input type="checkbox" checked={pack.offline} onChange={toggleOffline} /> Offline-Speicherung am Handy erlauben
+        <input type="checkbox" checked={pack.inApp} onChange={toggleInApp} /> In der App anzeigen (über unseren Server)
       </label>
       <p className="small muted" style={{ margin: 0 }}>
-        Ausgeschaltet werden Rettungskarten nur mit Netz angezeigt. Eingeschaltet können Kameraden Karten merken und Pakete laden.
-        Beim Ausschalten werden gespeicherte Karten auf den Geräten wieder entfernt.
+        Ausgeschaltet (empfohlen, bis Genehmigungen vorliegen): Die App öffnet die Rettungskarte im Original beim Hersteller.
+      </p>
+      <label className="check" style={!pack.inApp ? { opacity: 0.5 } : undefined}>
+        <input type="checkbox" checked={pack.offline} disabled={!pack.inApp} onChange={toggleOffline} /> Offline-Speicherung am Handy erlauben
+      </label>
+      <p className="small muted" style={{ margin: 0 }}>
+        Nur zusammen mit der Anzeige in der App. Eingeschaltet können Kameraden Karten merken und Pakete laden;
+        beim Ausschalten werden gespeicherte Karten auf den Geräten wieder entfernt.
       </p>
 
       {pack.offline && (

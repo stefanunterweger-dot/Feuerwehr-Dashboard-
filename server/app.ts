@@ -948,6 +948,9 @@ app.delete('/rk/custom/:id', requireAdmin, async c => {
 app.get('/rk/pdf', async c => {
   const url = parseSourceUrl(c.req.query('u') ?? '');
   if (!url) return fail(c, 400, 'Ungültige Adresse');
+  if (!(await rescuePack(c)).inApp) {
+    return fail(c, 403, 'Die Anzeige in der App ist ausgeschaltet – bitte das Original beim Hersteller öffnen.');
+  }
   if (await throttled(c, `rk:${c.get('user').id}`, 3000, HOUR, true)) return fail(c, 429, 'Zu viele Abrufe. Bitte später nochmal.');
   // Gratis-Tarif: höchstens 100.000 Anfragen pro Tag für die ganze App – Rettungskarten bekommen davon maximal 50.000,
   // damit Offline-Pakete nie den Rest der App lahmlegen
@@ -983,20 +986,24 @@ app.post('/rk/check', requireAdmin, async c => {
 });
 
 /** Feuerwehr-Paket für offline: welche Fahrzeuge alle Geräte speichern sollen (legt ein Admin fest) */
-app.get('/rk/pack', async c => {
+app.get('/rk/pack', async c => c.json(await rescuePack(c)));
+
+async function rescuePack(c: C): Promise<RescuePack> {
   const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'rkPack'`).first<{ value: string }>();
-  const fallback: RescuePack = { offline: false, drives: ['E', 'P', 'H', 'W', 'G'], makes: [], from: null };
+  const fallback: RescuePack = { inApp: false, offline: false, drives: ['E', 'P', 'H', 'W', 'G'], makes: [], from: null };
   try {
-    return c.json(row ? { ...fallback, ...JSON.parse(row.value) } : fallback);
+    const p = row ? { ...fallback, ...JSON.parse(row.value) } as RescuePack : fallback;
+    return { ...p, offline: p.inApp && p.offline };
   } catch {
-    return c.json(fallback);
+    return fallback;
   }
-});
+}
 
 app.put('/admin/rk-pack', async c => {
   const b = await body<RescuePack>(c);
   const pack: RescuePack = {
-    offline: b.offline === true,
+    inApp: b.inApp === true,
+    offline: b.inApp === true && b.offline === true,
     drives: parseDrives(b.drives),
     makes: (Array.isArray(b.makes) ? b.makes : []).map(m => str(m, 40)).filter(Boolean).slice(0, 100),
     from: parseYear(b.from),
@@ -1007,26 +1014,38 @@ app.put('/admin/rk-pack', async c => {
 
 // ---------- Kennzeichenabfrage (feuerwehrapp.at, Teilungs-Link)
 
-async function plateLink(c: C): Promise<{ url: string; owner: string } | null> {
+async function plateLink(c: C): Promise<{ url: string; owner: string; groups: string[] } | null> {
   const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'plateLink'`).first<{ value: string }>();
   if (!row) return null;
   try {
-    const v = JSON.parse(row.value) as { url: string; owner: string };
-    return v.url ? v : null;
+    const v = JSON.parse(row.value) as { url: string; owner: string; groups?: string[] };
+    return v.url ? { ...v, groups: Array.isArray(v.groups) ? v.groups : [] } : null;
   } catch {
     return null;
   }
 }
 
+/** Darf dieses Mitglied die Kennzeichenabfrage verwenden? (Admins immer; sonst alle oder nur bestimmte Gruppen) */
+async function mayUsePlate(c: C, groups: string[]): Promise<boolean> {
+  const me = c.get('user');
+  if (me.role === 'admin' || !groups.length) return true;
+  const hit = await c.env.DB.prepare(
+    `SELECT 1 FROM member_groups WHERE member_id = ? AND group_id IN (${groups.map(() => '?').join(',')})`,
+  ).bind(me.id, ...groups).first();
+  return !!hit;
+}
+
 app.get('/rk/plate', async c => {
   const link = await plateLink(c);
-  return c.json({ configured: !!link, owner: link?.owner ?? '' } satisfies PlateLinkInfo);
+  const allowed = !!link && (await mayUsePlate(c, link.groups));
+  return c.json({ configured: allowed, owner: allowed ? link.owner : '' } satisfies PlateLinkInfo);
 });
 
 /** Link erst beim Antippen herausgeben – und vermerken, wer ihn geöffnet hat */
 app.post('/rk/plate/open', async c => {
   const link = await plateLink(c);
   if (!link) return fail(c, 404, 'Es ist noch kein Link für die Kennzeichenabfrage hinterlegt.');
+  if (!(await mayUsePlate(c, link.groups))) return fail(c, 403, 'Die Kennzeichenabfrage ist nur für bestimmte Gruppen freigegeben.');
   const me = c.get('user');
   await c.env.DB.batch([
     c.env.DB.prepare(`INSERT INTO plate_log (member_id, name, at) VALUES (?, ?, ?)`).bind(me.id, me.name, Date.now()),
@@ -1038,15 +1057,16 @@ app.post('/rk/plate/open', async c => {
 app.get('/admin/plate', async c => {
   const link = await plateLink(c);
   const { results } = await c.env.DB.prepare(`SELECT name, at FROM plate_log ORDER BY at DESC LIMIT 100`).all<{ name: string; at: number }>();
-  return c.json({ url: link?.url ?? '', owner: link?.owner ?? '', log: results });
+  return c.json({ url: link?.url ?? '', owner: link?.owner ?? '', groups: link?.groups ?? [], log: results });
 });
 
 app.put('/admin/plate', async c => {
-  const b = await body<{ url: string; owner: string }>(c);
+  const b = await body<{ url: string; owner: string; groups: string[] }>(c);
   const url = parsePlateLink(str(b.url, 2000));
   if (!url) return fail(c, 400, 'Bitte den vollständigen Teilungs-Link von https://www.feuerwehrapp.at einfügen.');
+  const groups = (await validGroups(c, b.groups)) ?? [];
   await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('plateLink', ?)`)
-    .bind(JSON.stringify({ url, owner: str(b.owner, 80) })).run();
+    .bind(JSON.stringify({ url, owner: str(b.owner, 80), groups })).run();
   return c.json({ ok: true });
 });
 

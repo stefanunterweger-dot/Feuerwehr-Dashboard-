@@ -73,6 +73,8 @@ export function RettungskartenPage(_props: PageProps) {
   }, [pack]);
 
   const offlineAllowed = !!pack?.offline;
+  // Standard: Original beim Hersteller öffnen (rechtlich sauber); Anzeige über unseren Server nur, wenn ein Admin es freigibt
+  const inApp = !!pack?.inApp;
   const yearNum = /^\d{4}$/.test(year) ? Number(year) : null;
   const filtering = !!(query.trim() || yearNum || drives.length || make);
   const results = useMemo(
@@ -85,6 +87,10 @@ export function RettungskartenPage(_props: PageProps) {
 
   const openSheet = useCallback(async (sheet: RescueSheet) => {
     if (!data) return;
+    if (!inApp) {
+      openExternal(sheet.url);
+      return;
+    }
     const title = sheetTitle(data, sheet);
     setOpening(sheet.id);
     setFailed(null);
@@ -96,7 +102,7 @@ export function RettungskartenPage(_props: PageProps) {
     } finally {
       setOpening(null);
     }
-  }, [data, offlineAllowed]);
+  }, [data, offlineAllowed, inApp]);
 
   const togglePin = async () => {
     if (!open) return;
@@ -158,7 +164,7 @@ export function RettungskartenPage(_props: PageProps) {
           {results.length > 0 && (
             <div className="list">
               {results.slice(0, limit).map(s => (
-                <SheetRow key={s.id} data={data} sheet={s} busy={opening === s.id} saved={!!stored[s.url]} onOpen={() => void openSheet(s)} />
+                <SheetRow key={s.id} data={data} sheet={s} busy={opening === s.id} saved={!!stored[s.url]} external={!inApp} onOpen={() => void openSheet(s)} />
               ))}
             </div>
           )}
@@ -183,7 +189,8 @@ export function RettungskartenPage(_props: PageProps) {
       {data && <OfflineCard data={data} pack={pack} />}
 
       <p className="small muted" style={{ margin: 0 }}>
-        Rettungskarten kommen direkt von den offiziellen Seiten der Hersteller und werden in der App angezeigt.
+        Rettungskarten kommen direkt von den offiziellen Seiten der Hersteller{inApp ? ' und werden in der App angezeigt' : ' und öffnen sich dort als PDF'}.
+        Tipp: die App „Euro Rescue“ installieren und dort alle Karten für unterwegs offline laden.
         Nachrüstungen (z. B. Gasanlage) stehen nicht auf der Rettungskarte – die Kennzeichenabfrage zeigt die zugelassene Antriebsart.
       </p>
 
@@ -199,7 +206,7 @@ export function RettungskartenPage(_props: PageProps) {
         </Sheet>
       )}
       {scanned !== null && (
-        <ScannedSheet text={scanned} onClose={() => setScanned(null)} onOpenPdf={url => {
+        <ScannedSheet text={scanned} inApp={inApp} onClose={() => setScanned(null)} onOpenPdf={url => {
           setScanned(null);
           void openSheet({ id: 'qr', make: 'qr', model: 'Rettungskarte (QR-Code)', drives: [], url });
         }} />
@@ -224,7 +231,9 @@ export function RettungskartenPage(_props: PageProps) {
   );
 }
 
-function SheetRow({ data, sheet, busy, saved, onOpen }: { data: RescueData; sheet: RescueSheet; busy: boolean; saved: boolean; onOpen: () => void }) {
+function SheetRow({ data, sheet, busy, saved, external, onOpen }: {
+  data: RescueData; sheet: RescueSheet; busy: boolean; saved: boolean; external: boolean; onOpen: () => void;
+}) {
   const make = data.makeById.get(sheet.make)?.name ?? sheet.make;
   const years = yearsLabel(sheet);
   return (
@@ -237,7 +246,7 @@ function SheetRow({ data, sheet, busy, saved, onOpen }: { data: RescueData; shee
         </div>
       </span>
       {saved && <Star size={16} className="muted" aria-label="offline gespeichert" />}
-      {busy ? <span className="small muted">lädt …</span> : <ChevronRight className="chev" />}
+      {busy ? <span className="small muted">lädt …</span> : external ? <ExternalLink className="chev" aria-label="öffnet beim Hersteller" /> : <ChevronRight className="chev" />}
     </button>
   );
 }
@@ -345,7 +354,7 @@ function PlateCard({ admin }: { admin: boolean }) {
   );
 }
 
-function ScannedSheet({ text, onClose, onOpenPdf }: { text: string; onClose: () => void; onOpenPdf: (url: string) => void }) {
+function ScannedSheet({ text, inApp, onClose, onOpenPdf }: { text: string; inApp: boolean; onClose: () => void; onOpenPdf: (url: string) => void }) {
   let url: URL | null = null;
   try {
     url = /^https?:\/\//i.test(text) ? new URL(text) : null;
@@ -359,8 +368,8 @@ function ScannedSheet({ text, onClose, onOpenPdf }: { text: string; onClose: () 
         {url ? (
           <>
             <div className="explain" style={{ wordBreak: 'break-all' }}>{url.hostname}</div>
-            <button className="btn" onClick={() => onOpenPdf(url!.href)}>In der App anzeigen</button>
-            <button className="btn secondary" onClick={() => openExternal(url!.href)}><ExternalLink /> Im Browser öffnen</button>
+            {inApp && <button className="btn" onClick={() => onOpenPdf(url!.href)}>In der App anzeigen</button>}
+            <button className={`btn ${inApp ? 'secondary' : ''}`} onClick={() => openExternal(url!.href)}><ExternalLink /> Rettungskarte öffnen</button>
             <p className="small muted" style={{ margin: 0 }}>
               Führt der Code zu einer Webseite statt direkt zur PDF-Datei, bitte „Im Browser öffnen“ verwenden.
             </p>
@@ -389,7 +398,7 @@ function OfflineCard({ data, pack }: { data: RescueData; pack: RescuePack | null
     return () => window.removeEventListener('ffs-rk-offline', onChange);
   }, [busy]);
 
-  if (!pack) return null;
+  if (!pack || !pack.inApp) return null;
   if (!pack.offline) {
     return (
       <div className="card small muted">
