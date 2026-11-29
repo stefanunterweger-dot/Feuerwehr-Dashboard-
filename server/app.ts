@@ -10,7 +10,7 @@ import { mailConfigured, parseEmails, sendMail } from './mail';
 import {
   checkPdf, fetchPdf, hostAllowed, parseDrives, parsePlateLink, parseSourceUrl, parseYear, SourceError,
 } from './rettungskarten';
-import { hmacHex, randomCode, randomHex, safeEqual } from './crypto';
+import { base64ToBytes, bytesToBase64, hmacHex, randomCode, randomHex, safeEqual } from './crypto';
 import { BlsError, einsatzStatus } from './blaulichtsms';
 import {
   EVENT_CATEGORIES,
@@ -927,12 +927,12 @@ app.get('/events', async c => {
   const since = c.req.query('past') === '1' ? from - 365 * DAY : from;
   const to = Number(c.req.query('to')) || Number.MAX_SAFE_INTEGER;
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM events WHERE COALESCE(ends_at, starts_at) >= ? AND starts_at < ? ORDER BY starts_at LIMIT 1000`,
-  ).bind(since, to).all<EventRow>();
+    `SELECT * FROM events WHERE starts_at >= ? AND COALESCE(ends_at, starts_at) >= ? AND starts_at < ? ORDER BY starts_at LIMIT 1000`,
+  ).bind(since - 62 * DAY, since, to).all<EventRow>(); // mehrtägige Termine bis 2 Monate; der Index begrenzt nach unten
   const { results: eg } = await c.env.DB.prepare(
     `SELECT g.event_id, g.group_id FROM event_groups g JOIN events e ON e.id = g.event_id
-     WHERE COALESCE(e.ends_at, e.starts_at) >= ? AND e.starts_at < ?`,
-  ).bind(since, to).all<{ event_id: string; group_id: string }>();
+     WHERE e.starts_at >= ? AND COALESCE(e.ends_at, e.starts_at) >= ? AND e.starts_at < ?`,
+  ).bind(since - 62 * DAY, since, to).all<{ event_id: string; group_id: string }>();
   const byEvent = new Map<string, string[]>();
   for (const x of eg) byEvent.set(x.event_id, [...(byEvent.get(x.event_id) ?? []), x.group_id]);
   return c.json(results.map(r => toEvent(r, byEvent.get(r.id))));
@@ -1268,10 +1268,10 @@ app.get('/rk/pdf', async c => {
   if (!(await rescuePack(c)).inApp) {
     return fail(c, 403, 'Die Anzeige in der App ist ausgeschaltet – bitte das Original beim Hersteller öffnen.');
   }
-  if (await throttled(c, `rk:${c.get('user').id}`, 3000, HOUR, true)) return fail(c, 429, 'Zu viele Abrufe. Bitte später nochmal.');
-  // Gratis-Tarif: höchstens 100.000 Anfragen pro Tag für die ganze App – Rettungskarten bekommen davon maximal 50.000,
-  // damit Offline-Pakete nie den Rest der App lahmlegen
-  if (await throttled(c, 'rk-day', 50000, DAY, true)) {
+  // Gratis-Tarif: 100.000 Anfragen und 100.000 geschriebene Zeilen pro Tag für die ganze App. Jeder Abruf zählt
+  // genau einmal (= eine geschriebene Zeile); Rettungskarten bekommen höchstens 25.000 pro Tag, damit
+  // Offline-Pakete nie den Rest der App (Anmeldung, Termine …) lahmlegen
+  if (await throttled(c, 'rk-day', 25000, DAY, true)) {
     return fail(c, 429, 'Tageslimit für Rettungskarten erreicht (Gratis-Tarif). Morgen geht es wieder – bereits gespeicherte Karten funktionieren.');
   }
   if (!hostAllowed(url.hostname, await customHosts(c))) {
@@ -1296,7 +1296,7 @@ app.get('/rk/pdf', async c => {
 /** Link-Prüfung (Admin): bis zu 40 Adressen je Aufruf (Grenze für Unteranfragen im Gratis-Tarif) */
 app.post('/rk/check', requireAdmin, async c => {
   const b = await body<{ urls: string[] }>(c);
-  const urls = (Array.isArray(b.urls) ? b.urls : []).map(u => str(u, 1000)).filter(Boolean).slice(0, 40);
+  const urls = (Array.isArray(b.urls) ? b.urls : []).map(u => str(u, 1000)).filter(Boolean).slice(0, 20); // Weiterleitungen zählen mit: 20 × 2 < 50 Unteranfragen
   const results = [];
   for (let i = 0; i < urls.length; i += 8) results.push(...(await Promise.all(urls.slice(i, i + 8).map(checkPdf))));
   return c.json(results);
@@ -1425,7 +1425,7 @@ app.get('/docs/:kind/:year/pdf', async c => {
   const { results } = await c.env.DB.prepare(`SELECT data FROM document_chunks WHERE kind = ? AND year = ? ORDER BY idx`)
     .bind(kind, year).all<{ data: string }>();
   if (!results.length) return fail(c, 404, 'Kein Übungsplan für dieses Jahr');
-  const parts = results.map(r => Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0)));
+  const parts = results.map(r => base64ToBytes(r.data));
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
@@ -1455,10 +1455,8 @@ app.put('/admin/docs/:kind/:year', async c => {
       .bind(kind, year, name, bytes.length, c.get('user').name, Date.now()),
   ];
   for (let i = 0, idx = 0; i < bytes.length; i += CHUNK, idx++) {
-    let bin = '';
-    const part = bytes.subarray(i, i + CHUNK);
-    for (let j = 0; j < part.length; j += 0x8000) bin += String.fromCharCode(...part.subarray(j, j + 0x8000));
-    stmts.push(c.env.DB.prepare(`INSERT INTO document_chunks (kind, year, idx, data) VALUES (?, ?, ?, ?)`).bind(kind, year, idx, btoa(bin)));
+    const data = bytesToBase64(bytes.subarray(i, i + CHUNK));
+    stmts.push(c.env.DB.prepare(`INSERT INTO document_chunks (kind, year, idx, data) VALUES (?, ?, ?, ?)`).bind(kind, year, idx, data));
   }
   await c.env.DB.batch(stmts);
   return c.json({ ok: true, size: bytes.length });

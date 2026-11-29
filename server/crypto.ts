@@ -44,3 +44,22 @@ export function safeEqual(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
+
+/** Base64 ⇄ Bytes – nativ (Uint8Array.toBase64/fromBase64, ca. 1 ms je MB), sonst schnelle Schleife.
+ *  Wichtig für den Gratis-Tarif (10 ms CPU je Anfrage): Übungsplan-PDFs liegen als Base64 in D1. */
+export function bytesToBase64(bytes: Uint8Array): string {
+  const native = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
+  if (typeof native === 'function') return native.call(bytes);
+  let bin = '';
+  for (let j = 0; j < bytes.length; j += 0x8000) bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(j, j + 0x8000)));
+  return btoa(bin);
+}
+
+export function base64ToBytes(b64: string): Uint8Array {
+  const native = (Uint8Array as unknown as { fromBase64?: (s: string) => Uint8Array }).fromBase64;
+  if (typeof native === 'function') return native(b64);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}

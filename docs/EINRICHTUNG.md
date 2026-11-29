@@ -184,4 +184,6 @@ registrierte Kameraden.
 - **Datensicherung:** Cloudflare D1 speichert automatisch frühere Stände (im Gratis-Tarif 7 Tage). Zurückholen lässt
   sich ein Stand nur über die Kommandozeile von Cloudflare – im Notfall mich fragen, nicht selbst im Dashboard löschen.
 - **Kosten:** Der Gratis-Tarif wird bei einer Feuerwehr nicht annähernd ausgeschöpft. Sollte doch eine Grenze
-  erreicht werden, kommt keine Rechnung – die App antwortet dann nur bis zum nächsten Tag nicht.
+  erreicht werden, kommt keine Rechnung – die App antwortet dann nur bis zum nächsten Tag nicht (Rücksetzung um
+  01:00 Uhr Winterzeit bzw. 02:00 Uhr Sommerzeit). Die App ist so gebaut, dass sie unter den Gratis-Grenzen bleibt
+  (z. B. Rettungskarten höchstens 25.000 Abrufe pro Tag, Benachrichtigungen in kleinen Portionen).

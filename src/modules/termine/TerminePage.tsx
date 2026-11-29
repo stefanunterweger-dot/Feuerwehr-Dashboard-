@@ -68,6 +68,8 @@ export function TerminePage() {
     try { return localStorage.getItem('ffs-termine-mine') === '1'; } catch { return false; }
   });
   const [push, setPush] = useState<PushState | null>(null);
+  // Rückmeldung nach „Push sofort versenden“
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     getCached<GroupInfo>('/groups', 'groups').then(r => setGroupInfo(r.data)).catch(() => {});
@@ -122,6 +124,7 @@ export function TerminePage() {
         <h2 className="page-title">Termine</h2>
         {isAdmin && <button className="btn small" onClick={() => setEditing('new')}><Plus /> Neu</button>}
       </div>
+      {notice && <div className="banner green" role="status" onClick={() => setNotice('')}>{notice}</div>}
       <div className="segmented" role="group" aria-label="Ansicht">
         <button aria-pressed={view.mode === 'upcoming'} onClick={() => setView({ mode: 'upcoming' })}>Kommende</button>
         <button aria-pressed={view.mode === 'year'} onClick={() => setView({ mode: 'year', year })}>Jahresplan</button>
@@ -214,7 +217,7 @@ export function TerminePage() {
         />
       )}
       {editing && (
-        <EditSheet editing={editing} groups={groupInfo?.groups ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
+        <EditSheet editing={editing} groups={groupInfo?.groups ?? []} onClose={() => setEditing(null)} onSaved={msg => { setEditing(null); setNotice(msg ?? ''); load(); }} />
       )}
       {printing && events && view.mode === 'year' && createPortal(<PrintPlan year={view.year} events={events} />, document.body)}
     </div>
@@ -276,7 +279,7 @@ const combine = (date: string, time: string) => new Date(`${date}T${time || '00:
 
 const REPEATS: Repeat[] = ['none', 'weekly', 'biweekly', 'monthly-weekday', 'monthly-date', 'yearly'];
 
-function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; groups: Group[]; onClose: () => void; onSaved: () => void }) {
+function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; groups: Group[]; onClose: () => void; onSaved: (notice?: string) => void }) {
   const toError = useApiError();
   const tpl = editing === 'new' ? null : editing.event;
   const editId = editing !== 'new' && !editing.isNew ? editing.event.id : null; // null = neu anlegen
@@ -325,10 +328,13 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
     setBusy(true);
     try {
       const payload = { title, category, allDay, startsAt, endsAt, location, description, groups: audienceIds, notifyNow };
-      if (editId) await api.put(`/events/${editId}`, payload);
-      else if (repeat !== 'none') await api.post('/events/series', { ...payload, starts });
-      else await api.post('/events', payload);
-      onSaved();
+      const r = editId ? await api.put<{ notified?: number }>(`/events/${editId}`, payload)
+        : repeat !== 'none' ? await api.post<{ notified?: number }>('/events/series', { ...payload, starts })
+          : await api.post<{ notified?: number }>('/events', payload);
+      const n = r?.notified ?? 0;
+      onSaved(!notifyNow ? undefined
+        : n > 0 ? `Gespeichert – Benachrichtigung an ${n} ${n === 1 ? 'Gerät' : 'Geräte'} gesendet.`
+          : 'Gespeichert – aber noch niemand aus dieser Zielgruppe hat Benachrichtigungen eingeschaltet (bzw. der Termin liegt in der Vergangenheit).');
     } catch (err) {
       setError(toError(err));
     } finally {

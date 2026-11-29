@@ -14,7 +14,8 @@ export async function getRemindDays(db: D1Database): Promise<number> {
   const n = Number(row?.value);
   return Number.isInteger(n) && n >= 1 && n <= 30 ? n : REMIND_DAYS_DEFAULT;
 }
-const BATCH = 40;
+// Gratis-Tarif: 10 ms CPU und 50 Unteranfragen je Aufruf – 20 Nachrichten ≈ 4–5 ms CPU
+const BATCH = 20;
 
 export async function getVapid(db: D1Database): Promise<Vapid> {
   const row = await db.prepare(`SELECT value FROM settings WHERE key = 'vapid'`).first<{ value: string }>();
@@ -105,7 +106,7 @@ export async function queueReminders(db: D1Database): Promise<number> {
     `SELECT e.id, e.title, e.starts_at, e.all_day, e.location FROM events e
      LEFT JOIN event_push p ON p.event_id = e.id
      WHERE e.starts_at > ? AND e.starts_at <= ? AND (p.event_id IS NULL OR p.reminder_at IS NULL)
-     ORDER BY e.starts_at LIMIT 20`,
+     ORDER BY e.starts_at LIMIT 8`, // je Termin 3 Abfragen – bleibt unter 50 je Aufruf
   ).bind(now, now + days * DAY).all<{ id: string; title: string; starts_at: number; all_day: number; location: string }>();
   for (const e of results) {
     // zuerst als erledigt markieren (verhindert doppelte Erinnerungen bei gleichzeitigen Aufrufen)
@@ -142,7 +143,7 @@ export async function pushTick(env: Env, subject: string): Promise<void> {
     .bind(String(now), now - 5 * 60000).run();
   if (!claim.meta.changes) return;
   await queueReminders(env.DB);
-  await processQueue(env.DB, subject, 30);
+  await processQueue(env.DB, subject, 10);
 }
 
 export async function queueSize(db: D1Database): Promise<number> {

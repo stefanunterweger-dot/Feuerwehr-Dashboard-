@@ -5,7 +5,7 @@ import type { Drive } from '../shared/types';
 import { DRIVES } from '../shared/types';
 import { RK_HOSTS } from './rk-hosts';
 
-export const MAX_PDF_BYTES = 40 * 1024 * 1024;
+export const MAX_PDF_BYTES = 15 * 1024 * 1024; // Rettungskarten sind meist 0,2–3 MB; schont die 128 MB Speicher
 
 /** Ist der Rechner (Host) als Quelle freigegeben? Exakt oder als Unterdomain eines freigegebenen Eintrags */
 export function hostAllowed(host: string, extra: string[] = []): boolean {

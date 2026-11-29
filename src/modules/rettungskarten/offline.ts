@@ -179,6 +179,8 @@ export async function downloadPack(
       } catch (err) {
         if ((err as Error).name === 'AbortError') break;
         p.failed++;
+        // Tageslimit erreicht: nicht weiter anfragen (morgen erneut laden)
+        if (err instanceof PdfError && err.status === 429) next = items.length;
       }
       p.done++;
       onProgress({ ...p });

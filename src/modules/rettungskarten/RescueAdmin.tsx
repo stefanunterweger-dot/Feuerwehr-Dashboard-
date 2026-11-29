@@ -154,8 +154,8 @@ export function RescueAdminCard() {
     setChecking(ctrl);
     const state = { done: 0, total: items.length, broken: [] as { url: string; reason: string; title: string }[] };
     setCheck({ ...state });
-    for (let i = 0; i < items.length && !ctrl.signal.aborted; i += 40) {
-      const batch = items.slice(i, i + 40);
+    for (let i = 0; i < items.length && !ctrl.signal.aborted; i += 20) {
+      const batch = items.slice(i, i + 20);
       try {
         const res = await api.post<{ url: string; ok: boolean; reason: string }[]>('/rk/check', { urls: batch.map(b => b.url) });
         res.forEach((r, j) => { if (!r.ok) state.broken.push({ url: r.url, reason: r.reason, title: batch[j]?.title ?? r.url }); });
@@ -163,7 +163,7 @@ export function RescueAdminCard() {
         setMsg({ ok: false, text: toError(err) });
         break;
       }
-      state.done = Math.min(items.length, i + 40);
+      state.done = Math.min(items.length, i + 20);
       setCheck({ ...state, broken: [...state.broken] });
     }
     setChecking(null);
