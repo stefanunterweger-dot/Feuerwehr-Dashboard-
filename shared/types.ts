@@ -375,3 +375,24 @@ export interface BlsExportRow {
   lat: number | null;
   lng: number | null;
 }
+
+/** Ein Termin für den Sammel-Import (aus dem Übungsplan-PDF oder einer CSV-Datei) */
+export interface EventImport {
+  title: string;
+  category: string;
+  startsAt: number;
+  endsAt: number | null;
+  allDay: boolean;
+  location: string;
+  description: string;
+  /** Gruppen-IDs (leer = alle) */
+  groups: string[];
+}
+
+export interface EventImportResult {
+  created: number;
+  /** schon vorhanden (gleicher Beginn und Titel bzw. eigener Termin zur selben Zeit) */
+  skipped: number;
+  /** beim Ersetzen eines Übungsplans entfernte, früher übernommene Termine */
+  replaced: number;
+}

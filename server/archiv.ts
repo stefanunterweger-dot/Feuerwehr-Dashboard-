@@ -98,12 +98,37 @@ async function sha(text: string): Promise<string> {
   return Array.from(new Uint8Array(d).slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ---------- Abgleich mit vorhandenen Einträgen
+// Cloudflare Gratis-Tarif: höchstens 50 Datenbank-Abfragen pro Aufruf. Deshalb: einmal alle Einträge im Zeitraum laden,
+// im Speicher abgleichen und alle Änderungen in EINEM batch() schreiben (zählt als eine Abfrage).
+
+interface IndexRow { id: string; started_at: number; bls_id: string | null; bls_hash: string | null; fwei_ref: string | null }
+
+async function loadIndex(db: D1Database, times: number[]): Promise<IndexRow[]> {
+  if (!times.length) return [];
+  const min = Math.min(...times) - MERGE_WINDOW;
+  const max = Math.max(...times) + MERGE_WINDOW;
+  return (await db.prepare(`SELECT id, started_at, bls_id, bls_hash, fwei_ref FROM einsaetze WHERE started_at BETWEEN ? AND ?`)
+    .bind(min, max).all<IndexRow>()).results;
+}
+
+/** Nächstgelegener Eintrag (≤ 20 Minuten), der die Bedingung erfüllt */
+function nearest(rows: IndexRow[], t: number, ok: (r: IndexRow) => boolean): IndexRow | undefined {
+  let best: IndexRow | undefined;
+  for (const r of rows) {
+    const d = Math.abs(r.started_at - t);
+    if (d <= MERGE_WINDOW && ok(r) && (!best || d < Math.abs(best.started_at - t))) best = r;
+  }
+  return best;
+}
+
 /** BlaulichtSMS-Alarme ins Archiv übernehmen (neu anlegen, zusammenführen oder aktualisieren) */
 export async function archiveAlarms(db: D1Database, alarms: Alarm[]): Promise<number> {
-  let written = 0;
   const now = Date.now();
-  for (const a of alarms) {
-    if (!a.id || !Number.isFinite(a.date)) continue;
+  const list = alarms.filter(a => a.id && Number.isFinite(a.date)).slice(0, 50);
+  const index = await loadIndex(db, list.map(a => a.date));
+  const stmts: D1PreparedStatement[] = [];
+  for (const a of list) {
     const responders: ArchiveResponder[] = a.responders.map(r => ({
       name: r.name, participation: r.participation, message: r.message, functions: r.functions,
     }));
@@ -111,7 +136,7 @@ export async function archiveAlarms(db: D1Database, alarms: Alarm[]): Promise<nu
     const lng = a.location?.lng ?? null;
     const payload = JSON.stringify([a.text, a.endDate, a.groups, a.author, a.alertedCount, lat, lng, a.location?.address ?? '', responders]);
     const hash = await sha(payload);
-    const existing = await db.prepare(`SELECT id, bls_hash FROM einsaetze WHERE bls_id = ?`).bind(a.id).first<{ id: string; bls_hash: string | null }>();
+    const existing = index.find(r => r.bls_id === a.id);
     if (existing?.bls_hash === hash) continue; // unverändert → nichts schreiben
 
     const fields = {
@@ -123,38 +148,37 @@ export async function archiveAlarms(db: D1Database, alarms: Alarm[]): Promise<nu
       alerted_count: a.alertedCount,
     };
     if (existing) {
-      await db.prepare(
+      stmts.push(db.prepare(
         `UPDATE einsaetze SET alarm_text = ?, ended_at = ?, groups_json = ?, author = ?, responders_json = ?, alerted_count = ?,
            lat = COALESCE(lat, ?), lng = COALESCE(lng, ?), title = CASE WHEN title = '' THEN ? ELSE title END,
            address = CASE WHEN address = '' THEN ? ELSE address END, bls_hash = ?, updated_at = ?
          WHERE id = ?`,
       ).bind(fields.alarm_text, fields.ended_at, fields.groups_json, fields.author, fields.responders_json, fields.alerted_count,
-        lat, lng, titleFromText(a.text), a.location?.address ?? '', hash, now, existing.id).run();
-      written++;
+        lat, lng, titleFromText(a.text), a.location?.address ?? '', hash, now, existing.id));
       continue;
     }
     // zu einem importierten Einsatz-Info-Eintrag derselben Zeit passend? → zusammenführen
-    const match = await db.prepare(
-      `SELECT id FROM einsaetze WHERE bls_id IS NULL AND fwei_ref IS NOT NULL AND started_at BETWEEN ? AND ?
-       ORDER BY ABS(started_at - ?) LIMIT 1`,
-    ).bind(a.date - MERGE_WINDOW, a.date + MERGE_WINDOW, a.date).first<{ id: string }>();
+    const match = nearest(index, a.date, r => !r.bls_id && !!r.fwei_ref);
     if (match) {
-      await db.prepare(
+      match.bls_id = a.id;
+      stmts.push(db.prepare(
         `UPDATE einsaetze SET bls_id = ?, bls_hash = ?, alarm_text = ?, ended_at = ?, groups_json = ?, author = ?, responders_json = ?,
            alerted_count = ?, lat = COALESCE(lat, ?), lng = COALESCE(lng, ?), updated_at = ? WHERE id = ?`,
       ).bind(a.id, hash, fields.alarm_text, fields.ended_at, fields.groups_json, fields.author, fields.responders_json,
-        fields.alerted_count, lat, lng, now, match.id).run();
+        fields.alerted_count, lat, lng, now, match.id));
     } else {
-      await db.prepare(
+      const id = randomHex(8);
+      index.push({ id, started_at: a.date, bls_id: a.id, bls_hash: hash, fwei_ref: null });
+      stmts.push(db.prepare(
         `INSERT OR IGNORE INTO einsaetze (id, started_at, ended_at, title, alarm_text, address, groups_json, author, lat, lng,
            responders_json, alerted_count, bls_id, bls_hash, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(randomHex(8), a.date, fields.ended_at, titleFromText(a.text), fields.alarm_text, (a.location?.address ?? '').slice(0, 300),
-        fields.groups_json, fields.author, lat, lng, fields.responders_json, fields.alerted_count, a.id, hash, now, now).run();
+      ).bind(id, a.date, fields.ended_at, titleFromText(a.text), fields.alarm_text, (a.location?.address ?? '').slice(0, 300),
+        fields.groups_json, fields.author, lat, lng, fields.responders_json, fields.alerted_count, a.id, hash, now, now));
     }
-    written++;
   }
-  return written;
+  if (stmts.length) await db.batch(stmts);
+  return stmts.length;
 }
 
 // ---------- Zeit (Einsatz Info liefert Ortszeit Österreich)
@@ -206,13 +230,14 @@ export interface ImportResult {
   skipped: number;
 }
 
-/** Zeilen aus der Einsatz-Info-Übersichtsliste übernehmen */
+/** Zeilen aus der Einsatz-Info-Übersichtsliste übernehmen (eine Lese-Abfrage + ein batch) */
 export async function importFwei(db: D1Database, rows: ArchiveImportRow[]): Promise<ImportResult> {
   const out: ImportResult = { created: 0, merged: 0, updated: 0, skipped: 0 };
   const now = Date.now();
-  for (const row of rows.slice(0, 500)) {
-    const startedAt = parseFweiDate(clip(row.datum, 40));
-    const title = clip(row.ereignis, 200);
+  const parsed = rows.slice(0, 500).map(row => ({ row, startedAt: parseFweiDate(clip(row.datum, 40)), title: clip(row.ereignis, 200) }));
+  const index = await loadIndex(db, parsed.flatMap(p => (p.startedAt ? [p.startedAt] : [])));
+  const stmts: D1PreparedStatement[] = [];
+  for (const { row, startedAt, title } of parsed) {
     if (!startedAt || !title) { out.skipped++; continue; }
     const ref = await fweiRef(row, startedAt);
     const address = [[clip(row.strasse, 150), clip(row.hausnummer, 20)].filter(Boolean).join(' '), clip(row.ortsinfo, 150)]
@@ -222,34 +247,35 @@ export async function importFwei(db: D1Database, rows: ArchiveImportRow[]): Prom
       units: clip(row.dienststellen, 1000), level: clip(row.alarmstufe, 60), status: clip(row.status, 60),
       lat: coord(row.lat, 46, 49.1), lng: coord(row.lng, 9.4, 17.2),
     };
-    const existing = await db.prepare(`SELECT id FROM einsaetze WHERE fwei_ref = ?`).bind(ref).first<{ id: string }>();
+    const existing = index.find(r => r.fwei_ref === ref);
     if (existing) {
-      await db.prepare(
+      stmts.push(db.prepare(
         `UPDATE einsaetze SET title = ?, description = ?, address = ?, municipality = ?, units = ?, level = ?, status = ?,
            lat = COALESCE(?, lat), lng = COALESCE(?, lng), updated_at = ? WHERE id = ?`,
-      ).bind(f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, now, existing.id).run();
+      ).bind(f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, now, existing.id));
       out.updated++;
       continue;
     }
-    const match = await db.prepare(
-      `SELECT id FROM einsaetze WHERE fwei_ref IS NULL AND bls_id IS NOT NULL AND started_at BETWEEN ? AND ?
-       ORDER BY ABS(started_at - ?) LIMIT 1`,
-    ).bind(startedAt - MERGE_WINDOW, startedAt + MERGE_WINDOW, startedAt).first<{ id: string }>();
+    const match = nearest(index, startedAt, r => !r.fwei_ref && !!r.bls_id);
     if (match) {
+      match.fwei_ref = ref;
       // Einsatz-Info hat das genauere Stichwort und den Ort; die BlaulichtSMS-Zeit (Alarmierung) bleibt
-      await db.prepare(
+      stmts.push(db.prepare(
         `UPDATE einsaetze SET fwei_ref = ?, title = ?, description = ?, address = ?, municipality = ?, units = ?, level = ?, status = ?,
            lat = COALESCE(lat, ?), lng = COALESCE(lng, ?), updated_at = ? WHERE id = ?`,
-      ).bind(ref, f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, now, match.id).run();
+      ).bind(ref, f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, now, match.id));
       out.merged++;
       continue;
     }
-    await db.prepare(
-      `INSERT INTO einsaetze (id, started_at, title, description, address, municipality, units, level, status, lat, lng, fwei_ref, created_at, updated_at)
+    const id = randomHex(8);
+    index.push({ id, started_at: startedAt, bls_id: null, bls_hash: null, fwei_ref: ref });
+    stmts.push(db.prepare(
+      `INSERT OR IGNORE INTO einsaetze (id, started_at, title, description, address, municipality, units, level, status, lat, lng, fwei_ref, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(randomHex(8), startedAt, f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, ref, now, now).run();
+    ).bind(id, startedAt, f.title, f.description, f.address, f.municipality, f.units, f.level, f.status, f.lat, f.lng, ref, now, now));
     out.created++;
   }
+  if (stmts.length) await db.batch(stmts);
   return out;
 }
 
@@ -263,9 +289,10 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >=
 export async function importBls(db: D1Database, rows: BlsExportRow[]): Promise<ImportResult> {
   const out: ImportResult = { created: 0, merged: 0, updated: 0, skipped: 0 };
   const now = Date.now();
-  for (const row of rows.slice(0, 500)) {
-    const id = clip(row.id, 80);
-    const startedAt = parseFweiDate(clip(row.startDate, 40));
+  const parsed = rows.slice(0, 500).map(row => ({ row, id: clip(row.id, 80), startedAt: parseFweiDate(clip(row.startDate, 40)) }));
+  const index = await loadIndex(db, parsed.flatMap(p => (p.startedAt ? [p.startedAt] : [])));
+  const stmts: D1PreparedStatement[] = [];
+  for (const { row, id, startedAt } of parsed) {
     const text = typeof row.alarmText === 'string' ? row.alarmText.trim().slice(0, 5000) : '';
     if (!id || !startedAt || !text) { out.skipped++; continue; }
     const endedAt = parseFweiDate(clip(row.endDate, 40));
@@ -274,40 +301,40 @@ export async function importBls(db: D1Database, rows: BlsExportRow[]): Promise<I
     const lng = coord(row.lng, 9.4, 17.2);
     const alerted = num(row.userAlerted);
     const counts = [num(row.yes) ?? 0, num(row.no) ?? 0, num(row.other) ?? 0, num(row.pending) ?? 0];
-    let target = (await db.prepare(`SELECT id FROM einsaetze WHERE bls_id = ?`).bind(id).first<{ id: string }>())?.id;
+    let target = index.find(r => r.bls_id === id)?.id;
     if (target) {
-      // schon live erfasst (mit Namen) → nur Lücken füllen
-      await db.prepare(
+      // schon erfasst (live mit Namen oder früherer Import) → nur Lücken füllen
+      stmts.push(db.prepare(
         `UPDATE einsaetze SET alarm_text = CASE WHEN alarm_text = '' THEN ? ELSE alarm_text END,
            ended_at = COALESCE(ended_at, ?), lat = COALESCE(lat, ?), lng = COALESCE(lng, ?),
            alerted_count = COALESCE(alerted_count, ?), updated_at = ? WHERE id = ?`,
-      ).bind(text, endedAt, lat, lng, alerted, now, target).run();
+      ).bind(text, endedAt, lat, lng, alerted, now, target));
       out.updated++;
     } else {
-      const match = await db.prepare(
-        `SELECT id FROM einsaetze WHERE bls_id IS NULL AND fwei_ref IS NOT NULL AND started_at BETWEEN ? AND ?
-         ORDER BY ABS(started_at - ?) LIMIT 1`,
-      ).bind(startedAt - MERGE_WINDOW, startedAt + MERGE_WINDOW, startedAt).first<{ id: string }>();
+      const match = nearest(index, startedAt, r => !r.bls_id && !!r.fwei_ref);
       if (match) {
         target = match.id;
-        await db.prepare(
+        match.bls_id = id;
+        stmts.push(db.prepare(
           `UPDATE einsaetze SET bls_id = ?, alarm_text = ?, ended_at = ?, groups_json = ?, author = ?, alerted_count = ?,
              lat = COALESCE(lat, ?), lng = COALESCE(lng, ?), updated_at = ? WHERE id = ?`,
-        ).bind(id, text, endedAt, JSON.stringify(groups), clip(row.authorName, 200), alerted, lat, lng, now, target).run();
+        ).bind(id, text, endedAt, JSON.stringify(groups), clip(row.authorName, 200), alerted, lat, lng, now, target));
         out.merged++;
       } else {
         target = randomHex(8);
-        await db.prepare(
+        index.push({ id: target, started_at: startedAt, bls_id: id, bls_hash: null, fwei_ref: null });
+        stmts.push(db.prepare(
           `INSERT INTO einsaetze (id, started_at, ended_at, title, alarm_text, groups_json, author, lat, lng, alerted_count, bls_id, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).bind(target, startedAt, endedAt, titleFromText(text), text, JSON.stringify(groups), clip(row.authorName, 200), lat, lng, alerted, id, now, now).run();
+        ).bind(target, startedAt, endedAt, titleFromText(text), text, JSON.stringify(groups), clip(row.authorName, 200), lat, lng, alerted, id, now, now));
         out.created++;
       }
     }
-    await db.prepare(
+    stmts.push(db.prepare(
       `INSERT INTO einsatz_counts (einsatz_id, yes, no, other, pending) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (einsatz_id) DO UPDATE SET yes = excluded.yes, no = excluded.no, other = excluded.other, pending = excluded.pending`,
-    ).bind(target, ...counts).run();
+    ).bind(target, ...counts));
   }
+  if (stmts.length) await db.batch(stmts);
   return out;
 }

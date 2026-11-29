@@ -122,6 +122,14 @@ Unter **Jahresplan** lässt er sich drucken oder komplett in den Handy-Kalender 
 **Übungsplan:** Mehr → **Übungsplan** → unten „Übungsplan verwalten“ → Jahr wählen → PDF hochladen (höchstens 2 MB;
 zu groß? beim Speichern als PDF „Minimale Größe“ wählen). Die Kameraden sehen immer nur den Plan des laufenden Jahres –
 ein Plan für das nächste Jahr erscheint bei allen automatisch am 1. Jänner.
+**Die Termine im Plan werden beim Hochladen automatisch erkannt** und in Termine → Jahresplan und „Kommende“
+eingetragen (mit Gruppe, z. B. „ZUG 1“ → 1. Zug, „ATEMSCHUTZ“ → Atemschutz; Übungsgestaltung in der Beschreibung;
+Erinnerung wie bei jedem Termin, keine Sofort-Benachrichtigung). Danach zeigt die App, was übernommen wurde und was nicht
+(z. B. ein Datum aus dem falschen Jahr – Tippfehler im Plan). Wird der Plan ersetzt, werden auch diese Termine ersetzt;
+„Übernommene Termine entfernen“ macht es rückgängig. Für einen schon hochgeladenen Plan: „Termine aus dem Plan übernehmen“.
+Klappt die Erkennung nicht (z. B. eingescannter Plan ohne Text): Termine → ganz unten **Termine importieren (CSV)** →
+**Vorlage herunterladen**, am PC in Excel ausfüllen (eine Zeile pro Termin), als „CSV UTF-8“ speichern und dort
+auswählen. Beides sehen und dürfen nur Administratoren.
 
 **Reihenfolge der Reiter:** Admin-Bereich → **Reihenfolge der Reiter** → mit ↑/↓ sortieren → **Für alle speichern**.
 Die ersten vier stehen in der Leiste unten, der Rest unter „Mehr“. Jeder kann zusätzlich unter **Mein Konto →

@@ -9,6 +9,7 @@ import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import { downloadIcs } from './ics';
 import { MAX_SERIES, repeatLabel, seriesStarts, type Repeat } from './series';
+import { CsvImportCard } from './ImportTools';
 
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const yearStart = (y: number) => new Date(y, 0, 1).getTime();
@@ -204,6 +205,8 @@ export function TerminePage() {
           </div>
         </div>
       ))}
+
+      {isAdmin && <CsvImportCard year={year} groups={groupInfo?.groups ?? []} onDone={load} />}
 
       {selected && (
         <EventSheet

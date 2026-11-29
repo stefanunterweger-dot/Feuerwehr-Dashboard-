@@ -441,6 +441,28 @@ await step('Administratoren: Admin ernennt und entzieht; eigene Rolle nicht selb
   assert.equal((await maxNow('GET', '/members')).status, 403);
 });
 
+await step('Termine-Import: nur Admins; Übungsplan ersetzt seine Termine, keine Doppelten, keine Sofort-Push', async () => {
+  const t = (d, title, extra = {}) => ({ title, category: 'Übung', startsAt: Date.UTC(2026, 2, d, 17), endsAt: null, allDay: false, location: '', description: '', groups: [], ...extra });
+  assert.equal((await maxNow('POST', '/admin/termine/import', { events: [t(1, 'X')] })).status, 403);
+  const r1 = await admin('POST', '/admin/termine/import', { planYear: 2026, events: [t(21, 'Übung Zug 1', { groups: ['zug1', 'gibtsnicht'] }), t(28, 'Übung Zug 2'), t(28, 'Übung Zug 2')] });
+  assert.deepEqual(r1.data, { created: 2, skipped: 1, replaced: 0 }, JSON.stringify(r1.data));
+  assert.equal((await admin('GET', '/admin/termine/plan/2026')).data.count, 2);
+  const yearList = async () => (await maxNow('GET', `/events?from=${Date.UTC(2026, 0, 1)}&to=${Date.UTC(2027, 0, 1)}`)).data;
+  assert.deepEqual((await yearList()).find(e => e.title === 'Übung Zug 1').groups, ['zug1']);
+  // Plan erneut (korrigiert) → alte Plan-Termine ersetzt
+  const r2 = await admin('POST', '/admin/termine/import', { planYear: 2026, events: [t(21, 'Übung Zug 1'), t(29, 'Übung Zug 2 neu')] });
+  assert.deepEqual(r2.data, { created: 2, skipped: 0, replaced: 2 });
+  assert.ok(!(await yearList()).some(e => e.title === 'Übung Zug 2'), 'alter Termin ersetzt');
+  // CSV-Import (ohne Plan): gleicher Beginn + Titel wird übersprungen
+  const r3 = await admin('POST', '/admin/termine/import', { events: [t(21, 'übung zug 1'), t(30, 'Weihnachtsfeier', { allDay: true, category: 'Veranstaltung' })] });
+  assert.deepEqual(r3.data, { created: 1, skipped: 1, replaced: 0 });
+  // Rückgängig: nur die Plan-Termine gehen
+  assert.equal((await admin('DELETE', '/admin/termine/plan/2026')).data.removed, 2);
+  const left = await yearList();
+  assert.ok(left.some(e => e.title === 'Weihnachtsfeier') && !left.some(e => e.title === 'Übung Zug 1'));
+  assert.equal((await admin('POST', '/admin/termine/import', { events: [{ title: '', startsAt: 1 }] })).status, 400);
+});
+
 await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {
   assert.equal((await maxNow('GET', '/einsaetze')).status, 403, 'Standard: nur Kommando');
   const row = (id, start, text, extra = {}) => ({

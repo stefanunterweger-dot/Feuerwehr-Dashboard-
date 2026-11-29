@@ -283,6 +283,14 @@ const MIGRATIONS: string[][] = [
       pending INTEGER NOT NULL DEFAULT 0
     )`,
   ],
+  // Termine, die automatisch aus einem Übungsplan (PDF) übernommen wurden – beim Ersetzen des Plans werden sie erneuert
+  [
+    `CREATE TABLE IF NOT EXISTS plan_events (
+      event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
+      year INTEGER NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS plan_events_year ON plan_events (year)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

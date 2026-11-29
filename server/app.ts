@@ -25,6 +25,8 @@ import {
   type ArchiveImportRow,
   type ArchiveList,
   type BlsExportRow,
+  type EventImport,
+  type EventImportResult,
   type Member,
   type Settings,
   type OwnDevice,
@@ -1158,9 +1160,90 @@ app.delete('/events/:id', requireAdmin, async c => {
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
+});
+
+// ---------- Sammel-Import von Terminen (Admin): aus dem Übungsplan-PDF oder einer CSV-Datei.
+// Gelesen wird die Datei im Browser; hier kommen fertige Termine an. Wenige Abfragen + ein batch
+// (Cloudflare Gratis-Tarif: höchstens 50 Abfragen pro Aufruf). Es wird keine Sofort-Benachrichtigung verschickt;
+// die Erinnerung (Vorlaufzeit) kommt wie bei jedem Termin.
+
+const foldTitle = (t: string) => t.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '');
+const planDeleteStmts = (db: D1Database, ids: string[]) => ids.flatMap(id => [
+  db.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
+  db.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
+  db.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
+  db.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
+]);
+
+app.post('/admin/termine/import', async c => {
+  const b = await body<{ events: EventImport[]; planYear?: number }>(c);
+  if (!Array.isArray(b.events)) return fail(c, 400, 'Keine Termine');
+  if (b.events.length > 400) return fail(c, 413, 'Höchstens 400 Termine auf einmal');
+  const planYear = b.planYear === undefined ? null : Number(b.planYear);
+  if (planYear !== null && (!Number.isInteger(planYear) || planYear < 2020 || planYear > 2100)) return fail(c, 400, 'Ungültiges Jahr');
+  const list: Exclude<ReturnType<typeof readEvent>, string>[] = [];
+  const groupsOf: string[][] = [];
+  const knownGroups = new Set((await c.env.DB.prepare(`SELECT id FROM groups`).all<{ id: string }>()).results.map(g => g.id));
+  for (const [i, raw] of b.events.entries()) {
+    const e = readEvent(raw);
+    if (typeof e === 'string') return fail(c, 400, `Termin ${i + 1}: ${e}`);
+    list.push(e);
+    groupsOf.push(Array.isArray(raw.groups) ? [...new Set(raw.groups.map(g => str(g, 40)))].filter(g => knownGroups.has(g)) : []);
+  }
+  const out: EventImportResult = { created: 0, skipped: 0, replaced: 0 };
+  const stmts: D1PreparedStatement[] = [];
+  // früher aus diesem Übungsplan übernommene Termine werden ersetzt
+  const oldPlan = planYear === null ? [] : (await c.env.DB.prepare(`SELECT event_id FROM plan_events WHERE year = ?`).bind(planYear)
+    .all<{ event_id: string }>()).results.map(r => r.event_id);
+  stmts.push(...planDeleteStmts(c.env.DB, oldPlan));
+  out.replaced = oldPlan.length;
+  // vorhandene Termine im Zeitraum (für die Doppelten-Prüfung)
+  const starts = list.map(e => e.startsAt);
+  const existing = list.length ? (await c.env.DB.prepare(`SELECT id, title, starts_at FROM events WHERE starts_at BETWEEN ? AND ?`)
+    .bind(Math.min(...starts), Math.max(...starts)).all<{ id: string; title: string; starts_at: number }>()).results
+    .filter(r => !oldPlan.includes(r.id)) : [];
+  const seen = new Set(existing.map(r => `${r.starts_at}|${foldTitle(r.title)}`));
+  const busy = new Set(existing.map(r => r.starts_at));
+  const days = await getRemindDays(c.env.DB);
+  const now = Date.now();
+  const author = c.get('user').name;
+  list.forEach((e, i) => {
+    const key = `${e.startsAt}|${foldTitle(e.title)}`;
+    // gleicher Termin schon da – beim Übungsplan zählt auch ein selbst angelegter Termin zur selben Zeit
+    if (seen.has(key) || (planYear !== null && busy.has(e.startsAt) && !e.allDay)) { out.skipped++; return; }
+    seen.add(key);
+    const id = randomHex(8);
+    stmts.push(
+      c.env.DB.prepare(
+        `INSERT INTO events (id, title, category, starts_at, ends_at, all_day, location, description, created_by, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(id, e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, author, now, now),
+      ...groupsOf[i].map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+      markReminder(c.env.DB, id, e.startsAt, days),
+      ...(planYear !== null ? [c.env.DB.prepare(`INSERT INTO plan_events VALUES (?, ?)`).bind(id, planYear)] : []),
+    );
+    out.created++;
+  });
+  if (stmts.length) await c.env.DB.batch(stmts);
+  return c.json(out);
+});
+
+/** Wie viele Termine wurden aus dem Übungsplan eines Jahres übernommen? */
+app.get('/admin/termine/plan/:year', async c => {
+  const row = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM plan_events WHERE year = ?`).bind(Number(c.req.param('year'))).first<{ n: number }>();
+  return c.json({ count: row?.n ?? 0 });
+});
+
+/** Aus dem Übungsplan übernommene Termine wieder entfernen */
+app.delete('/admin/termine/plan/:year', async c => {
+  const ids = (await c.env.DB.prepare(`SELECT event_id FROM plan_events WHERE year = ?`).bind(Number(c.req.param('year')))
+    .all<{ event_id: string }>()).results.map(r => r.event_id);
+  if (ids.length) await c.env.DB.batch(planDeleteStmts(c.env.DB, ids));
+  return c.json({ removed: ids.length });
 });
 
 // ---------------------------------------------------------------- Anfragen auf Zurücksetzung (Admin)

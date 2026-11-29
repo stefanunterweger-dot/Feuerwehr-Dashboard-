@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { FileUp, Trash2 } from 'lucide-react';
-import type { DocInfo, DocList } from '../../../shared/types';
+import { CalendarPlus, FileUp, Trash2 } from 'lucide-react';
+import type { DocInfo, DocList, EventImport, EventImportResult, Group } from '../../../shared/types';
+import { ImportDetails, sendEvents } from '../termine/ImportTools';
+import type { Skipped } from '../termine/planImport';
 import { api, errorText, getCached } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useAuth } from '../../auth';
@@ -94,16 +96,59 @@ export function UebungsplanPage(_props: PageProps) {
 
       {/* Verwaltung unter dem Plan: zuerst sieht man den Plan, Admins scrollen zum Hochladen */}
       {admin && (
-        <AdminPanel list={list} year={year ?? list.currentYear} onYear={setYear} onChanged={reload} />
+        <AdminPanel list={list} year={year ?? list.currentYear} data={doc ? data : null} onYear={setYear} onChanged={reload} />
       )}
     </div>
   );
 }
 
-function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: number; onYear: (y: number) => void; onChanged: () => void }) {
+function AdminPanel({ list, year, data, onYear, onChanged }: {
+  list: DocList; year: number; data: ArrayBuffer | null; onYear: (y: number) => void; onChanged: () => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [planCount, setPlanCount] = useState(0);
+  const [result, setResult] = useState<{ res: EventImportResult | null; events: EventImport[]; skipped: Skipped[]; note: string } | null>(null);
+
+  useEffect(() => {
+    getCached<{ groups: Group[] }>('/groups', 'groups').then(r => setGroups(r.data.groups)).catch(() => {});
+  }, []);
+  const loadCount = useCallback(() => {
+    api.get<{ count: number }>(`/admin/termine/plan/${year}`).then(r => setPlanCount(r.count)).catch(() => setPlanCount(0));
+  }, [year]);
+  useEffect(() => { setResult(null); loadCount(); }, [loadCount]);
+
+  /** Termine aus dem PDF erkennen und in den Kalender übernehmen (ersetzt früher aus diesem Plan übernommene) */
+  const importPlan = async (bytes: Uint8Array | ArrayBuffer) => {
+    setResult({ res: null, events: [], skipped: [], note: 'Termine im Übungsplan werden erkannt …' });
+    try {
+      const { readPlanPdf } = await import('../termine/planImport');
+      const { events, skipped } = await readPlanPdf(bytes, year, groups);
+      if (!events.length) {
+        setResult({ res: null, events, skipped, note: 'Im PDF wurden keine Termine erkannt (z. B. eingescannter Plan ohne Text). Die Termine bitte unter Termine → „Termine importieren (CSV)“ oder mit „Neu“ eintragen.' });
+        return;
+      }
+      const res = await sendEvents(events, year);
+      setResult({ res, events, skipped, note: '' });
+      loadCount();
+    } catch (err) {
+      setResult({ res: null, events: [], skipped: [], note: `Termine konnten nicht übernommen werden: ${errorText(err)}` });
+    }
+  };
+
+  const removePlanEvents = async () => {
+    if (!confirm(`Die ${planCount} aus dem Übungsplan ${year} übernommenen Termine aus dem Kalender entfernen? Der Übungsplan (PDF) bleibt.`)) return;
+    try {
+      await api.del(`/admin/termine/plan/${year}`);
+      setResult(null);
+      setMsg({ ok: true, text: 'Die übernommenen Termine wurden entfernt.' });
+      loadCount();
+    } catch (err) {
+      setMsg({ ok: false, text: errorText(err) });
+    }
+  };
   const years = [...new Set([list.currentYear, list.currentYear + 1, ...list.docs.map(d => d.year)])].sort((a, b) => b - a);
   const existing = list.docs.find(d => d.year === year);
 
@@ -124,9 +169,11 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
       });
       const body = await res.json().catch(() => ({})) as { error?: string };
       if (!res.ok) throw new Error(body.error ?? `Hochladen nicht möglich (Fehler ${res.status}) – bitte ein kleineres PDF versuchen.`);
+      const bytes = new Uint8Array(await file.arrayBuffer());
       setFile(null);
       setMsg({ ok: true, text: year === list.currentYear ? `Übungsplan ${year} ist jetzt für alle sichtbar.` : `Gespeichert – sichtbar für alle ab 1. Jänner ${year}.` });
       onChanged();
+      await importPlan(bytes);
     } catch (err) {
       setMsg({ ok: false, text: errorText(err) });
     } finally {
@@ -137,6 +184,11 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
   const remove = async () => {
     if (!existing || !confirm(`Übungsplan ${year} löschen?`)) return;
     await api.del(`/admin/docs/uebungsplan/${year}`).catch(() => {});
+    if (planCount > 0 && confirm(`Auch die ${planCount} daraus übernommenen Termine aus dem Kalender entfernen?`)) {
+      await api.del(`/admin/termine/plan/${year}`).catch(() => {});
+      loadCount();
+    }
+    setResult(null);
     onChanged();
   };
 
@@ -161,9 +213,33 @@ function AdminPanel({ list, year, onYear, onChanged }: { list: DocList; year: nu
       </div>
       <p className="small muted" style={{ margin: 0 }}>
         PDF, höchstens 2 MB. Die Kameraden sehen immer nur den Plan des aktuellen Jahres ({list.currentYear}) – ein Plan
-        für {list.currentYear + 1} erscheint bei allen am 1. Jänner.
+        für {list.currentYear + 1} erscheint bei allen am 1. Jänner. <b>Die Termine im Plan werden beim Hochladen automatisch
+        erkannt</b> und in Jahresplan und „Kommende“ eingetragen (mit Erinnerung, ohne Sofort-Benachrichtigung). Wird der Plan
+        ersetzt, werden auch diese Termine ersetzt.
       </p>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+      {result && (
+        <div className="stack" style={{ gap: 8 }}>
+          {result.note && <div className={`banner ${result.res || result.note.endsWith('…') ? 'blue' : 'orange'}`}>{result.note}</div>}
+          {result.res && (
+            <div className="banner green">
+              <b>{result.res.created} Termine</b> aus dem Übungsplan in Jahresplan und „Kommende“ übernommen
+              {result.res.skipped ? ` · ${result.res.skipped} waren schon eingetragen` : ''}
+              {result.res.replaced ? ` · ${result.res.replaced} früher übernommene ersetzt` : ''}.
+              Einzelne Termine lassen sich unter Termine ändern oder löschen.
+            </div>
+          )}
+          <ImportDetails events={result.events} groups={groups} skipped={result.skipped} />
+        </div>
+      )}
+      {existing && (
+        <div className="btn-row" style={{ flexWrap: 'wrap' }}>
+          <button className="btn secondary small" disabled={!data || result?.note.endsWith('…')} onClick={() => data && void importPlan(data)}>
+            <CalendarPlus /> {planCount ? 'Termine erneut übernehmen' : 'Termine aus dem Plan übernehmen'}
+          </button>
+          {planCount > 0 && <button className="btn ghost small" onClick={() => void removePlanEvents()}>Übernommene Termine entfernen ({planCount})</button>}
+        </div>
+      )}
     </div>
   );
 }

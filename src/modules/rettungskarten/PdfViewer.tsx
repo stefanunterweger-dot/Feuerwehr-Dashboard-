@@ -1,23 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { ArrowLeft, Minus, Plus, RotateCw, Star } from 'lucide-react';
+import { loadPdfjs } from '../../lib/pdfjs';
 
 /**
  * Zeigt ein PDF direkt in der App an (pdf.js) – gleich auf iPhone und Android, ohne Download.
  * Zoomen mit zwei Fingern oder +/−, Drehen für Querformat-Karten am hochgehaltenen Handy.
  */
 
-let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
-function loadPdfjs() {
-  pdfjsPromise ??= Promise.all([
-    import('pdfjs-dist'),
-    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-  ]).then(([pdfjs, worker]) => {
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    return pdfjs;
-  });
-  return pdfjsPromise;
-}
 
 const MAX_CANVAS_PIXELS = 12_000_000; // iPhones verweigern sehr große Zeichenflächen (≈16 Mio. Pixel)
 

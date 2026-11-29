@@ -1070,3 +1070,9 @@ a.link svg { width: 16px; height: 16px; }
 .tab-order-item .grow { font: 600 15px/1.2 var(--font); }
 .tab-order-sep { margin: 6px 0 2px; font: 600 12px/1 var(--font-cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
 .zusagen-head { flex-wrap: wrap; }
+
+/* Sammel-Import von Terminen */
+.plain-list { margin: 4px 0 0; padding-left: 18px; }
+.plain-list li { margin: 2px 0; }
+.import-list summary { cursor: pointer; font-weight: 600; color: var(--brand-ink); min-height: 32px; }
+.import-list ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
