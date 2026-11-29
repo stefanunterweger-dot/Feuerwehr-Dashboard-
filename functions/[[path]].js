@@ -15,7 +15,9 @@ const GATE = 'ffs_fwei';
 const GATE_MAX_AGE = 30 * 86400;
 const METHODS = new Set(['GET', 'HEAD', 'POST']);
 // Kopfzeilen, die nicht zum Ziel weitergegeben werden (Cloudflare-intern, Weiterleitungs-Infos)
-const DROP_REQUEST = /^(cf-|x-forwarded-|x-real-ip$|cdn-loop$|true-client-ip$)/i;
+const DROP_REQUEST = /^(cf-|x-forwarded-|forwarded$|via$|proxy-|x-real-ip$|cdn-loop$|true-client-ip$|x-original-url$|x-rewrite-url$|x-host$)/i;
+// statische Dateien von Feuerwehr Einsatz Info (das Original schickt max-age=0 → jeder Aufruf wäre ein Function-Aufruf)
+const STATIC = /^\/(libs|dist|images|sounds|leaflet\/images)\//;
 
 /** Adresse der App: fwei.ff-sirnitz.pages.dev → https://ff-sirnitz.pages.dev (oder APP_ORIGIN für lokale Tests) */
 function appOrigin(url, env) {
@@ -62,9 +64,10 @@ export async function onRequest({ request, env }) {
   if (headers.has('origin')) headers.set('origin', UPSTREAM);
   if (referer) headers.set('referer', fromHere ? UPSTREAM + referer.slice(url.origin.length) : `${UPSTREAM}/`);
 
-  // Live-Verbindung (socket.io über WebSocket) direkt durchreichen
+  // Live-Verbindung (socket.io über WebSocket) direkt durchreichen – keinen Weiterleitungen folgen
   if ((request.headers.get('upgrade') || '').toLowerCase() === 'websocket') {
-    return fetch(target, { method: 'GET', headers });
+    const ws = await fetch(target, { method: 'GET', headers, redirect: 'manual' });
+    return ws.status === 101 ? ws : new Response('Keine Live-Verbindung', { status: 502 });
   }
 
   const upstream = await fetch(target, {
@@ -75,19 +78,28 @@ export async function onRequest({ request, env }) {
   });
 
   const out = new Headers(upstream.headers);
-  // Weiterleitungen auf feuerwehr.einsatz.or.at bleiben bei uns
+  // Weiterleitungen auf feuerwehr.einsatz.or.at bleiben bei uns; andere Ziele bleiben unverändert (öffnet der Browser selbst)
   const loc = out.get('location');
-  if (loc && loc.startsWith(UPSTREAM)) out.set('location', loc.slice(UPSTREAM.length) || '/');
+  if (loc) {
+    try {
+      const u = new URL(loc, UPSTREAM + url.pathname);
+      if (u.origin === UPSTREAM) out.set('location', url.origin + u.pathname + u.search + u.hash);
+    } catch { /* unlesbar – so lassen */ }
+  }
   // Cookies: eine Domain-Angabe von einsatz.or.at würde der Browser hier ablehnen → entfernen
   const setCookies = typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() : [];
   if (setCookies.length) {
     out.delete('set-cookie');
-    for (const c of setCookies) out.append('set-cookie', c.replace(/;\s*domain=[^;]*/i, ''));
+    for (const c of setCookies) out.append('set-cookie', c.replace(/;\s*domain=[^;]*/gi, ''));
   }
   if (!gated) out.append('set-cookie', `${GATE}=1; Path=/; Max-Age=${GATE_MAX_AGE}; Secure; HttpOnly; SameSite=Lax`);
+  // Bibliotheken/Bilder im Browser behalten (/dist/ hat Prüfsummen im Namen); auch bei 304, sonst wird der Eintrag zurückgesetzt
+  if (request.method === 'GET' && (upstream.status === 200 || upstream.status === 304) && STATIC.test(url.pathname)) {
+    out.set('cache-control', url.pathname.startsWith('/dist/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
+  }
   out.set('x-robots-tag', 'noindex');
-  // Die Karte darf nur in der App eingebettet werden
-  out.set('content-security-policy', [out.get('content-security-policy'), `frame-ancestors 'self' ${app}`].filter(Boolean).join('; '));
+  // Die Karte darf nur in der App eingebettet werden (eigene, zusätzlich geltende Richtlinie)
+  out.append('content-security-policy', `frame-ancestors 'self' ${app}`);
 
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: out });
 }
