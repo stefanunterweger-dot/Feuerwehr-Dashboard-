@@ -24,7 +24,7 @@
   - **Neues Feedback** (Problem oder Änderungswunsch aus dem Reiter „Feedback“) – nur als Push; der Eingang steht
     im Reiter Feedback.
 - **Ausbildung (Lehrgänge der Landesfeuerwehrschule):** „Ich möchte teilnehmen“ → Push an die Gruppe **Ausbildung**
-  (niemand dort erreichbar → an die Administratoren). „Anmeldung bestätigen“ → Push an den Kameraden
+  (niemand dort erreichbar → an die Administratoren; nicht, wenn der Absender selbst in der Gruppe Ausbildung ist). „Anmeldung bestätigen“ → Push an den Kameraden
   **„Kurs wurde vorangemeldet“**. Wer den Wunsch abgibt, bekommt darüber **selbst keinen Push** (auch nicht als Admin
   oder Mitglied der Gruppe Ausbildung) – die App sagt das nach dem Absenden dazu. Zum Ausprobieren als Admin: eigenen
   Wunsch abgeben und oben bei „Anmeldewünsche“ selbst „Anmeldung bestätigen“ tippen – dann kommt „Kurs wurde

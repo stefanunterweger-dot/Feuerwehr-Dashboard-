@@ -228,7 +228,8 @@ Gut zu wissen:
   Dann bitte nicht speichern und mir das PDF schicken.
 
 **Anmeldewünsche:** Ein Kamerad tippt bei einem Kurs auf **„Ich möchte teilnehmen“** → alle Mitglieder der Gruppe
-**Ausbildung** bekommen eine Push-Nachricht (ist dort niemand mit Benachrichtigungen erreichbar, die Administratoren).
+**Ausbildung** bekommen eine Push-Nachricht (ist dort niemand mit Benachrichtigungen erreichbar, die Administratoren –
+außer der Absender ist selbst in der Gruppe Ausbildung). Der Absender selbst bekommt darüber nie einen Push.
 Wer in der Gruppe Ausbildung ist (oder Admin), sieht oben im Reiter die **Anmeldewünsche**, meldet den Kameraden bei
 der Landesfeuerwehrschule an und tippt dann **„Anmeldung bestätigen“** → der Kamerad bekommt die Nachricht
 **„Kurs wurde vorangemeldet“**. Die Gruppe „Ausbildung“ legt die App selbst an – im Admin-Bereich unter Gruppen

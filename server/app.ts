@@ -1436,7 +1436,8 @@ app.delete('/admin/feedback/:id', async c => {
 //
 // Ein Admin lädt jedes Jahr die beiden PDFs der LFS Kärnten hoch (Lehrveranstaltungsprogramm + Voraussetzungen).
 // Ausgelesen wird im Browser des Admins (pdf.js); hierher kommen nur die fertigen Termine und Lehrgänge.
-// Kameraden melden „Ich möchte teilnehmen“ → Push an die Gruppe „Ausbildung“ (niemand erreichbar: an die Admins).
+// Kameraden melden „Ich möchte teilnehmen“ → Push an die Gruppe „Ausbildung“ (nie an den Absender; niemand erreichbar und
+// Absender nicht selbst in der Gruppe: an die Admins).
 // Bestätigt jemand aus der Gruppe (oder ein Admin) die Anmeldung → Push an den Kameraden „Kurs wurde vorangemeldet“.
 
 app.use('/lfs', requireUser);
@@ -1652,8 +1653,9 @@ app.post('/lfs/requests', async c => {
     result.self = result.self || result.inGroup;
     result.ownDevices = stats?.own ?? 0;
     result.devices = await pushNow(c, LFS_GROUP_SUBS, payload);
-    if (!result.devices) {
-      // aus der Gruppe Ausbildung niemand erreichbar → Admins, damit der Wunsch nicht untergeht
+    if (!result.devices && !result.inGroup) {
+      // aus der Gruppe Ausbildung niemand erreichbar → Admins, damit der Wunsch nicht untergeht.
+      // Ist der Absender selbst in der Gruppe Ausbildung, weiß die Gruppe Bescheid – dann kein Ersatz.
       result.fallback = true;
       result.devices = await pushNow(c, LFS_ADMIN_SUBS, payload);
     }

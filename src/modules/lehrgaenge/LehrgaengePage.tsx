@@ -247,8 +247,16 @@ export function requestResultText(r: LfsRequestResult): string {
       : r.inGroup ? 'außer dir niemand in der Gruppe Ausbildung ist' : 'der Gruppe Ausbildung noch niemand zugeteilt ist';
     return `Gesendet – an die ${r.self ? 'anderen ' : ''}Administratoren (${devicesText(r.devices)}), weil ${why}.${later}`;
   }
+  if (r.inGroup) {
+    return `Gespeichert. Du bist selbst in der Gruppe Ausbildung – ${r.groupMembers
+      ? 'die anderen dort haben gerade keine Benachrichtigungen eingeschaltet'
+      : 'über deinen eigenen Wunsch geht deshalb keine Push-Nachricht hinaus'}. Der Wunsch steht oben bei „Anmeldewünsche“. `
+      + (r.ownDevices
+        ? 'Nach „Anmeldung bestätigen“ bekommst du „Kurs wurde vorangemeldet“ aufs Handy.'
+        : 'Achtung: Für dein Konto sind keine Benachrichtigungen eingeschaltet – auch „Kurs wurde vorangemeldet“ käme deshalb nicht als Push (siehe unten).');
+  }
   if (r.self) {
-    const nobody = r.groupMembers ? '' : r.inGroup ? ' (außer dir ist niemand in der Gruppe Ausbildung)' : ' (der Gruppe Ausbildung ist noch niemand zugeteilt)';
+    const nobody = r.groupMembers ? '' : ' (der Gruppe Ausbildung ist noch niemand zugeteilt)';
     return 'Gespeichert. Über deinen eigenen Wunsch bekommst du selbst keine Push-Nachricht – sie geht nur an die anderen in der Gruppe Ausbildung '
       + `bzw. an die anderen Administratoren, und von denen ist gerade niemand mit Benachrichtigungen erreichbar${nobody}. `
       + (r.ownDevices
