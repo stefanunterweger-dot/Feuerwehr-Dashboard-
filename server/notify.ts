@@ -34,31 +34,41 @@ export interface Payload {
   tag: string;
 }
 
-/** Nachricht für alle Abos der Zielgruppen einreihen (leer = alle aktiven Mitglieder) */
-export async function enqueue(db: D1Database, groups: string[], payload: Payload): Promise<number> {
+/** Anweisung: Nachricht für alle Abos der Zielgruppen einreihen (leer = alle aktiven Mitglieder).
+ *  Mit guard nur, wenn die Termin-Erinnerung genau mit diesem Zeitstempel als erledigt markiert ist (für Batches). */
+export function enqueueStatement(db: D1Database, groups: string[], payload: Payload, guard?: { eventId: string; at: number }): D1PreparedStatement {
   const now = Date.now();
   const json = JSON.stringify(payload);
-  const res = groups.length
-    ? await db.prepare(
+  const guardSql = guard ? `EXISTS (SELECT 1 FROM event_push WHERE event_id = ? AND reminder_at = ?)` : '';
+  const guardVals = guard ? [guard.eventId, guard.at] : [];
+  return groups.length
+    ? db.prepare(
       `INSERT INTO push_queue (sub_id, payload, next_at)
        SELECT DISTINCT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1
        JOIN member_groups g ON g.member_id = s.member_id
-       WHERE g.group_id IN (${groups.map(() => '?').join(',')})`,
-    ).bind(json, now, ...groups).run()
-    : await db.prepare(
+       WHERE g.group_id IN (${groups.map(() => '?').join(',')})${guard ? ` AND ${guardSql}` : ''}`,
+    ).bind(json, now, ...groups, ...guardVals)
+    : db.prepare(
       `INSERT INTO push_queue (sub_id, payload, next_at)
-       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1`,
-    ).bind(json, now).run();
+       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1${guard ? ` WHERE ${guardSql}` : ''}`,
+    ).bind(json, now, ...guardVals);
+}
+
+/** Nachricht für alle Abos der Zielgruppen einreihen (leer = alle aktiven Mitglieder) */
+export async function enqueue(db: D1Database, groups: string[], payload: Payload): Promise<number> {
+  const res = await enqueueStatement(db, groups, payload).run();
   return res.meta.changes ?? 0;
 }
 
-/** Bis zu BATCH Nachrichten senden; ungültige Abos löschen, Fehlschläge später erneut versuchen */
-export async function processQueue(db: D1Database, subject: string, max = BATCH): Promise<number> {
+/** Bis zu BATCH Nachrichten senden; ungültige Abos löschen, Fehlschläge später erneut versuchen.
+ *  first = gerade eingereihte Nachricht (Payload-Text): die geht vor älteren Nachrichten in der Warteschlange hinaus,
+ *  damit z. B. ein Anmeldewunsch nicht hinter einer großen „Nachricht an alle“ wartet. */
+export async function processQueue(db: D1Database, subject: string, max = BATCH, first?: string): Promise<number> {
   const now = Date.now();
   const { results } = await db.prepare(
     `SELECT q.id, q.payload, q.attempts, s.id AS sub_id, s.endpoint, s.p256dh, s.auth
-     FROM push_queue q JOIN push_subs s ON s.id = q.sub_id WHERE q.next_at <= ? ORDER BY q.id LIMIT ?`,
-  ).bind(now, max).all<{ id: number; payload: string; attempts: number; sub_id: string; endpoint: string; p256dh: string; auth: string }>();
+     FROM push_queue q JOIN push_subs s ON s.id = q.sub_id WHERE q.next_at <= ? ORDER BY (q.payload = ?) DESC, q.id LIMIT ?`,
+  ).bind(now, first ?? '', max).all<{ id: number; payload: string; attempts: number; sub_id: string; endpoint: string; p256dh: string; auth: string }>();
   if (!results.length) return 0;
   const vapid = await getVapid(db);
   const stmts: D1PreparedStatement[] = [];
@@ -117,7 +127,10 @@ export function eventAudience(groups: string[], publicGroups: string[]): string[
   return groups.some(g => publicGroups.includes(g)) ? [] : groups;
 }
 
-/** Fällige Erinnerungen (Termin innerhalb der Vorlaufzeit, noch nicht erinnert) einreihen */
+/** Fällige Erinnerungen (Termin innerhalb der Vorlaufzeit, noch nicht erinnert) einreihen.
+ *  Fest 5 Abfragen, egal wie viele Termine: Markieren und Einreihen laufen je Termin gemeinsam in einem Batch
+ *  (eine Transaktion) – schlägt etwas fehl, bleibt der Termin unmarkiert und wird beim nächsten Mal erinnert.
+ *  Doppelte Erinnerungen bei gleichzeitigen Aufrufen verhindert die Bedingung „reminder_at = dieser Zeitstempel“. */
 export async function queueReminders(db: D1Database): Promise<number> {
   const now = Date.now();
   const days = await getRemindDays(db);
@@ -125,19 +138,25 @@ export async function queueReminders(db: D1Database): Promise<number> {
     `SELECT e.id, e.title, e.starts_at, e.all_day, e.location FROM events e
      LEFT JOIN event_push p ON p.event_id = e.id
      WHERE e.starts_at > ? AND e.starts_at <= ? AND (p.event_id IS NULL OR p.reminder_at IS NULL)
-     ORDER BY e.starts_at LIMIT 8`, // je Termin 3 Abfragen – bleibt unter 50 je Aufruf
+     ORDER BY e.starts_at LIMIT 8`,
   ).bind(now, now + days * DAY).all<{ id: string; title: string; starts_at: number; all_day: number; location: string }>();
-  const pub = results.length ? await readPublicGroups(db) : [];
+  if (!results.length) return 0;
+  const [pub, groupRows] = await Promise.all([
+    readPublicGroups(db),
+    db.prepare(`SELECT event_id, group_id FROM event_groups WHERE event_id IN (${results.map(() => '?').join(',')})`)
+      .bind(...results.map(e => e.id)).all<{ event_id: string; group_id: string }>(),
+  ]);
+  const stmts: D1PreparedStatement[] = [];
   for (const e of results) {
-    // zuerst als erledigt markieren (verhindert doppelte Erinnerungen bei gleichzeitigen Aufrufen)
-    const mark = await db.prepare(
+    const groups = groupRows.results.filter(r => r.event_id === e.id).map(r => r.group_id);
+    stmts.push(db.prepare(
       `INSERT INTO event_push (event_id, reminder_at) VALUES (?, ?)
        ON CONFLICT (event_id) DO UPDATE SET reminder_at = excluded.reminder_at WHERE event_push.reminder_at IS NULL`,
-    ).bind(e.id, now).run();
-    if (!mark.meta.changes) continue;
-    const { results: g } = await db.prepare(`SELECT group_id FROM event_groups WHERE event_id = ?`).bind(e.id).all<{ group_id: string }>();
-    await enqueue(db, eventAudience(g.map(x => x.group_id), pub), { title: daysLabel(e.starts_at), body: eventLine(e), url: '/#termine', tag: `event-${e.id}` });
+    ).bind(e.id, now));
+    stmts.push(enqueueStatement(db, eventAudience(groups, pub),
+      { title: daysLabel(e.starts_at), body: eventLine(e), url: '/#termine', tag: `event-${e.id}` }, { eventId: e.id, at: now }));
   }
+  await db.batch(stmts);
   return results.length;
 }
 

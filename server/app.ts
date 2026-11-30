@@ -439,11 +439,12 @@ const RESET_DONE = 'Zurücksetzung wurde beantragt. Ein Admin meldet sich bei di
 function notifyReset(c: C, member: { id: string; name: string; device: string | null }, label: string, message: string, check: string) {
   const origin = new URL(c.req.url).origin;
   const notify = async () => {
+    const payload = JSON.stringify({ title: 'Zurücksetzung beantragt', body: `${member.name} – bitte im Admin-Bereich erledigen`, url: '/#admin', tag: `reset-${member.id}` });
     await c.env.DB.prepare(
       `INSERT INTO push_queue (sub_id, payload, next_at)
        SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id WHERE m.role = 'admin' AND m.active = 1`,
-    ).bind(JSON.stringify({ title: 'Zurücksetzung beantragt', body: `${member.name} – bitte im Admin-Bereich erledigen`, url: '/#admin', tag: `reset-${member.id}` }), Date.now()).run();
-    await processQueue(c.env.DB, origin);
+    ).bind(payload, Date.now()).run();
+    await processQueue(c.env.DB, origin, undefined, payload);
     const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'notifyEmail'`).first<{ value: string }>();
     const when = new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
     await sendMail(c.env, parseEmails(row?.value ?? ''), `FF Sirnitz App: Zurücksetzung beantragt – ${member.name}`, [
@@ -1397,12 +1398,13 @@ app.post('/feedback', async c => {
   const origin = new URL(c.req.url).origin;
   const short = text.length > 110 ? `${text.slice(0, 107)}…` : text;
   const notify = async () => {
+    const payload = JSON.stringify({ title: `Feedback: ${kind}`, body: `${me.name}${area ? ` (${area})` : ''}: ${short}`, url: '/#feedback', tag: `feedback-${id}` });
     await c.env.DB.prepare(
       `INSERT INTO push_queue (sub_id, payload, next_at)
        SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id
        WHERE m.role = 'admin' AND m.active = 1 AND m.id != ?`,
-    ).bind(JSON.stringify({ title: `Feedback: ${kind}`, body: `${me.name}${area ? ` (${area})` : ''}: ${short}`, url: '/#feedback', tag: `feedback-${id}` }), now, me.id).run();
-    await processQueue(c.env.DB, origin);
+    ).bind(payload, now, me.id).run();
+    await processQueue(c.env.DB, origin, undefined, payload);
   };
   // abwarten (wie bei Terminen): sonst kann der Hintergrund-Versand parallel dieselben Nachrichten nochmal schicken
   await notify().catch(() => {});
@@ -1441,12 +1443,6 @@ app.use('/lfs', requireUser);
 app.use('/lfs/*', requireUser);
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Gruppe „Ausbildung“ (Kennung ausbildung oder so benannt) */
-async function ausbildungGroups(c: C): Promise<string[]> {
-  const { results } = await c.env.DB.prepare(`SELECT id FROM groups WHERE id = 'ausbildung' OR lower(trim(name)) = 'ausbildung'`).all<{ id: string }>();
-  return results.map(r => r.id);
-}
 
 /** Darf Anmeldewünsche sehen und bestätigen: Admin oder Mitglied der Gruppe Ausbildung */
 async function canManageLfs(c: C): Promise<boolean> {
@@ -1600,7 +1596,28 @@ app.get('/lfs/requests', async c => {
   return c.json({ mine: all.filter(r => r.mine), ...(manage ? { inbox: all } : {}) } satisfies LfsRequestList);
 });
 
-/** „Ich möchte teilnehmen“ → Push an die Gruppe Ausbildung */
+/** Gruppe „Ausbildung“ als Unterabfrage (Kennung ausbildung oder so benannt) – spart eine eigene Abfrage */
+const AUSBILDUNG_IDS = `(SELECT id FROM groups WHERE id = 'ausbildung' OR lower(trim(name)) = 'ausbildung')`;
+/** aktive Abos von Mitgliedern der Gruppe Ausbildung außer ?1 (Absender) */
+const LFS_GROUP_SUBS = `FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1
+  WHERE m.id != ?1 AND EXISTS (SELECT 1 FROM member_groups g WHERE g.member_id = m.id AND g.group_id IN ${AUSBILDUNG_IDS})`;
+/** aktive Abos der Administratoren außer ?1 (Absender) */
+const LFS_ADMIN_SUBS = `FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1 WHERE m.role = 'admin' AND m.id != ?1`;
+
+/**
+ * Push einreihen, sofort zuerst senden und zählen, wie viele Abos danach noch gültig sind (zugestellt oder später
+ * erneut versucht). Tote Abos (App gelöscht) löscht processQueue – sie zählen also nicht als „benachrichtigt“.
+ */
+async function pushNow(c: C, from: string, payload: string): Promise<number> {
+  const queued = await c.env.DB.prepare(`INSERT INTO push_queue (sub_id, payload, next_at) SELECT s.id, ?2, ?3 ${from}`)
+    .bind(c.get('user').id, payload, Date.now()).run();
+  if (!queued.meta.changes) return 0;
+  await processQueue(c.env.DB, new URL(c.req.url).origin, 10, payload);
+  const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n ${from}`).bind(c.get('user').id).first<{ n: number }>();
+  return left?.n ?? 0;
+}
+
+/** „Ich möchte teilnehmen“ → Push an die Gruppe Ausbildung (sonst an die Admins) – nie an den Absender selbst */
 app.post('/lfs/requests', async c => {
   const me = c.get('user');
   const b = await body<{ dateId: string; note: string }>(c);
@@ -1615,50 +1632,35 @@ app.post('/lfs/requests', async c => {
   await c.env.DB.prepare(
     `INSERT INTO lfs_requests (id, member_id, date_id, title, start, end, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, me.id, d.id, d.title, d.start, d.end, note, now).run();
-  const groups = await ausbildungGroups(c);
   const payload = JSON.stringify({
     title: 'Anmeldewunsch Ausbildung',
     body: `${me.name} möchte zu: ${d.title} (${lfsRange(d.start, d.end)})${note ? ` – ${note.slice(0, 80)}` : ''}`,
     url: '/#ausbildung', tag: `lfs-${id}`,
   });
-  let devices = 0;
-  let fallback = false;
-  // An den Absender selbst geht nie ein Push (er weiß von seinem Wunsch). Ist er selbst in der Gruppe Ausbildung oder Admin,
-  // sagt ihm die Antwort das – sonst wirkt es beim Ausprobieren so, als ginge der Push nicht.
-  const [self, others] = await Promise.all([
-    canManageLfs(c),
-    groups.length
-      ? c.env.DB.prepare(
-        `SELECT COUNT(DISTINCT m.id) AS n FROM members m JOIN member_groups g ON g.member_id = m.id
-         WHERE m.active = 1 AND m.id != ? AND g.group_id IN (${groups.map(() => '?').join(',')})`,
-      ).bind(me.id, ...groups).first<{ n: number }>()
-      : Promise.resolve(null),
-  ]);
+  const result: LfsRequestResult = { id, devices: 0, fallback: false, self: me.role === 'admin', inGroup: false, groupMembers: 0, ownDevices: 0 };
   try {
-    if (groups.length) {
-      const res = await c.env.DB.prepare(
-        `INSERT INTO push_queue (sub_id, payload, next_at)
-         SELECT DISTINCT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1
-         JOIN member_groups g ON g.member_id = m.id
-         WHERE g.group_id IN (${groups.map(() => '?').join(',')}) AND m.id != ?`,
-      ).bind(payload, now, ...groups, me.id).run();
-      devices = res.meta.changes ?? 0;
+    // An den Absender selbst geht nie ein Push (er weiß von seinem Wunsch). Die Antwort erklärt, wer benachrichtigt wurde.
+    const stats = await c.env.DB.prepare(
+      `SELECT
+         (SELECT COUNT(DISTINCT m.id) FROM members m JOIN member_groups g ON g.member_id = m.id
+          WHERE m.active = 1 AND m.id != ?1 AND g.group_id IN ${AUSBILDUNG_IDS}) AS others,
+         (SELECT COUNT(*) FROM member_groups g WHERE g.member_id = ?1 AND g.group_id IN ${AUSBILDUNG_IDS}) AS in_group,
+         (SELECT COUNT(*) FROM push_subs WHERE member_id = ?1) AS own`,
+    ).bind(me.id).first<{ others: number; in_group: number; own: number }>();
+    result.groupMembers = stats?.others ?? 0;
+    result.inGroup = !!stats?.in_group;
+    result.self = result.self || result.inGroup;
+    result.ownDevices = stats?.own ?? 0;
+    result.devices = await pushNow(c, LFS_GROUP_SUBS, payload);
+    if (!result.devices) {
+      // aus der Gruppe Ausbildung niemand erreichbar → Admins, damit der Wunsch nicht untergeht
+      result.fallback = true;
+      result.devices = await pushNow(c, LFS_ADMIN_SUBS, payload);
     }
-    if (!devices) {
-      // niemand aus der Gruppe Ausbildung erreichbar → Admins, damit der Wunsch nicht untergeht
-      fallback = true;
-      const res = await c.env.DB.prepare(
-        `INSERT INTO push_queue (sub_id, payload, next_at)
-         SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id
-         WHERE m.role = 'admin' AND m.active = 1 AND m.id != ?`,
-      ).bind(payload, now, me.id).run();
-      devices = res.meta.changes ?? 0;
-    }
-    if (devices) await processQueue(c.env.DB, new URL(c.req.url).origin);
   } catch {
     /* Wunsch ist gespeichert – Push ist nur Zusatz */
   }
-  return c.json({ id, devices, fallback, self, groupMembers: others?.n ?? 0 } satisfies LfsRequestResult);
+  return c.json(result);
 });
 
 /** Gruppe Ausbildung/Admin: Anmeldung bestätigen → Push an den Kameraden „Kurs wurde vorangemeldet“ */
@@ -1673,16 +1675,18 @@ app.post('/lfs/requests/:id/confirm', async c => {
   if (!r) return fail(c, 409, 'Dieser Anmeldewunsch ist schon bestätigt oder wurde zurückgezogen.');
   let devices = 0;
   try {
-    const res = await c.env.DB.prepare(
-      `INSERT INTO push_queue (sub_id, payload, next_at)
-       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1 WHERE m.id = ?`,
-    ).bind(JSON.stringify({
+    const payload = JSON.stringify({
       title: 'Kurs wurde vorangemeldet',
       body: `${r.title} (${lfsRange(r.start, r.end)}) – vorangemeldet von ${me.name}`,
       url: '/#ausbildung', tag: `lfs-ok-${c.req.param('id')}`,
-    }), now, r.member_id).run();
-    devices = res.meta.changes ?? 0;
-    if (devices) await processQueue(c.env.DB, new URL(c.req.url).origin);
+    });
+    const from = `FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1 WHERE m.id = ?1`;
+    const queued = await c.env.DB.prepare(`INSERT INTO push_queue (sub_id, payload, next_at) SELECT s.id, ?2, ?3 ${from}`)
+      .bind(r.member_id, payload, now).run();
+    if (queued.meta.changes) {
+      await processQueue(c.env.DB, new URL(c.req.url).origin, 10, payload);
+      devices = (await c.env.DB.prepare(`SELECT COUNT(*) AS n ${from}`).bind(r.member_id).first<{ n: number }>())?.n ?? 0;
+    }
   } catch {
     /* bestätigt ist bestätigt – Push ist nur Zusatz */
   }
@@ -1892,11 +1896,12 @@ app.delete('/push/subscribe', async c => {
 /** Probe-Benachrichtigung an das eigene Gerät */
 app.post('/push/test', async c => {
   const me = c.get('user');
+  const payload = JSON.stringify({ title: 'FF Sirnitz', body: `Benachrichtigungen funktionieren, ${me.name.split(' ')[0]}!`, url: '/#termine', tag: 'test' });
   const n = await c.env.DB.prepare(
     `INSERT INTO push_queue (sub_id, payload, next_at) SELECT id, ?, ? FROM (${MY_SUBS})`,
-  ).bind(JSON.stringify({ title: 'FF Sirnitz', body: `Benachrichtigungen funktionieren, ${me.name.split(' ')[0]}!`, url: '/#termine', tag: 'test' }), Date.now(), me.id, c.get('deviceId')).run();
+  ).bind(payload, Date.now(), me.id, c.get('deviceId')).run();
   if (!n.meta.changes) return fail(c, 404, 'Dieses Gerät hat Benachrichtigungen noch nicht eingeschaltet');
-  await processQueue(c.env.DB, new URL(c.req.url).origin);
+  await processQueue(c.env.DB, new URL(c.req.url).origin, undefined, payload);
   return c.json({ ok: true });
 });
 

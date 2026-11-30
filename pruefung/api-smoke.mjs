@@ -651,7 +651,7 @@ await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, G
   assert.equal((await maxNow('GET', '/lfs')).data.team, undefined, 'nur Admins sehen den Hinweis');
   const bsw = prog.dates.find(d => d.title === 'BSW');
   const fromMax = await maxNow('POST', '/lfs/requests', { dateId: funk.id });
-  assert.deepEqual({ ...fromMax.data, id: 0 }, { id: 0, devices: 1, fallback: true, self: false, groupMembers: 0 }, 'Gruppe leer → an den Admin');
+  assert.deepEqual({ ...fromMax.data, id: 0 }, { id: 0, devices: 1, fallback: true, self: false, inGroup: false, groupMembers: 0, ownDevices: 1 }, 'Gruppe leer → an den Admin');
   const fromAdmin = await admin('POST', '/lfs/requests', { dateId: funk.id });
   assert.equal(fromAdmin.data.devices, 0, 'an sich selbst kein Push');
   assert.equal(fromAdmin.data.self, true, 'Antwort erklärt das');
@@ -660,9 +660,9 @@ await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, G
   assert.equal((await admin('POST', '/admin/groups/ausbildung/members/' + adminId)).status, 200);
   assert.deepEqual((await admin('GET', '/lfs')).data.team, { members: 1, withPush: 1, adminsWithPush: 1 });
   const toGroup = await maxNow('POST', '/lfs/requests', { dateId: bsw.id });
-  assert.deepEqual({ ...toGroup.data, id: 0 }, { id: 0, devices: 1, fallback: false, self: false, groupMembers: 1 }, 'an die Gruppe Ausbildung');
+  assert.deepEqual({ ...toGroup.data, id: 0 }, { id: 0, devices: 1, fallback: false, self: false, inGroup: false, groupMembers: 1, ownDevices: 1 }, 'an die Gruppe Ausbildung');
   const own = await admin('POST', '/lfs/requests', { dateId: bsw.id });
-  assert.deepEqual({ ...own.data, id: 0 }, { id: 0, devices: 0, fallback: true, self: true, groupMembers: 0 }, 'einziges Gruppenmitglied ist der Absender');
+  assert.deepEqual({ ...own.data, id: 0 }, { id: 0, devices: 0, fallback: true, self: true, inGroup: true, groupMembers: 0, ownDevices: 1 }, 'einziges Gruppenmitglied ist der Absender');
   assert.equal((await admin('DELETE', '/admin/groups/ausbildung/members/' + adminId)).status, 200);
   for (const r of [fromMax, fromAdmin, toGroup, own]) assert.equal((await admin('DELETE', '/lfs/requests/' + r.data.id)).status, 200);
   assert.equal((await maxNow('DELETE', '/push/subscribe')).status, 200);

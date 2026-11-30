@@ -523,8 +523,12 @@ export interface LfsRequestResult {
   fallback: boolean;
   /** Absender gehört selbst zu den Empfängern (Gruppe Ausbildung oder Admin) – an sich selbst geht kein Push */
   self: boolean;
+  /** Absender ist Mitglied der Gruppe Ausbildung */
+  inGroup: boolean;
   /** weitere aktive Mitglieder der Gruppe Ausbildung (ohne Absender) */
   groupMembers: number;
+  /** Geräte des Absenders mit eingeschalteten Benachrichtigungen (für die Rückmeldung „vorangemeldet“) */
+  ownDevices: number;
 }
 
 /** Upload eines Jahres (vom Admin im Browser aus den PDFs gelesen) */

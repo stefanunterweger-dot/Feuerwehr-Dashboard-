@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, ChevronRight, Clock, Hand, Inbox, MapPin, Search, Send, Trash2, Undo2 } from 'lucide-react';
+import { Bell, CalendarClock, Check, ChevronRight, Clock, Hand, Inbox, MapPin, Search, Send, Trash2, Undo2 } from 'lucide-react';
 import { lfsRange, type LfsCourse, type LfsDate, type LfsProgram, type LfsRequest, type LfsRequestList, type LfsRequestResult, type LfsTeam } from '../../../shared/types';
 import { api, errorText, getCached } from '../../lib/api';
+import { enablePush, pushState, type PushState } from '../../lib/push';
 import { formatDateTime } from '../../lib/format';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
@@ -236,17 +237,25 @@ const devicesText = (n: number) => `${n} ${n === 1 ? 'Gerät' : 'Geräte'}`;
 
 /** Rückmeldung nach „Ich möchte teilnehmen“: wer wurde benachrichtigt – und warum der Absender selbst keinen Push bekommt */
 export function requestResultText(r: LfsRequestResult): string {
-  const later = ' Du bekommst eine Nachricht, sobald du vorangemeldet bist.';
+  const later = r.ownDevices
+    ? ' Du bekommst eine Nachricht, sobald du vorangemeldet bist.'
+    : ' Sobald du vorangemeldet bist, steht es hier – als Push-Nachricht nur, wenn du Benachrichtigungen einschaltest (siehe unten).';
   if (r.devices && !r.fallback) return `Gesendet – die Gruppe Ausbildung wurde benachrichtigt (${devicesText(r.devices)}).${later}`;
   if (r.devices) {
-    return `Gesendet – an die Administratoren (${devicesText(r.devices)}), weil aus der Gruppe Ausbildung ${r.groupMembers ? 'niemand Benachrichtigungen eingeschaltet hat' : 'noch niemand zugeteilt ist'}.${later}`;
+    const why = r.groupMembers
+      ? `${r.self ? 'sonst niemand' : 'niemand'} aus der Gruppe Ausbildung Benachrichtigungen eingeschaltet hat`
+      : r.inGroup ? 'außer dir niemand in der Gruppe Ausbildung ist' : 'der Gruppe Ausbildung noch niemand zugeteilt ist';
+    return `Gesendet – an die ${r.self ? 'anderen ' : ''}Administratoren (${devicesText(r.devices)}), weil ${why}.${later}`;
   }
   if (r.self) {
+    const nobody = r.groupMembers ? '' : r.inGroup ? ' (außer dir ist niemand in der Gruppe Ausbildung)' : ' (der Gruppe Ausbildung ist noch niemand zugeteilt)';
     return 'Gespeichert. Über deinen eigenen Wunsch bekommst du selbst keine Push-Nachricht – sie geht nur an die anderen in der Gruppe Ausbildung '
-      + `bzw. an die anderen Administratoren, und von denen ist gerade niemand mit Benachrichtigungen erreichbar${r.groupMembers ? '' : ' (der Gruppe Ausbildung ist noch niemand zugeteilt)'}. `
-      + 'Zum Ausprobieren: oben bei „Anmeldewünsche“ auf „Anmeldung bestätigen“ tippen – dann kommt „Kurs wurde vorangemeldet“ auf dein Handy.';
+      + `bzw. an die anderen Administratoren, und von denen ist gerade niemand mit Benachrichtigungen erreichbar${nobody}. `
+      + (r.ownDevices
+        ? 'Zum Ausprobieren: oben bei „Anmeldewünsche“ auf „Anmeldung bestätigen“ tippen – dann kommt „Kurs wurde vorangemeldet“ auf dein Handy.'
+        : 'Achtung: Für dein Konto sind keine Benachrichtigungen eingeschaltet – auch „Kurs wurde vorangemeldet“ käme deshalb nicht als Push (siehe unten).');
   }
-  return 'Gespeichert. Gerade hat niemand aus der Gruppe Ausbildung Benachrichtigungen eingeschaltet – dein Wunsch steht aber für sie hier im Reiter.';
+  return `Gespeichert. Gerade ist niemand aus der Gruppe Ausbildung und kein Administrator per Push erreichbar – dein Wunsch steht aber im Reiter Ausbildung bei den Anmeldewünschen.${later}`;
 }
 
 /** Hinweis für Admins, wenn Anmeldewünsche niemanden aus der Gruppe Ausbildung per Push erreichen */
@@ -257,7 +266,10 @@ function TeamHint({ team }: { team: LfsTeam }) {
       {team.members
         ? 'Aus der Gruppe Ausbildung hat noch niemand Benachrichtigungen eingeschaltet.'
         : 'Der Gruppe Ausbildung ist noch niemand zugeteilt.'}
-      {' '}Anmeldewünsche gehen deshalb als Push an die Administratoren ({team.adminsWithPush} mit Benachrichtigungen) – nie an den, der den Wunsch abgibt.
+      {' '}
+      {team.adminsWithPush
+        ? `Anmeldewünsche gehen deshalb als Push an die Administratoren (${team.adminsWithPush} mit Benachrichtigungen) – nie an den, der den Wunsch abgibt.`
+        : 'Auch kein Administrator hat Benachrichtigungen eingeschaltet – Anmeldewünsche stehen dann nur hier im Reiter.'}
       {!team.members && ' Zuteilen: Admin-Bereich → Gruppen → Ausbildung.'}
     </div>
   );
@@ -277,7 +289,9 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { setNote(''); setMsg(null); }, [d.id]);
+  /** nur gesetzt, wenn für das Konto keine Benachrichtigungen eingeschaltet sind */
+  const [push, setPush] = useState<PushState | null>(null);
+  useEffect(() => { setNote(''); setMsg(null); setPush(null); }, [d.id]);
 
   const send = async () => {
     setBusy(true);
@@ -285,6 +299,12 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
     try {
       const r = await api.post<LfsRequestResult>('/lfs/requests', { dateId: d.id, note });
       setMsg({ ok: true, text: requestResultText(r) });
+      if (!r.ownDevices) {
+        // Server kennt kein Abo dieses Kontos. Meint das Gerät, es sei eingeschaltet, Abo neu anmelden (ohne Rückfrage, Erlaubnis besteht schon)
+        let state = await pushState().catch(() => 'unsupported' as PushState);
+        if (state === 'on') state = await enablePush().catch(() => 'off' as PushState);
+        setPush(state);
+      }
       onChanged();
     } catch (err) {
       setMsg({ ok: false, text: toError(err) });
@@ -349,6 +369,13 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
           </div>
         )}
         {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+        {push === 'off' && (
+          <button className="btn secondary" onClick={() => void enablePush().then(setPush).catch(() => {})}><Bell /> Benachrichtigungen einschalten</button>
+        )}
+        {push === 'on' && <div className="msg ok">Benachrichtigungen sind eingeschaltet – die Bestätigung kommt jetzt auch als Push.</div>}
+        {push === 'ios-install' && <div className="banner orange small">Am iPhone kommen Push-Nachrichten nur in der App vom Home-Bildschirm an: in Safari Teilen → „Zum Home-Bildschirm“, die App von dort öffnen und Benachrichtigungen einschalten.</div>}
+        {push === 'unsupported' && <div className="banner orange small">Dieses Gerät bzw. dieser Browser kann keine Push-Nachrichten empfangen – am Handy die App vom Home-Bildschirm verwenden.</div>}
+        {push === 'denied' && <div className="banner orange small">Benachrichtigungen sind für diese App in den Einstellungen des Handys blockiert – dort erlauben, dann unter „Mein Konto“ einschalten.</div>}
         <div className="btn-row">
           {mine?.status === 'open' && <button className="btn secondary" onClick={() => void withdraw()}><Undo2 /> Zurückziehen</button>}
           <button className="btn ghost" onClick={onClose}>Schließen</button>
