@@ -346,6 +346,44 @@ const MIGRATIONS: string[][] = [
        )
      ) WHERE key = 'publicGroups'`,
   ],
+  // Ausbildung: Lehrveranstaltungsprogramm der Landesfeuerwehrschule (je Jahr aus den PDFs gelesen) und Anmeldewünsche
+  [
+    `CREATE TABLE IF NOT EXISTS lfs_years (
+      year INTEGER PRIMARY KEY,
+      courses_json TEXT NOT NULL DEFAULT '[]',
+      uploaded_by TEXT NOT NULL,
+      uploaded_at INTEGER NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS lfs_dates (
+      id TEXT PRIMARY KEY,
+      year INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      course TEXT,
+      category TEXT NOT NULL DEFAULT '',
+      start TEXT NOT NULL,
+      end TEXT NOT NULL,
+      days INTEGER NOT NULL DEFAULT 1
+    )`,
+    `CREATE INDEX IF NOT EXISTS lfs_dates_year ON lfs_dates (year, start)`,
+    // Titel und Datum werden mitgespeichert: ein neu hochgeladenes Programm ändert bestehende Wünsche nicht
+    `CREATE TABLE IF NOT EXISTS lfs_requests (
+      id TEXT PRIMARY KEY,
+      member_id TEXT NOT NULL,
+      date_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      start TEXT NOT NULL,
+      end TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at INTEGER NOT NULL,
+      confirmed_by TEXT NOT NULL DEFAULT '',
+      confirmed_at INTEGER
+    )`,
+    `CREATE INDEX IF NOT EXISTS lfs_requests_member ON lfs_requests (member_id, created_at)`,
+    `INSERT OR IGNORE INTO groups (id, name, sort)
+     SELECT 'ausbildung', 'Ausbildung', COALESCE(MAX(sort), 0) + 1 FROM groups
+     WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'ausbildung')`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

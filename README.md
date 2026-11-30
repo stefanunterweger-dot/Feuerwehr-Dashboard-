@@ -1,7 +1,7 @@
 # FF Sirnitz – Einsatz-App
 
 Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrgut (alle UN-Nummern mit ERICards),
-Navigation, Ausbildung (Quiz), Termine und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
+Navigation, Ausbildung (Lehrgänge der Landesfeuerwehrschule mit Anmeldewunsch), Termine und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
 
 - **Einrichtung:** [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
 - **Analyse der alten Version:** [docs/ANALYSE.md](docs/ANALYSE.md)

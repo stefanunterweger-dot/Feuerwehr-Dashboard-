@@ -21,7 +21,15 @@ import {
   normalizePass,
   normalizePhone,
   normalizeTabOrder,
+  lfsRange,
   type EventItem,
+  type LfsCourse,
+  type LfsDate,
+  type LfsProgram,
+  type LfsRequest,
+  type LfsRequestList,
+  type LfsUpload,
+  type LfsYearInfo,
   type Me,
   type ArchiveImportRow,
   type ArchiveList,
@@ -1417,6 +1425,248 @@ app.put('/admin/feedback/:id', async c => {
 
 app.delete('/admin/feedback/:id', async c => {
   await c.env.DB.prepare(`DELETE FROM feedback WHERE id = ?`).bind(c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- Ausbildung: Lehrgänge der Landesfeuerwehrschule (LFS)
+//
+// Ein Admin lädt jedes Jahr die beiden PDFs der LFS Kärnten hoch (Lehrveranstaltungsprogramm + Voraussetzungen).
+// Ausgelesen wird im Browser des Admins (pdf.js); hierher kommen nur die fertigen Termine und Lehrgänge.
+// Kameraden melden „Ich möchte teilnehmen“ → Push an die Gruppe „Ausbildung“ (niemand erreichbar: an die Admins).
+// Bestätigt jemand aus der Gruppe (oder ein Admin) die Anmeldung → Push an den Kameraden „Kurs wurde vorangemeldet“.
+
+app.use('/lfs', requireUser);
+app.use('/lfs/*', requireUser);
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Gruppe „Ausbildung“ (Kennung ausbildung oder so benannt) */
+async function ausbildungGroups(c: C): Promise<string[]> {
+  const { results } = await c.env.DB.prepare(`SELECT id FROM groups WHERE id = 'ausbildung' OR lower(trim(name)) = 'ausbildung'`).all<{ id: string }>();
+  return results.map(r => r.id);
+}
+
+/** Darf Anmeldewünsche sehen und bestätigen: Admin oder Mitglied der Gruppe Ausbildung */
+async function canManageLfs(c: C): Promise<boolean> {
+  const me = c.get('user');
+  if (me.role === 'admin') return true;
+  const row = await c.env.DB.prepare(
+    `SELECT 1 AS ok FROM member_groups mg JOIN groups g ON g.id = mg.group_id
+     WHERE mg.member_id = ? AND (g.id = 'ausbildung' OR lower(trim(g.name)) = 'ausbildung') LIMIT 1`,
+  ).bind(me.id).first<{ ok: number }>();
+  return !!row;
+}
+
+/** stabile Kennung eines Termins: gleicher Kurs am gleichen Tag behält sie beim erneuten Hochladen (FNV-1a, 2 × 32 Bit) */
+function lfsDateId(d: { title: string; start: string; end: string }): string {
+  const text = `${d.title}|${d.start}|${d.end}`;
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    a = Math.imul(a ^ ch, 0x01000193) >>> 0;
+    b = Math.imul(b ^ ch, 0x01000193 + 2) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+
+type LfsDateRow = { id: string; year: number; title: string; course: string | null; category: string; start: string; end: string; days: number };
+const toLfsDate = (r: LfsDateRow): LfsDate => ({ id: r.id, title: r.title, course: r.course, category: r.category, start: r.start, end: r.end, days: r.days });
+
+/** Termine: ohne ?year das aktuelle und alle kommenden Jahre (gibt es keine: das neueste hochgeladene) */
+app.get('/lfs', async c => {
+  const asked = Number(c.req.query('year'));
+  const [yearsRes, manage] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT y.year, y.uploaded_at, y.uploaded_by, (SELECT COUNT(*) FROM lfs_dates d WHERE d.year = y.year) AS n
+       FROM lfs_years y ORDER BY y.year DESC`,
+    ).all<{ year: number; uploaded_at: number; uploaded_by: string; n: number }>(),
+    canManageLfs(c),
+  ]);
+  const years: LfsYearInfo[] = yearsRes.results.map(r => ({ year: r.year, uploadedAt: r.uploaded_at, uploadedBy: r.uploaded_by, dates: r.n }));
+  const now = viennaYear();
+  let show = Number.isInteger(asked) && years.some(y => y.year === asked)
+    ? [asked]
+    : years.filter(y => y.year >= now).map(y => y.year);
+  if (!show.length && years.length) show = [years[0].year];
+  if (!show.length) return c.json({ years, dates: [], catalogs: {}, canManage: manage } satisfies LfsProgram);
+  const marks = show.map(() => '?').join(',');
+  const [dates, cats] = await Promise.all([
+    c.env.DB.prepare(`SELECT * FROM lfs_dates WHERE year IN (${marks}) ORDER BY start, title`).bind(...show).all<LfsDateRow>(),
+    c.env.DB.prepare(`SELECT year, courses_json FROM lfs_years WHERE year IN (${marks})`).bind(...show).all<{ year: number; courses_json: string }>(),
+  ]);
+  const catalogs: Record<string, LfsCourse[]> = {};
+  for (const r of cats.results) {
+    try { catalogs[r.year] = JSON.parse(r.courses_json) as LfsCourse[]; } catch { catalogs[r.year] = []; }
+  }
+  return c.json({ years, dates: dates.results.map(toLfsDate), catalogs, canManage: manage } satisfies LfsProgram);
+});
+
+/** Admin: Programm eines Jahres speichern (ersetzt das bisherige dieses Jahres) */
+app.put('/admin/lfs/:year', async c => {
+  const year = Number(c.req.param('year'));
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) return fail(c, 400, 'Ungültiges Jahr');
+  const b = await body<LfsUpload>(c);
+  const rawDates = Array.isArray(b.dates) ? b.dates.slice(0, 1500) : [];
+  const rawCourses = Array.isArray(b.courses) ? b.courses.slice(0, 400) : [];
+  const courses: LfsCourse[] = rawCourses
+    .map(x => ({
+      name: str(x?.name, 200), category: str(x?.category, 80), duration: str(x?.duration, 30),
+      days: Number.isFinite(Number(x?.days)) && Number(x?.days) > 0 ? Math.min(30, Math.round(Number(x?.days))) : null,
+      note: str(x?.note, 200), requirements: str(x?.requirements, 3000),
+    }))
+    .filter(x => x.name.length >= 2);
+  const seen = new Set<string>();
+  const dates: LfsDateRow[] = [];
+  for (const x of rawDates) {
+    const title = str(x?.title, 200);
+    const start = str(x?.start, 10);
+    const end = str(x?.end, 10) || start;
+    if (title.length < 2 || !ISO_DAY.test(start) || !ISO_DAY.test(end) || end < start) continue;
+    if (Number(start.slice(0, 4)) !== year) continue;
+    const id = lfsDateId({ title, start, end });
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const days = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / DAY) + 1;
+    dates.push({ id, year, title, course: str(x?.course, 200) || null, category: str(x?.category, 80), start, end, days: Math.min(days, 60) });
+  }
+  if (!dates.length) return fail(c, 400, `Keine Termine für ${year} gefunden – passt das Jahr zum PDF?`);
+  // ein Batch = eine Transaktion; Termine per json_each in einer Anweisung (D1: höchstens 100 Parameter je Anweisung)
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM lfs_dates WHERE year = ?`).bind(year),
+    c.env.DB.prepare(
+      `INSERT OR IGNORE INTO lfs_dates (id, year, title, course, category, start, end, days)
+       SELECT json_extract(j.value, '$.id'), json_extract(j.value, '$.year'), json_extract(j.value, '$.title'),
+              json_extract(j.value, '$.course'), json_extract(j.value, '$.category'), json_extract(j.value, '$.start'),
+              json_extract(j.value, '$.end'), json_extract(j.value, '$.days')
+       FROM json_each(?) j`,
+    ).bind(JSON.stringify(dates)),
+    c.env.DB.prepare(
+      `INSERT INTO lfs_years (year, courses_json, uploaded_by, uploaded_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(year) DO UPDATE SET courses_json = excluded.courses_json, uploaded_by = excluded.uploaded_by, uploaded_at = excluded.uploaded_at`,
+    ).bind(year, JSON.stringify(courses), c.get('user').name, Date.now()),
+  ]);
+  return c.json({ year, dates: dates.length, courses: courses.length });
+});
+
+app.delete('/admin/lfs/:year', async c => {
+  const year = Number(c.req.param('year'));
+  await c.env.DB.batch([
+    c.env.DB.prepare(`DELETE FROM lfs_dates WHERE year = ?`).bind(year),
+    c.env.DB.prepare(`DELETE FROM lfs_years WHERE year = ?`).bind(year),
+  ]);
+  return c.json({ ok: true });
+});
+
+type LfsRequestRow = {
+  id: string; member_id: string; date_id: string; title: string; start: string; end: string; note: string; status: string;
+  created_at: number; confirmed_by: string; confirmed_at: number | null; member_name: string | null;
+};
+const toLfsRequest = (r: LfsRequestRow, me: string, manage: boolean): LfsRequest => ({
+  id: r.id, dateId: r.date_id, title: r.title, start: r.start, end: r.end, note: r.note,
+  status: r.status === 'confirmed' ? 'confirmed' : 'open', createdAt: r.created_at, confirmedBy: r.confirmed_by,
+  confirmedAt: r.confirmed_at, mine: r.member_id === me, ...(manage ? { memberName: r.member_name ?? 'gelöschtes Mitglied' } : {}),
+});
+
+/** Eigene Anmeldewünsche; Gruppe Ausbildung und Admins zusätzlich alle (offene zuerst, ein Jahr zurück) */
+app.get('/lfs/requests', async c => {
+  const me = c.get('user');
+  const manage = await canManageLfs(c);
+  const { results } = await c.env.DB.prepare(
+    `SELECT r.*, m.name AS member_name FROM lfs_requests r LEFT JOIN members m ON m.id = r.member_id
+     WHERE ${manage ? '(r.status = \'open\' OR r.created_at > ?)' : 'r.member_id = ?'}
+     ORDER BY r.status = 'open' DESC, r.start, r.created_at DESC LIMIT 500`,
+  ).bind(manage ? Date.now() - 365 * DAY : me.id).all<LfsRequestRow>();
+  const all = results.map(r => toLfsRequest(r, me.id, manage));
+  return c.json({ mine: all.filter(r => r.mine), ...(manage ? { inbox: all } : {}) } satisfies LfsRequestList);
+});
+
+/** „Ich möchte teilnehmen“ → Push an die Gruppe Ausbildung */
+app.post('/lfs/requests', async c => {
+  const me = c.get('user');
+  const b = await body<{ dateId: string; note: string }>(c);
+  const d = await c.env.DB.prepare(`SELECT * FROM lfs_dates WHERE id = ?`).bind(str(b.dateId, 40)).first<LfsDateRow>();
+  if (!d) return fail(c, 404, 'Diesen Termin gibt es nicht mehr – bitte die Seite neu laden.');
+  const dup = await c.env.DB.prepare(`SELECT id FROM lfs_requests WHERE member_id = ? AND date_id = ?`).bind(me.id, d.id).first<{ id: string }>();
+  if (dup) return fail(c, 409, 'Für diesen Termin hast du schon einen Anmeldewunsch abgegeben.');
+  if (await throttled(c, `lfs-${me.id}`, 20, HOUR)) return fail(c, 429, 'Zu viele Anmeldewünsche in kurzer Zeit – bitte später nochmal.');
+  const note = str(b.note, 500);
+  const id = randomHex(8);
+  const now = Date.now();
+  await c.env.DB.prepare(
+    `INSERT INTO lfs_requests (id, member_id, date_id, title, start, end, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, me.id, d.id, d.title, d.start, d.end, note, now).run();
+  const groups = await ausbildungGroups(c);
+  const payload = JSON.stringify({
+    title: 'Anmeldewunsch Ausbildung',
+    body: `${me.name} möchte zu: ${d.title} (${lfsRange(d.start, d.end)})${note ? ` – ${note.slice(0, 80)}` : ''}`,
+    url: '/#ausbildung', tag: `lfs-${id}`,
+  });
+  let devices = 0;
+  let fallback = false;
+  try {
+    if (groups.length) {
+      const res = await c.env.DB.prepare(
+        `INSERT INTO push_queue (sub_id, payload, next_at)
+         SELECT DISTINCT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1
+         JOIN member_groups g ON g.member_id = m.id
+         WHERE g.group_id IN (${groups.map(() => '?').join(',')}) AND m.id != ?`,
+      ).bind(payload, now, ...groups, me.id).run();
+      devices = res.meta.changes ?? 0;
+    }
+    if (!devices) {
+      // niemand aus der Gruppe Ausbildung erreichbar → Admins, damit der Wunsch nicht untergeht
+      fallback = true;
+      const res = await c.env.DB.prepare(
+        `INSERT INTO push_queue (sub_id, payload, next_at)
+         SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id
+         WHERE m.role = 'admin' AND m.active = 1 AND m.id != ?`,
+      ).bind(payload, now, me.id).run();
+      devices = res.meta.changes ?? 0;
+    }
+    if (devices) await processQueue(c.env.DB, new URL(c.req.url).origin);
+  } catch {
+    /* Wunsch ist gespeichert – Push ist nur Zusatz */
+  }
+  return c.json({ id, devices, fallback });
+});
+
+/** Gruppe Ausbildung/Admin: Anmeldung bestätigen → Push an den Kameraden „Kurs wurde vorangemeldet“ */
+app.post('/lfs/requests/:id/confirm', async c => {
+  if (!(await canManageLfs(c))) return fail(c, 403, 'Nur für die Gruppe Ausbildung und Admins');
+  const me = c.get('user');
+  const now = Date.now();
+  const r = await c.env.DB.prepare(
+    `UPDATE lfs_requests SET status = 'confirmed', confirmed_by = ?, confirmed_at = ? WHERE id = ? AND status = 'open'
+     RETURNING member_id, title, start, end`,
+  ).bind(me.name, now, c.req.param('id')).first<{ member_id: string; title: string; start: string; end: string }>();
+  if (!r) return fail(c, 409, 'Dieser Anmeldewunsch ist schon bestätigt oder wurde zurückgezogen.');
+  let devices = 0;
+  try {
+    const res = await c.env.DB.prepare(
+      `INSERT INTO push_queue (sub_id, payload, next_at)
+       SELECT s.id, ?, ? FROM push_subs s JOIN members m ON m.id = s.member_id AND m.active = 1 WHERE m.id = ?`,
+    ).bind(JSON.stringify({
+      title: 'Kurs wurde vorangemeldet',
+      body: `${r.title} (${lfsRange(r.start, r.end)}) – vorangemeldet von ${me.name}`,
+      url: '/#ausbildung', tag: `lfs-ok-${c.req.param('id')}`,
+    }), now, r.member_id).run();
+    devices = res.meta.changes ?? 0;
+    if (devices) await processQueue(c.env.DB, new URL(c.req.url).origin);
+  } catch {
+    /* bestätigt ist bestätigt – Push ist nur Zusatz */
+  }
+  return c.json({ ok: true, devices });
+});
+
+/** Zurückziehen (eigener offener Wunsch) bzw. entfernen (Gruppe Ausbildung/Admin) */
+app.delete('/lfs/requests/:id', async c => {
+  const me = c.get('user');
+  const manage = await canManageLfs(c);
+  const res = manage
+    ? await c.env.DB.prepare(`DELETE FROM lfs_requests WHERE id = ?`).bind(c.req.param('id')).run()
+    : await c.env.DB.prepare(`DELETE FROM lfs_requests WHERE id = ? AND member_id = ? AND status = 'open'`).bind(c.req.param('id'), me.id).run();
+  if (!res.meta.changes) return fail(c, 404, 'Nicht gefunden – bereits bestätigte Wünsche kann nur die Gruppe Ausbildung entfernen.');
   return c.json({ ok: true });
 });
 

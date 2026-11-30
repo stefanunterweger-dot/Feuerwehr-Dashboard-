@@ -405,7 +405,7 @@ await step('Kennzeichenabfrage: Link nur von feuerwehrapp.at, Ausgabe nur an Ger
 
 await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', async () => {
   const g = (await maxNow('GET', '/groups')).data;
-  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten', 'Kommandantschaft', 'Einsatzgruppe', 'Chargen']);
+  assert.deepEqual(g.groups.map(x => x.name), ['1. Zug', '2. Zug', 'Atemschutz', 'Maschinisten', 'Kommandantschaft', 'Einsatzgruppe', 'Chargen', 'Ausbildung']);
   assert.deepEqual(g.mine, []);
   assert.equal((await maxNow('POST', '/admin/groups', { name: 'Jugend' })).status, 403);
   const jugend = (await admin('POST', '/admin/groups', { name: 'Jugend' })).data.id;
@@ -425,7 +425,7 @@ await step('Gruppen: Standard-Gruppen, Admin pflegt Gruppen und Zuteilungen', as
   assert.ok(!(await admin('GET', '/groups')).data.mine.includes(jugend));
   assert.equal((await admin('PUT', '/admin/groups/nix/members', { memberIds: [] })).status, 404);
   assert.equal((await admin('DELETE', '/admin/groups/' + jugend)).status, 200);
-  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 7);
+  assert.equal((await maxNow('GET', '/groups')).data.groups.length, 8);
 });
 
 await step('Gruppen: einzelne Person hinzufügen/entfernen; Listen-Import ergänzt die Zuteilung schon angelegter Mitglieder', async () => {
@@ -580,6 +580,70 @@ await step('Nachrichten an alle: nur Admins senden; Kameraden sehen sie zum Nach
   assert.equal((await admin('DELETE', '/admin/nachrichten/' + all.data.id)).status, 200);
   assert.ok(!(await maxNow('GET', '/mitteilungen')).data.some(m => m.title === 'Fahrzeugpflege'));
   await admin('DELETE', '/admin/nachrichten/' + kdo.data.id);
+});
+
+await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, Gruppe Ausbildung bestätigt', async () => {
+  const empty = (await maxNow('GET', '/lfs')).data;
+  assert.equal(empty.canManage, false);
+  const courses = [
+    { name: 'Atemschutzlehrgang', category: 'ATEMSCHUTZAUSBILDUNG', duration: '4 Tage', days: 4, note: '', requirements: 'Erweiterte Grundausbildung' },
+    { name: 'Funkbeauftragtenlehrgang', category: 'TECHNISCHE AUSBILDUNG', duration: '1 Tag', days: 1, note: '', requirements: 'EGA' },
+  ];
+  const dates = [
+    { title: 'Atemschutzlehrgang', course: 'Atemschutzlehrgang', category: 'ATEMSCHUTZAUSBILDUNG', start: '2031-03-03', end: '2031-03-06', days: 4 },
+    { title: 'Atemschutzlehrgang', course: 'Atemschutzlehrgang', category: 'ATEMSCHUTZAUSBILDUNG', start: '2031-03-03', end: '2031-03-06', days: 4 },
+    { title: 'Funkbeauftragtenlehrgang', course: 'Funkbeauftragtenlehrgang', category: 'TECHNISCHE AUSBILDUNG', start: '2031-05-09', end: '2031-05-09', days: 1 },
+    { title: 'BSW', course: null, category: 'SONSTIGE AUSBILDUNG', start: '2031-02-04', end: '2031-02-04', days: 1 },
+    { title: 'falsches Jahr', course: null, category: '', start: '2030-12-30', end: '2030-12-30', days: 1 },
+    { title: 'kaputt', course: null, category: '', start: '31.12.2031', end: '', days: 1 },
+  ];
+  assert.equal((await maxNow('PUT', '/admin/lfs/2031', { courses, dates })).status, 403, 'nur Admins laden hoch');
+  assert.equal((await admin('PUT', '/admin/lfs/2031', { courses, dates: dates.slice(4) })).status, 400, 'nichts Gültiges');
+  const up = await admin('PUT', '/admin/lfs/2031', { courses, dates });
+  assert.equal(up.status, 200, JSON.stringify(up.data));
+  assert.equal(up.data.dates, 3, 'doppelte und ungültige Termine weg');
+  const prog = (await maxNow('GET', '/lfs')).data;
+  assert.deepEqual(prog.dates.map(d => d.title), ['BSW', 'Atemschutzlehrgang', 'Funkbeauftragtenlehrgang'], 'nach Datum sortiert');
+  assert.equal(prog.catalogs['2031'].length, 2);
+  assert.equal(prog.years[0].year, 2031);
+  const ats = prog.dates.find(d => d.title === 'Atemschutzlehrgang');
+  // erneut hochladen: gleiche Kennung für den gleichen Termin (Anmeldewünsche bleiben zuordenbar)
+  assert.equal((await admin('PUT', '/admin/lfs/2031', { courses, dates })).status, 200);
+  assert.equal((await maxNow('GET', '/lfs?year=2031')).data.dates.find(d => d.title === 'Atemschutzlehrgang').id, ats.id);
+  // Anmeldewunsch
+  assert.equal((await maxNow('POST', '/lfs/requests', { dateId: 'gibtsnicht' })).status, 404);
+  const req = await maxNow('POST', '/lfs/requests', { dateId: ats.id, note: 'Urlaub ist eingetragen' });
+  assert.equal(req.status, 200, JSON.stringify(req.data));
+  assert.equal(typeof req.data.devices, 'number');
+  assert.equal((await maxNow('POST', '/lfs/requests', { dateId: ats.id })).status, 409, 'nicht doppelt');
+  const mine = (await maxNow('GET', '/lfs/requests')).data;
+  assert.equal(mine.mine.length, 1);
+  assert.equal(mine.inbox, undefined, 'Eingang nur für die Gruppe Ausbildung');
+  assert.equal(mine.mine[0].memberName, undefined);
+  assert.equal((await maxNow('POST', `/lfs/requests/${req.data.id}/confirm`)).status, 403);
+  const inbox = (await admin('GET', '/lfs/requests')).data.inbox;
+  assert.equal(inbox[0].memberName, 'Max Muster');
+  assert.equal(inbox[0].note, 'Urlaub ist eingetragen');
+  // Mitglied der Gruppe Ausbildung darf bestätigen (Max kann seinen eigenen Wunsch als Gruppenmitglied sehen)
+  assert.equal((await admin('POST', '/admin/groups/ausbildung/members/' + maxId)).status, 200);
+  assert.equal((await maxNow('GET', '/lfs')).data.canManage, true);
+  assert.ok((await maxNow('GET', '/lfs/requests')).data.inbox.length >= 1);
+  assert.equal((await admin('DELETE', '/admin/groups/ausbildung/members/' + maxId)).status, 200);
+  const ok = await admin('POST', `/lfs/requests/${req.data.id}/confirm`);
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal((await admin('POST', `/lfs/requests/${req.data.id}/confirm`)).status, 409, 'schon bestätigt');
+  const after = (await maxNow('GET', '/lfs/requests')).data.mine[0];
+  assert.equal(after.status, 'confirmed');
+  assert.equal(after.confirmedBy, 'Test Admin');
+  assert.equal((await maxNow('DELETE', '/lfs/requests/' + req.data.id)).status, 404, 'bestätigt: nicht mehr selbst zurückziehbar');
+  // offener Wunsch: selbst zurückziehen
+  const funk = prog.dates.find(d => d.title === 'Funkbeauftragtenlehrgang');
+  const r2 = await maxNow('POST', '/lfs/requests', { dateId: funk.id });
+  assert.equal((await maxNow('DELETE', '/lfs/requests/' + r2.data.id)).status, 200);
+  assert.equal((await admin('DELETE', '/lfs/requests/' + req.data.id)).status, 200);
+  assert.equal((await maxNow('DELETE', '/admin/lfs/2031')).status, 403);
+  assert.equal((await admin('DELETE', '/admin/lfs/2031')).status, 200);
+  assert.equal((await maxNow('GET', '/lfs')).data.dates.length, 0);
 });
 
 await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {

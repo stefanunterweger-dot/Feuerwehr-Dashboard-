@@ -450,3 +450,90 @@ export interface BroadcastInfo {
   /** je Gruppe: Mitglieder mit eingeschalteten Benachrichtigungen */
   pushByGroup: Record<string, number>;
 }
+
+// ---------- Ausbildung: Lehrveranstaltungsprogramm der Landesfeuerwehrschule (LFS) Kärnten
+
+/** Lehrgang laut „Voraussetzungen Lehrveranstaltungsbesuch“ */
+export interface LfsCourse {
+  name: string;
+  /** Bereich (Überschrift), z. B. ATEMSCHUTZAUSBILDUNG */
+  category: string;
+  /** z. B. „3 Tage“, „1,5 Tage“ */
+  duration: string;
+  days: number | null;
+  /** z. B. „Bezirksveranstaltung“, „Außenveranstaltung“ */
+  note: string;
+  requirements: string;
+}
+
+/** Termin aus dem Programm-Kalender (vor dem Speichern) */
+export interface LfsDateInput {
+  title: string;
+  /** passender Lehrgang aus den Voraussetzungen */
+  course: string | null;
+  category: string;
+  /** JJJJ-MM-TT */
+  start: string;
+  end: string;
+  days: number;
+}
+
+export interface LfsDate extends LfsDateInput {
+  id: string;
+}
+
+export interface LfsYearInfo {
+  year: number;
+  uploadedAt: number;
+  uploadedBy: string;
+  dates: number;
+}
+
+export interface LfsProgram {
+  /** alle hochgeladenen Jahre (neueste zuerst) */
+  years: LfsYearInfo[];
+  /** Termine der angezeigten Jahre (ohne ?year: aktuelles und kommende Jahre) */
+  dates: LfsDate[];
+  /** Voraussetzungen je Jahr */
+  catalogs: Record<string, LfsCourse[]>;
+  /** darf Anmeldewünsche bestätigen (Gruppe „Ausbildung“ oder Admin) */
+  canManage: boolean;
+}
+
+/** Upload eines Jahres (vom Admin im Browser aus den PDFs gelesen) */
+export interface LfsUpload {
+  courses: LfsCourse[];
+  dates: LfsDateInput[];
+}
+
+export interface LfsRequestList {
+  mine: LfsRequest[];
+  /** nur für die Gruppe Ausbildung und Admins */
+  inbox?: LfsRequest[];
+}
+
+export interface LfsRequest {
+  id: string;
+  dateId: string;
+  title: string;
+  start: string;
+  end: string;
+  note: string;
+  status: 'open' | 'confirmed';
+  createdAt: number;
+  confirmedBy: string;
+  confirmedAt: number | null;
+  /** nur für die Gruppe Ausbildung */
+  memberName?: string;
+  mine: boolean;
+}
+
+/** „11.–13.01.2027“, „30.03.–02.04.2027“, „14.01.2027“ (Termine im Format JJJJ-MM-TT) */
+export function lfsRange(start: string, end: string): string {
+  const [y1, m1, d1] = start.split('-');
+  const [y2, m2, d2] = end.split('-');
+  if (start === end) return `${d1}.${m1}.${y1}`;
+  if (y1 === y2 && m1 === m2) return `${d1}.–${d2}.${m2}.${y2}`;
+  if (y1 === y2) return `${d1}.${m1}.–${d2}.${m2}.${y2}`;
+  return `${d1}.${m1}.${y1}–${d2}.${m2}.${y2}`;
+}

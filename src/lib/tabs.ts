@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Archive, BookOpen, CalendarDays, CarFront, ClipboardList, CloudSun, MapPin, Megaphone, MessageSquarePlus, Radio, ShieldCheck, TriangleAlert,
+  Archive, CalendarDays, CarFront, ClipboardList, CloudSun, GraduationCap, MapPin, Megaphone, MessageSquarePlus, Radio, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
 import { normalizeTabOrder, TAB_IDS, type Me, type TabId } from '../../shared/types';
 
@@ -28,7 +28,7 @@ export const TAB_META: Record<TabId, TabMeta> = {
   uebungsplan: { id: 'uebungsplan', label: 'Übungsplan', short: 'Übungsplan', icon: ClipboardList, hint: 'Übungsplan des Jahres (PDF)' },
   navi: { id: 'navi', label: 'Navi', short: 'Navi', icon: MapPin, hint: 'Karte, Route zum Einsatzort' },
   wetter: { id: 'wetter', label: 'Wetter', short: 'Wetter', icon: CloudSun, hint: 'Wetter am Feuerwehrhaus, Wind, Warnungen' },
-  ausbildung: { id: 'ausbildung', label: 'Ausbildung', short: 'Quiz', icon: BookOpen, hint: 'Wissenstest und Quiz' },
+  ausbildung: { id: 'ausbildung', label: 'Ausbildung', short: 'Ausbildung', icon: GraduationCap, hint: 'Lehrgänge der Landesfeuerwehrschule, Anmeldewunsch' },
   archiv: { id: 'archiv', label: 'Einsatzarchiv', short: 'Archiv', icon: Archive, archive: true, hint: 'Vergangene Einsätze mit Alarmtext, Karte und Rückmeldungen' },
   feedback: { id: 'feedback', label: 'Feedback', short: 'Feedback', icon: MessageSquarePlus, hint: 'Probleme melden, Änderungswünsche einbringen' },
   nachrichten: { id: 'nachrichten', label: 'Nachrichten', short: 'Nachricht', icon: Megaphone, adminOnly: true, hint: 'Nachricht per Push an alle oder an Gruppen senden' },

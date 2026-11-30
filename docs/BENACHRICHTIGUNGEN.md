@@ -23,6 +23,9 @@
     die E-Mail-Adresse der Admins und der E-Mail-Dienst eingerichtet sind (siehe unten).
   - **Neues Feedback** (Problem oder Änderungswunsch aus dem Reiter „Feedback“) – nur als Push; der Eingang steht
     im Reiter Feedback.
+- **Ausbildung (Lehrgänge der Landesfeuerwehrschule):** „Ich möchte teilnehmen“ → Push an die Gruppe **Ausbildung**
+  (niemand dort erreichbar → an die Administratoren). „Anmeldung bestätigen“ → Push an den Kameraden
+  **„Kurs wurde vorangemeldet“**. Details in [EINRICHTUNG.md](EINRICHTUNG.md#jedes-jahr-lehrgänge-der-landesfeuerwehrschule-reiter-ausbildung).
 - **Nachricht an alle (nur Administratoren):** Reiter **Nachrichten** (unter „Mehr“, nur für Admins sichtbar) → Empfänger
   „Alle“ oder Gruppen wählen → Text → senden. Die Nachricht kommt als Push und steht 7 Tage oben im Live-Reiter
   (dort pro Gerät wegtippbar). Ein Protokoll zeigt, wer wann was an wen geschickt hat. Für Alarmierungen weiterhin BlaulichtSMS.

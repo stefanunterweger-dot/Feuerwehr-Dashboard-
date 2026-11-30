@@ -202,6 +202,39 @@ registrierte Kameraden.
 3. Admin-Bereich → **Rettungskarten**: Offline-Speicherung erst einschalten, wenn die Nutzung geklärt ist
    (siehe [RETTUNGSKARTEN.md](RETTUNGSKARTEN.md) – dort auch Vorlagen für Anfragen an Euro NCAP und den LFV).
 
+## Jedes Jahr: Lehrgänge der Landesfeuerwehrschule (Reiter „Ausbildung“)
+
+Die Landesfeuerwehrschule Kärnten veröffentlicht jedes Jahr zwei PDFs: das **Lehrveranstaltungsprogramm**
+(Jahreskalender als Plakat) und die **Voraussetzungen Lehrveranstaltungsbesuch**. Daraus macht die App die Termine
+im Reiter **Ausbildung** – ohne Abtippen und ohne mich:
+
+1. Beide PDFs von der Seite der Landesfeuerwehrschule herunterladen (Handy oder PC).
+2. In der App als Administrator: Reiter **Ausbildung** → ganz unten **LFS-Programm hochladen** →
+   bei „1.“ das Programm-PDF, bei „2.“ das Voraussetzungen-PDF auswählen.
+3. Die App liest beide PDFs aus (dauert ein paar Sekunden) und zeigt, was erkannt wurde: Jahr (aus dem PDF), Anzahl
+   der Termine und Lehrgänge, die Veranstaltungen ohne Eintrag in den Voraussetzungen (meist Bewerterschulungen und
+   Leistungsprüfungen) und auf Wunsch alle Termine zum Kontrollieren.
+4. **Für 2027 speichern** (bzw. das jeweilige Jahr). Fertig – alle sehen die Termine sofort.
+
+Gut zu wissen:
+- Die Dauer kommt aus den farbigen Kästchen des Plakats: auch Kurse über ein Monatsende (z. B. 30.3.–2.4.) und mit
+  Feiertagen dazwischen stimmen. Die Voraussetzungen und der Bereich (Atemschutz, Führung …) kommen aus dem zweiten PDF.
+- Nochmals hochladen ersetzt das Programm dieses Jahres. Abgegebene Anmeldewünsche bleiben erhalten.
+- Angezeigt werden das aktuelle und alle kommenden Jahre – das Programm fürs nächste Jahr also gleich hochladen,
+  sobald die Landesfeuerwehrschule es veröffentlicht.
+- Sieht das Plakat in einem Jahr ganz anders aus und die App erkennt viel zu wenige Termine, warnt sie vor dem Speichern.
+  Dann bitte nicht speichern und mir das PDF schicken.
+
+**Anmeldewünsche:** Ein Kamerad tippt bei einem Kurs auf **„Ich möchte teilnehmen“** → alle Mitglieder der Gruppe
+**Ausbildung** bekommen eine Push-Nachricht (ist dort niemand mit Benachrichtigungen erreichbar, die Administratoren).
+Wer in der Gruppe Ausbildung ist (oder Admin), sieht oben im Reiter die **Anmeldewünsche**, meldet den Kameraden bei
+der Landesfeuerwehrschule an und tippt dann **„Anmeldung bestätigen“** → der Kamerad bekommt die Nachricht
+**„Kurs wurde vorangemeldet“**. Die Gruppe „Ausbildung“ legt die App selbst an – im Admin-Bereich unter Gruppen
+die Ausbildungsbeauftragten zuteilen.
+
+Das frühere Quiz ist aus dem Reiter verschwunden, der Code liegt aber noch in der App (`src/modules/ausbildung/`) und
+lässt sich bei Bedarf wieder einbauen.
+
 ---
 
 ## Gut zu wissen
