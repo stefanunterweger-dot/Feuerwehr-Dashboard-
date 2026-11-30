@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BatteryCharging, CarFront, ChevronDown, ChevronRight, ChevronUp, CircleHelp, CloudDownload, ExternalLink, Fuel, KeyRound, QrCode, RefreshCw, Search, Star, Trash2, X, Zap,
 } from 'lucide-react';
@@ -282,7 +283,8 @@ export function RettungskartenPage(_props: PageProps) {
         }} />
       )}
 
-      {open && (
+      {/* Vollbild-Anzeige direkt in <body> (wie die Fenster), damit am iPhone Kopf- und Reiterleiste nicht darüber liegen */}
+      {open && createPortal(
         <ErrorBoundary>
           <Suspense fallback={<div className="pdf-viewer"><div className="empty" style={{ color: '#fff' }}>Wird geöffnet …</div></div>}>
             <PdfViewer
@@ -295,7 +297,8 @@ export function RettungskartenPage(_props: PageProps) {
               onClose={() => setOpen(null)}
             />
           </Suspense>
-        </ErrorBoundary>
+        </ErrorBoundary>,
+        document.body,
       )}
     </div>
   );
