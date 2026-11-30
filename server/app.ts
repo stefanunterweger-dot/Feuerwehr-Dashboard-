@@ -2029,20 +2029,7 @@ function readArchiveEdit(b: Partial<ArchiveEdit>): { sets: string[]; vals: unkno
   return { sets, vals };
 }
 
-app.post('/admin/einsaetze', async c => {
-  const b = await body<ArchiveEdit>(c);
-  if (!str(b.title, 200)) return fail(c, 400, 'Bitte ein Stichwort eingeben');
-  if (!b.startedAt) return fail(c, 400, 'Bitte Datum und Uhrzeit angeben');
-  const e = readArchiveEdit(b);
-  if (typeof e === 'string') return fail(c, 400, e);
-  const id = randomHex(8);
-  const now = Date.now();
-  await c.env.DB.batch([
-    c.env.DB.prepare(`INSERT INTO einsaetze (id, started_at, manual, created_at, updated_at) VALUES (?, 0, 1, ?, ?)`).bind(id, now, now),
-    c.env.DB.prepare(`UPDATE einsaetze SET ${e.sets.join(', ')} WHERE id = ?`).bind(...e.vals, id),
-  ]);
-  return c.json({ id });
-});
+// Einsätze von Hand anlegen gibt es bewusst nicht: das Archiv füllen nur BlaulichtSMS (automatisch) und die Importe.
 
 app.put('/admin/einsaetze/:id', async c => {
   const e = readArchiveEdit(await body<ArchiveEdit>(c));

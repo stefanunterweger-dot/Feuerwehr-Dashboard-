@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Navigation, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Navigation, Pencil, Search, Trash2, Users } from 'lucide-react';
 import { foldName, type ArchiveEntry, type ArchiveImportRow, type ArchiveList, type ArchiveResponder, type BlsExportRow } from '../../../shared/types';
 import { api, errorText } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
@@ -58,7 +58,7 @@ export function ArchivPage(_props: PageProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(idFromHash);
   const [lastViewed, setLastViewed] = useState<string | null>(null);
-  const [editing, setEditing] = useState<ArchiveEntry | 'new' | null>(null);
+  const [editing, setEditing] = useState<ArchiveEntry | null>(null);
   const listScroll = useRef(0);
   const openedHere = useRef(false);
 
@@ -148,7 +148,7 @@ export function ArchivPage(_props: PageProps) {
           newer={i > 0 ? () => show(entries[i - 1].id) : undefined}
           older={i >= 0 && i < entries.length - 1 ? () => show(entries[i + 1].id) : undefined}
           onEdit={() => setEditing(current)} onDelete={() => void remove(current)} />
-        {editing && <EditSheet entry={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+        {editing && <EditSheet entry={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
       </>
     );
   }
@@ -157,7 +157,6 @@ export function ArchivPage(_props: PageProps) {
     <div className="stack">
       <div className="page-head">
         <h2 className="page-title">Einsatzarchiv</h2>
-        {admin && <button className="btn small" onClick={() => setEditing('new')}><Plus /> Neu</button>}
       </div>
 
       <div className="card stack" style={{ gap: 10 }}>
@@ -202,7 +201,7 @@ export function ArchivPage(_props: PageProps) {
         Das Archiv enthält Namen aus den Rückmeldungen und ist deshalb nur für das Kommando sichtbar, außer ein Admin gibt es frei.
       </p>
 
-      {editing && <EditSheet entry={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+      {editing && <EditSheet entry={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
     </div>
   );
 }
@@ -385,18 +384,18 @@ function DetailMap({ lat, lng, title }: { lat: number; lng: number; title: strin
   return <div ref={el} className="archiv-mapbox" />;
 }
 
-/** Admin: Eintrag anlegen/bearbeiten */
-function EditSheet({ entry, onClose, onSaved }: { entry: ArchiveEntry | null; onClose: () => void; onSaved: () => void }) {
+/** Admin: Eintrag bearbeiten. Neue Einträge kommen nur aus BlaulichtSMS bzw. den Importen – von Hand anlegen geht bewusst nicht. */
+function EditSheet({ entry, onClose, onSaved }: { entry: ArchiveEntry; onClose: () => void; onSaved: () => void }) {
   const toError = useApiError();
   const fmt = (ms: number) => new Intl.DateTimeFormat('de-AT', { timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ms).replace(',', '');
-  const [startedAt, setStartedAt] = useState(entry ? fmt(entry.startedAt) : fmt(Date.now()));
-  const [title, setTitle] = useState(entry?.title ?? '');
-  const [description, setDescription] = useState(entry?.description ?? '');
-  const [address, setAddress] = useState(entry?.address ?? '');
-  const [municipality, setMunicipality] = useState(entry?.municipality ?? '');
-  const [units, setUnits] = useState(entry?.units ?? '');
-  const [note, setNote] = useState(entry?.note ?? '');
-  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(entry && entry.lat !== null && entry.lng !== null ? { lat: entry.lat, lng: entry.lng } : null);
+  const [startedAt, setStartedAt] = useState(fmt(entry.startedAt));
+  const [title, setTitle] = useState(entry.title);
+  const [description, setDescription] = useState(entry.description);
+  const [address, setAddress] = useState(entry.address);
+  const [municipality, setMunicipality] = useState(entry.municipality);
+  const [units, setUnits] = useState(entry.units);
+  const [note, setNote] = useState(entry.note);
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(entry.lat !== null && entry.lng !== null ? { lat: entry.lat, lng: entry.lng } : null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -417,8 +416,7 @@ function EditSheet({ entry, onClose, onSaved }: { entry: ArchiveEntry | null; on
     setMsg('');
     try {
       const payload = { startedAt, title, description, address, municipality, units, note, lat: pos?.lat ?? null, lng: pos?.lng ?? null };
-      if (entry) await api.put(`/admin/einsaetze/${entry.id}`, payload);
-      else await api.post('/admin/einsaetze', payload);
+      await api.put(`/admin/einsaetze/${entry.id}`, payload);
       onSaved();
     } catch (err) {
       setMsg(toError(err));
@@ -430,7 +428,7 @@ function EditSheet({ entry, onClose, onSaved }: { entry: ArchiveEntry | null; on
   return (
     <Sheet onClose={onClose}>
       <form className="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
-        <h2>{entry ? 'Einsatz bearbeiten' : 'Einsatz eintragen'}</h2>
+        <h2>Einsatz bearbeiten</h2>
         <div className="field"><label htmlFor="ar-date">Datum und Uhrzeit</label>
           <input id="ar-date" className="input" value={startedAt} onChange={e => setStartedAt(e.target.value)} placeholder="26.11.2026 09:04" />
         </div>

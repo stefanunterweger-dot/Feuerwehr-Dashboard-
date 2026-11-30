@@ -675,6 +675,7 @@ await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, G
 
 await step('Einsatzarchiv: BlaulichtSMS-Export (ohne Namen) importieren, keine Doppelten, nur Kommando sieht es', async () => {
   assert.equal((await maxNow('GET', '/einsaetze')).status, 403, 'Standard: nur Kommando');
+  assert.equal((await admin('POST', '/admin/einsaetze', { title: 'Von Hand', startedAt: '26.11.2026 09:04' })).status, 404, 'Einsätze von Hand anlegen gibt es nicht');
   const row = (id, start, text, extra = {}) => ({
     id, startDate: start, endDate: '', authorName: 'Leitstellenverbund Kärnten', groups: 'G50 G1', userAlerted: 71,
     yes: 15, no: 16, other: 1, pending: 39, alarmText: text, type: 'alarm', lat: 46.8086, lng: 14.0760, ...extra,
