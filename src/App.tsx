@@ -18,8 +18,9 @@ const loaders = {
   wetter: () => import('./modules/wetter/WetterPage').then(m => ({ default: m.WetterPage })),
   gefahrstoff: () => import('./modules/gefahrstoff/GefahrstoffPage').then(m => ({ default: m.GefahrstoffPage })),
   navi: () => import('./modules/navi/NaviPage').then(m => ({ default: m.NaviPage })),
-  // Reiter „Ausbildung“ = Lehrgänge der Landesfeuerwehrschule (das frühere Quiz liegt unverändert in modules/ausbildung/)
+  // Reiter „Ausbildung“ = Lehrgänge der Landesfeuerwehrschule; das Quiz (Wissenstest) hat einen eigenen Reiter
   ausbildung: () => import('./modules/lehrgaenge/LehrgaengePage').then(m => ({ default: m.LehrgaengePage })),
+  quiz: () => import('./modules/quiz/QuizPage').then(m => ({ default: m.QuizPage })),
   termine: () => import('./modules/termine/TerminePage').then(m => ({ default: m.TerminePage })),
   rettungskarten: () => import('./modules/rettungskarten/RettungskartenPage').then(m => ({ default: m.RettungskartenPage })),
   uebungsplan: () => import('./modules/uebungsplan/UebungsplanPage').then(m => ({ default: m.UebungsplanPage })),
@@ -33,6 +34,7 @@ const WetterPage = lazy(loaders.wetter);
 const GefahrstoffPage = lazy(loaders.gefahrstoff);
 const NaviPage = lazy(loaders.navi);
 const LehrgaengePage = lazy(loaders.ausbildung);
+const QuizPage = lazy(loaders.quiz);
 const TerminePage = lazy(loaders.termine);
 const RettungskartenPage = lazy(loaders.rettungskarten);
 const UebungsplanPage = lazy(loaders.uebungsplan);
@@ -60,6 +62,7 @@ const PAGES: Record<TabId, ComponentType<PageProps>> = {
   navi: NaviPage,
   wetter: WetterPage,
   ausbildung: LehrgaengePage,
+  quiz: QuizPage,
   archiv: ArchivPage,
   feedback: FeedbackPage,
   nachrichten: NachrichtenPage,

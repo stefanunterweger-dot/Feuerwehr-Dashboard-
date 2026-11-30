@@ -48,7 +48,7 @@ const categoryIcon = (name: string) => CATEGORY_ICONS.find(([re]) => re.test(nam
 
 type View = { kind: 'home' } | { kind: 'quiz'; category: string; run: number } | { kind: 'stats' };
 
-export function AusbildungPage() {
+export function QuizPage() {
   const { me } = useAuth();
   const [view, setView] = useState<View>({ kind: 'home' });
 
@@ -73,7 +73,7 @@ function Categories({ isAdmin, onStart, onStats }: { isAdmin: boolean; onStart: 
 
   return (
     <div className="stack">
-      <h2 className="page-title">Ausbildung</h2>
+      <h2 className="page-title">Quiz</h2>
       <div className="card">
         <h3><BookOpen /> Wissenstest</h3>
         <p className="small muted" style={{ margin: 0 }}>Kategorie wählen – die Fragen und Antworten kommen in zufälliger Reihenfolge.</p>

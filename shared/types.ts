@@ -26,7 +26,7 @@ export interface Me {
 }
 
 /** Alle Bereiche der App (Reihenfolge = Standard) – die ersten vier sichtbaren stehen in der Leiste unten */
-export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'archiv', 'feedback', 'nachrichten', 'admin'] as const;
+export const TAB_IDS = ['live', 'gefahrstoff', 'rettungskarten', 'termine', 'uebungsplan', 'navi', 'wetter', 'ausbildung', 'quiz', 'archiv', 'feedback', 'nachrichten', 'admin'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** Reihenfolge prüfen: nur bekannte Bereiche, keine doppelten, fehlende hinten in Standard-Reihenfolge */

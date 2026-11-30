@@ -1,7 +1,7 @@
 # FF Sirnitz – Einsatz-App
 
 Web-App (PWA) der Freiwilligen Feuerwehr Sirnitz: Live-Einsatzlage, Wetter, Gefahrgut (alle UN-Nummern mit ERICards),
-Navigation, Ausbildung (Lehrgänge der Landesfeuerwehrschule mit Anmeldewunsch), Termine und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
+Navigation, Ausbildung (Lehrgänge der Landesfeuerwehrschule mit Anmeldewunsch), Quiz, Termine und Mitgliederverwaltung. Läuft kostenlos auf Cloudflare.
 
 - **Einrichtung:** [docs/EINRICHTUNG.md](docs/EINRICHTUNG.md)
 - **Analyse der alten Version:** [docs/ANALYSE.md](docs/ANALYSE.md)
@@ -20,7 +20,7 @@ Navigation, Ausbildung (Lehrgänge der Landesfeuerwehrschule mit Anmeldewunsch),
 | `server/schema.ts` | Datenbank-Tabellen; legt sich selbst an und füllt Startdaten ein |
 | `functions/api/` | Cloudflare-Anbindung der Schnittstelle |
 | `shared/` | Typen, die Oberfläche und Server gemeinsam nutzen |
-| `data/quiz.json` | Fragen der Ausbildung (240) – Änderungen werden beim nächsten Start automatisch übernommen |
+| `data/quiz.json` | Fragen des Quiz (240) – Änderungen werden beim nächsten Start automatisch übernommen |
 | `public/data/` | Gefahrgut: `gefahrgut.json` (ADR-Verzeichnis der BAM), `ericards.json` (ERICards auf Deutsch) |
 | `scripts/import-gefahrgut.mjs` | Aktualisiert die Gefahrgut-Daten: `npm run data:gefahrgut` |
 | `public/` | Icons, Manifest, Service Worker (Offline) |

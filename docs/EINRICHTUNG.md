@@ -235,8 +235,8 @@ der Landesfeuerwehrschule an und tippt dann **„Anmeldung bestätigen“** → 
 **„Kurs wurde vorangemeldet“**. Die Gruppe „Ausbildung“ legt die App selbst an – im Admin-Bereich unter Gruppen
 die Ausbildungsbeauftragten zuteilen.
 
-Das frühere Quiz ist aus dem Reiter verschwunden, der Code liegt aber noch in der App (`src/modules/ausbildung/`) und
-lässt sich bei Bedarf wieder einbauen.
+Das Quiz (Wissenstest) hat einen eigenen Reiter **Quiz**. Welche Kategorien ein Kamerad sieht, stellt ein Admin wie
+bisher beim Mitglied ein.
 
 ---
 

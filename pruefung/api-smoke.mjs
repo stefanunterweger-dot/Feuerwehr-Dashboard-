@@ -457,7 +457,8 @@ await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wied
   const r = await admin('PUT', '/admin/tab-order', { order: ['termine', 'live', 'gibtsnicht', 'live', 'wetter'] });
   assert.equal(r.status, 200);
   assert.deepEqual(r.data.tabOrder.slice(0, 4), ['termine', 'live', 'wetter', 'gefahrstoff']);
-  assert.equal(r.data.tabOrder.length, 12, 'fehlende Reiter hinten angehängt');
+  assert.equal(r.data.tabOrder.length, 13, 'fehlende Reiter hinten angehängt');
+  assert.ok(r.data.tabOrder.includes('quiz'), 'eigener Reiter Quiz');
   assert.deepEqual((await maxNow('GET', '/me')).data.tabOrder.slice(0, 3), ['termine', 'live', 'wetter']);
   assert.equal((await admin('PUT', '/admin/tab-order', { order: [] })).status, 200);
   assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined);
