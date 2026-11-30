@@ -8,6 +8,7 @@ import { api, errorText } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { useApiError, useAuth } from '../auth';
 import { Sheet } from '../components/Sheet';
+import { InstallCard } from '../components/InstallButton';
 
 /** Initialen für den Avatar: „Max Mustermann“ → „MM“ */
 const initials = (name = '') => {
@@ -44,6 +45,7 @@ export function AccountSheet({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <DevicesCard admin={me?.role === 'admin'} />
+        <InstallCard />
         <PushCard />
         <OwnTabOrderCard />
         <button className="btn danger" onClick={() => void signOut()} disabled={busy}><LogOut /> Dieses Gerät abmelden</button>

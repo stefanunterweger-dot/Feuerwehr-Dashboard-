@@ -7,6 +7,7 @@ import { blocksEmbeddedLogin } from '../../lib/device';
 import { useApiError } from '../../auth';
 import type { PageProps } from '../../App';
 import { Mitteilungen } from './Mitteilungen';
+import { InstallBanner } from '../../components/InstallButton';
 import { EinsatzCard } from './EinsatzCard';
 
 /**
@@ -123,6 +124,7 @@ export function LivePage({ navigateTo }: PageProps) {
         <span className="live-pill">Live</span>
       </div>
 
+      <InstallBanner />
       <Mitteilungen />
       <EinsatzCard navigateTo={navigateTo} onActiveChange={setAlarmActive} />
 

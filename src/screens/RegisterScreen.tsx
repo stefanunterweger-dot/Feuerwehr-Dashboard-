@@ -6,6 +6,7 @@ import { deviceLabel, isIos, isStandalone } from '../lib/device';
 import { askPermissionEarly, subscribeAfterRegister } from '../lib/push';
 import { useAuth } from '../auth';
 import { LoginHero } from '../components/LoginLogos';
+import { InstallButton } from '../components/InstallButton';
 
 type Mode = 'register' | 'emergency' | 'reset' | 'pair';
 
@@ -44,7 +45,11 @@ export function RegisterScreen() {
         {needsInstall ? (
           <InstallHint onContinue={() => setNeedsInstall(false)} />
         ) : mode === 'register' ? (
-          <RegisterForm setError={setError} />
+          <>
+            {/* Android/PC: erst installieren, dann registrieren (gleicher Speicher – die Anmeldung gilt auch in der App) */}
+            <InstallButton className="btn secondary" />
+            <RegisterForm setError={setError} />
+          </>
         ) : mode === 'reset' ? (
           <ResetForm setError={setError} onBack={() => switchMode('register')} />
         ) : mode === 'pair' ? (

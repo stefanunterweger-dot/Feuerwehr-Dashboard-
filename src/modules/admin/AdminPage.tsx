@@ -213,7 +213,7 @@ function Poster({ code, web }: { code: string; web: string }) {
       </div>
       <ol>
         <li><b>iPhone:</b> in Safari öffnen → <b>Teilen</b> (ggf. über <b>⋯</b>) → <b>Zum Home-Bildschirm</b> → „Als Web-App öffnen“ an → Hinzufügen → App am Home-Bildschirm öffnen</li>
-        <li><b>Android:</b> in Chrome öffnen → Menü <b>⋮ → App installieren</b> (oder „Zum Startbildschirm hinzufügen“)</li>
+        <li><b>Android:</b> in Chrome öffnen → auf <b>„App installieren“</b> tippen (oder Menü <b>⋮ → App installieren</b>)</li>
         <li>In der App <b>Vorname, Nachname und Feuerwehrpassnummer</b> eingeben – fertig. Das Handy bleibt angemeldet, ein Gerät pro Person.</li>
       </ol>
       <p className="code">{web.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>

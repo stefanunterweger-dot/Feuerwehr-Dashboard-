@@ -10,6 +10,10 @@ import './styles.css';
 import { AuthProvider } from './auth';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { initInstallPrompt } from './lib/install';
+
+// früh lauschen: der Browser meldet „kann installiert werden“ oft schon beim Laden
+initInstallPrompt();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

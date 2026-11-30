@@ -160,8 +160,10 @@ Absender bei „Meine Meldungen“) oder löschen.
 - **iPhone:** Adresse in **Safari** öffnen → **Teilen** (bei neueren iPhones zuerst **⋯**) → nach unten scrollen →
   **Zum Home-Bildschirm** → „Als Web-App öffnen“ eingeschaltet lassen → **Hinzufügen** → danach die App vom
   Home-Bildschirm öffnen und **dort** registrieren (die App am Home-Bildschirm hat am iPhone einen eigenen Speicher)
-- **Android:** Adresse in **Chrome** öffnen → Menü ⋮ → **App installieren** (oder „Zum Startbildschirm hinzufügen“).
-- **PC:** Adresse in Chrome oder Edge öffnen; über das Installieren-Symbol in der Adresszeile als App ablegen.
+- **Android:** Adresse in **Chrome** öffnen → in der App auf **„App installieren“** tippen (erscheint auf der Anmeldeseite,
+  oben im Live-Reiter und unter „Mein Konto“). Falls der Knopf fehlt: Menü ⋮ → **App installieren** (oder „Zum
+  Startbildschirm hinzufügen“).
+- **PC:** Adresse in Chrome oder Edge öffnen → **„App installieren“** in der App oder das Installieren-Symbol in der Adresszeile.
 
 Es gibt nur diese eine App (Web-App) – keine Datei zum Herunterladen, kein App Store. Der QR-Code am Aushang öffnet sie.
 
