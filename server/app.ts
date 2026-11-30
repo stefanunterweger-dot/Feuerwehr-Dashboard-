@@ -28,6 +28,8 @@ import {
   type LfsProgram,
   type LfsRequest,
   type LfsRequestList,
+  type LfsRequestResult,
+  type LfsTeam,
   type LfsUpload,
   type LfsYearInfo,
   type Me,
@@ -1457,6 +1459,21 @@ async function canManageLfs(c: C): Promise<boolean> {
   return !!row;
 }
 
+/** Wer bekommt Anmeldewünsche? Mitglieder der Gruppe Ausbildung (mit/ohne Push) und Admins mit Push – für den Hinweis an die Admins */
+async function lfsTeam(c: C): Promise<LfsTeam> {
+  const row = await c.env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(DISTINCT m.id) FROM members m JOIN member_groups mg ON mg.member_id = m.id JOIN groups g ON g.id = mg.group_id
+        WHERE m.active = 1 AND (g.id = 'ausbildung' OR lower(trim(g.name)) = 'ausbildung')) AS members,
+       (SELECT COUNT(DISTINCT m.id) FROM members m JOIN member_groups mg ON mg.member_id = m.id JOIN groups g ON g.id = mg.group_id
+        JOIN push_subs s ON s.member_id = m.id
+        WHERE m.active = 1 AND (g.id = 'ausbildung' OR lower(trim(g.name)) = 'ausbildung')) AS with_push,
+       (SELECT COUNT(DISTINCT m.id) FROM members m JOIN push_subs s ON s.member_id = m.id
+        WHERE m.active = 1 AND m.role = 'admin') AS admins_push`,
+  ).first<{ members: number; with_push: number; admins_push: number }>();
+  return { members: row?.members ?? 0, withPush: row?.with_push ?? 0, adminsWithPush: row?.admins_push ?? 0 };
+}
+
 /** stabile Kennung eines Termins: gleicher Kurs am gleichen Tag behält sie beim erneuten Hochladen (FNV-1a, 2 × 32 Bit) */
 function lfsDateId(d: { title: string; start: string; end: string }): string {
   const text = `${d.title}|${d.start}|${d.end}`;
@@ -1478,18 +1495,20 @@ app.get('/lfs', async c => {
   const asked = Number(c.req.query('year'));
   const [yearsRes, manage] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT y.year, y.uploaded_at, y.uploaded_by, (SELECT COUNT(*) FROM lfs_dates d WHERE d.year = y.year) AS n
+      `SELECT y.year, y.uploaded_at, y.uploaded_by, (SELECT COUNT(*) FROM lfs_dates d WHERE d.year = y.year) AS n,
+              json_array_length(y.courses_json) AS courses
        FROM lfs_years y ORDER BY y.year DESC`,
-    ).all<{ year: number; uploaded_at: number; uploaded_by: string; n: number }>(),
+    ).all<{ year: number; uploaded_at: number; uploaded_by: string; n: number; courses: number | null }>(),
     canManageLfs(c),
   ]);
-  const years: LfsYearInfo[] = yearsRes.results.map(r => ({ year: r.year, uploadedAt: r.uploaded_at, uploadedBy: r.uploaded_by, dates: r.n }));
+  const years: LfsYearInfo[] = yearsRes.results.map(r => ({ year: r.year, uploadedAt: r.uploaded_at, uploadedBy: r.uploaded_by, dates: r.n, courses: r.courses ?? 0 }));
+  const team = c.get('user').role === 'admin' ? await lfsTeam(c) : undefined;
   const now = viennaYear();
   let show = Number.isInteger(asked) && years.some(y => y.year === asked)
     ? [asked]
     : years.filter(y => y.year >= now).map(y => y.year);
   if (!show.length && years.length) show = [years[0].year];
-  if (!show.length) return c.json({ years, dates: [], catalogs: {}, canManage: manage } satisfies LfsProgram);
+  if (!show.length) return c.json({ years, dates: [], catalogs: {}, canManage: manage, ...(team ? { team } : {}) } satisfies LfsProgram);
   const marks = show.map(() => '?').join(',');
   const [dates, cats] = await Promise.all([
     c.env.DB.prepare(`SELECT * FROM lfs_dates WHERE year IN (${marks}) ORDER BY start, title`).bind(...show).all<LfsDateRow>(),
@@ -1499,7 +1518,7 @@ app.get('/lfs', async c => {
   for (const r of cats.results) {
     try { catalogs[r.year] = JSON.parse(r.courses_json) as LfsCourse[]; } catch { catalogs[r.year] = []; }
   }
-  return c.json({ years, dates: dates.results.map(toLfsDate), catalogs, canManage: manage } satisfies LfsProgram);
+  return c.json({ years, dates: dates.results.map(toLfsDate), catalogs, canManage: manage, ...(team ? { team } : {}) } satisfies LfsProgram);
 });
 
 /** Admin: Programm eines Jahres speichern (ersetzt das bisherige dieses Jahres) */
@@ -1604,6 +1623,17 @@ app.post('/lfs/requests', async c => {
   });
   let devices = 0;
   let fallback = false;
+  // An den Absender selbst geht nie ein Push (er weiß von seinem Wunsch). Ist er selbst in der Gruppe Ausbildung oder Admin,
+  // sagt ihm die Antwort das – sonst wirkt es beim Ausprobieren so, als ginge der Push nicht.
+  const [self, others] = await Promise.all([
+    canManageLfs(c),
+    groups.length
+      ? c.env.DB.prepare(
+        `SELECT COUNT(DISTINCT m.id) AS n FROM members m JOIN member_groups g ON g.member_id = m.id
+         WHERE m.active = 1 AND m.id != ? AND g.group_id IN (${groups.map(() => '?').join(',')})`,
+      ).bind(me.id, ...groups).first<{ n: number }>()
+      : Promise.resolve(null),
+  ]);
   try {
     if (groups.length) {
       const res = await c.env.DB.prepare(
@@ -1628,7 +1658,7 @@ app.post('/lfs/requests', async c => {
   } catch {
     /* Wunsch ist gespeichert – Push ist nur Zusatz */
   }
-  return c.json({ id, devices, fallback });
+  return c.json({ id, devices, fallback, self, groupMembers: others?.n ?? 0 } satisfies LfsRequestResult);
 });
 
 /** Gruppe Ausbildung/Admin: Anmeldung bestätigen → Push an den Kameraden „Kurs wurde vorangemeldet“ */

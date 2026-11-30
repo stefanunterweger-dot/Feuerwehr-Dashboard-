@@ -401,9 +401,11 @@ export function mergeAcrossMonths(dates: LfsDateInput[], catalog: LfsCourse[]): 
     const a = out[i];
     const full = catalog.find(c => c.name === a.course)?.days ?? 0;
     if (full && a.days >= full) continue;
-    // ohne Dauer laut Voraussetzungen (Sonderveranstaltung): nur zusammenfügen, wenn der erste Teil am Monatsletzten endet
+    // ohne Dauer laut Voraussetzungen (Sonderveranstaltung oder ohne Voraussetzungen-PDF): nur zusammenfügen, wenn der erste
+    // Teil am Monatsletzten endet und ein Teil mehrtägig ist – zwei eintägige Module am 30.9. und 1.10. bleiben getrennt
     if (!full && !nextDay(a.end).endsWith('-01')) continue;
-    const j = out.findIndex(b => b !== a && b.title === a.title && b.start === nextDay(a.end) && b.start.slice(5, 7) !== a.end.slice(5, 7) && (!full || a.days + b.days <= full));
+    const j = out.findIndex(b => b !== a && b.title === a.title && b.start === nextDay(a.end) && b.start.slice(5, 7) !== a.end.slice(5, 7)
+      && (full ? a.days + b.days <= full : a.days + b.days >= 3));
     if (j < 0) continue;
     const b = out[j];
     out[i] = { ...a, end: b.end, days: a.days + b.days };

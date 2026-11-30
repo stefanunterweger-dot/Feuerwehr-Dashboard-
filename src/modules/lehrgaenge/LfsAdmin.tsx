@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FileUp, Save, Trash2, TriangleAlert } from 'lucide-react';
 import { lfsRange, type LfsCourse, type LfsDateInput, type LfsYearInfo } from '../../../shared/types';
 import { api } from '../../lib/api';
@@ -14,6 +14,8 @@ interface Parsed {
   courses: LfsCourse[];
   year: number;
   dates: LfsDateInput[];
+  /** mit Voraussetzungen-PDF ausgelesen */
+  withRequirements: boolean;
 }
 
 export function LfsAdminCard({ years, onSaved }: { years: LfsYearInfo[]; onSaved: () => void }) {
@@ -23,24 +25,29 @@ export function LfsAdminCard({ years, onSaved }: { years: LfsYearInfo[]; onSaved
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // Wer beide PDFs schnell nacheinander wählt, startet zwei Auswertungen – es zählt nur die letzte
+  // (sonst könnte das Ergebnis ohne Voraussetzungen-PDF angezeigt und gespeichert werden).
+  const run = useRef(0);
 
   const analyse = async (prog: File | null, req: File | null) => {
+    const mine = ++run.current;
     setParsed(null);
     setMsg(null);
-    if (!prog) return;
+    if (!prog) { setBusy(''); return; }
     setBusy('Die PDFs werden ausgelesen …');
     try {
       const program = await readPdf(await prog.arrayBuffer(), true);
       const reqText = req ? (await readPdf(await req.arrayBuffer())).text : [];
+      if (mine !== run.current) return;
       const courses = parseRequirements(reqText);
       const year = detectYear(program.text) ?? detectYear(reqText) ?? new Date().getFullYear() + 1;
       const dates = parseProgram(program, year, courses);
       if (!dates.length) throw new Error('Im Programm-PDF wurden keine Termine gefunden. Ist es das „Lehrveranstaltungsprogramm“ (Jahreskalender) der Landesfeuerwehrschule?');
-      setParsed({ program, courses, year, dates });
+      setParsed({ program, courses, year, dates, withRequirements: !!req });
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      if (mine === run.current) setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
     } finally {
-      setBusy('');
+      if (mine === run.current) setBusy('');
     }
   };
 
@@ -105,11 +112,11 @@ export function LfsAdminCard({ years, onSaved }: { years: LfsYearInfo[]; onSaved
           </div>
           <div className="banner green">
             Erkannt: <b>{parsed.dates.length} Termine</b> ({parsed.dates[0] && lfsRange(parsed.dates[0].start, parsed.dates[0].start)} bis {parsed.dates.at(-1) && lfsRange(parsed.dates.at(-1)!.end, parsed.dates.at(-1)!.end)})
-            {reqFile ? <> und <b>{parsed.courses.length} Lehrgänge</b> mit Voraussetzungen.</> : '.'}
+            {parsed.withRequirements ? <> und <b>{parsed.courses.length} Lehrgänge</b> mit Voraussetzungen.</> : '.'}
           </div>
-          {!reqFile && <div className="banner orange"><TriangleAlert size={16} /> Ohne das Voraussetzungen-PDF fehlen Voraussetzungen und Dauer der Kurse. Es kann auch später zusammen mit dem Programm nochmal hochgeladen werden.</div>}
+          {!parsed.withRequirements && <div className="banner orange"><TriangleAlert size={16} /> Ohne das Voraussetzungen-PDF fehlen Voraussetzungen und Dauer der Kurse. Es kann auch später zusammen mit dem Programm nochmal hochgeladen werden.</div>}
           {parsed.dates.length < 40 && <div className="banner orange"><TriangleAlert size={16} /> Ungewöhnlich wenige Termine – ist das wirklich das Lehrveranstaltungsprogramm?</div>}
-          {!!unmatched.length && reqFile && (
+          {!!unmatched.length && parsed.withRequirements && (
             <details className="disclosure">
               <summary>{unmatched.length} Veranstaltungen ohne Eintrag in den Voraussetzungen</summary>
               <p className="small muted">Das sind meist Sonderveranstaltungen (Bewerterschulungen, Leistungsprüfungen). Sie werden trotzdem angezeigt – nur ohne Voraussetzungen.</p>
@@ -131,7 +138,7 @@ export function LfsAdminCard({ years, onSaved }: { years: LfsYearInfo[]; onSaved
           <div className="overline">Hochgeladen</div>
           {years.map(y => (
             <div key={y.year} className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
-              <span className="small"><b className="num">{y.year}</b> · {y.dates} Termine · {y.uploadedBy}, {formatDateTime(y.uploadedAt)}</span>
+              <span className="small"><b className="num">{y.year}</b> · {y.dates} Termine · {y.courses ? `${y.courses} Lehrgänge` : 'ohne Voraussetzungen'} · {y.uploadedBy}, {formatDateTime(y.uploadedAt)}</span>
               <button className="icon-btn danger" aria-label={`Programm ${y.year} entfernen`} onClick={() => void remove(y.year)}><Trash2 size={18} /></button>
             </div>
           ))}

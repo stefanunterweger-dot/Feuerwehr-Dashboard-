@@ -25,7 +25,10 @@
     im Reiter Feedback.
 - **Ausbildung (Lehrgänge der Landesfeuerwehrschule):** „Ich möchte teilnehmen“ → Push an die Gruppe **Ausbildung**
   (niemand dort erreichbar → an die Administratoren). „Anmeldung bestätigen“ → Push an den Kameraden
-  **„Kurs wurde vorangemeldet“**. Details in [EINRICHTUNG.md](EINRICHTUNG.md#jedes-jahr-lehrgänge-der-landesfeuerwehrschule-reiter-ausbildung).
+  **„Kurs wurde vorangemeldet“**. Wer den Wunsch abgibt, bekommt darüber **selbst keinen Push** (auch nicht als Admin
+  oder Mitglied der Gruppe Ausbildung) – die App sagt das nach dem Absenden dazu. Zum Ausprobieren als Admin: eigenen
+  Wunsch abgeben und oben bei „Anmeldewünsche“ selbst „Anmeldung bestätigen“ tippen – dann kommt „Kurs wurde
+  vorangemeldet“ aufs eigene Handy. Oben im Reiter sehen Admins, ob jemand aus der Gruppe Ausbildung erreichbar ist. Details in [EINRICHTUNG.md](EINRICHTUNG.md#jedes-jahr-lehrgänge-der-landesfeuerwehrschule-reiter-ausbildung).
 - **Nachricht an alle (nur Administratoren):** Reiter **Nachrichten** (unter „Mehr“, nur für Admins sichtbar) → Empfänger
   „Alle“ oder Gruppen wählen → Text → senden. Die Nachricht kommt als Push und steht 7 Tage oben im Live-Reiter
   (dort pro Gerät wegtippbar). Ein Protokoll zeigt, wer wann was an wen geschickt hat. Für Alarmierungen weiterhin BlaulichtSMS.

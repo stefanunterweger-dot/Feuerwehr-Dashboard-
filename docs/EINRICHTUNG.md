@@ -220,6 +220,8 @@ Gut zu wissen:
 - Die Dauer kommt aus den farbigen Kästchen des Plakats: auch Kurse über ein Monatsende (z. B. 30.3.–2.4.) und mit
   Feiertagen dazwischen stimmen. Die Voraussetzungen und der Bereich (Atemschutz, Führung …) kommen aus dem zweiten PDF.
 - Nochmals hochladen ersetzt das Programm dieses Jahres. Abgegebene Anmeldewünsche bleiben erhalten.
+- Erst speichern, wenn oben „… und 58 Lehrgänge mit Voraussetzungen“ (bzw. die Zahl des Jahres) steht. Wurde ein Jahr
+  ohne das Voraussetzungen-PDF gespeichert, zeigt der Reiter den Admins einen Hinweis – dann beide PDFs nochmal hochladen.
 - Angezeigt werden das aktuelle und alle kommenden Jahre – das Programm fürs nächste Jahr also gleich hochladen,
   sobald die Landesfeuerwehrschule es veröffentlicht.
 - Sieht das Plakat in einem Jahr ganz anders aus und die App erkennt viel zu wenige Termine, warnt sie vor dem Speichern.

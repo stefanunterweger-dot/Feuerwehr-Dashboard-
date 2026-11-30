@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Check, ChevronRight, Clock, Hand, Inbox, MapPin, Search, Send, Trash2, Undo2 } from 'lucide-react';
-import { lfsRange, type LfsCourse, type LfsDate, type LfsProgram, type LfsRequest, type LfsRequestList } from '../../../shared/types';
+import { lfsRange, type LfsCourse, type LfsDate, type LfsProgram, type LfsRequest, type LfsRequestList, type LfsRequestResult, type LfsTeam } from '../../../shared/types';
 import { api, errorText, getCached } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useApiError, useAuth } from '../../auth';
@@ -112,6 +112,13 @@ export function LehrgaengePage(_props: PageProps) {
       </p>
 
       {offline && <div className="banner orange">Keine Verbindung – gespeicherter Stand.</div>}
+      {program?.team && <TeamHint team={program.team} />}
+      {admin && years.filter(y => !y.courses && Number(y.year) >= new Date().getFullYear()).map(y => (
+        <div key={y.year} className="banner orange small">
+          Das Programm {y.year} wurde ohne das Voraussetzungen-PDF gespeichert – deshalb fehlen Voraussetzungen und Bereiche.
+          Bitte unten bei „LFS-Programm hochladen“ beide PDFs nochmal auswählen und speichern (Anmeldewünsche bleiben erhalten).
+        </div>
+      ))}
       {error && <div className="banner red">{error}</div>}
 
       {!!requests?.inbox?.length && (
@@ -225,6 +232,37 @@ export function LehrgaengePage(_props: PageProps) {
   );
 }
 
+const devicesText = (n: number) => `${n} ${n === 1 ? 'Gerät' : 'Geräte'}`;
+
+/** Rückmeldung nach „Ich möchte teilnehmen“: wer wurde benachrichtigt – und warum der Absender selbst keinen Push bekommt */
+export function requestResultText(r: LfsRequestResult): string {
+  const later = ' Du bekommst eine Nachricht, sobald du vorangemeldet bist.';
+  if (r.devices && !r.fallback) return `Gesendet – die Gruppe Ausbildung wurde benachrichtigt (${devicesText(r.devices)}).${later}`;
+  if (r.devices) {
+    return `Gesendet – an die Administratoren (${devicesText(r.devices)}), weil aus der Gruppe Ausbildung ${r.groupMembers ? 'niemand Benachrichtigungen eingeschaltet hat' : 'noch niemand zugeteilt ist'}.${later}`;
+  }
+  if (r.self) {
+    return 'Gespeichert. Über deinen eigenen Wunsch bekommst du selbst keine Push-Nachricht – sie geht nur an die anderen in der Gruppe Ausbildung '
+      + `bzw. an die anderen Administratoren, und von denen ist gerade niemand mit Benachrichtigungen erreichbar${r.groupMembers ? '' : ' (der Gruppe Ausbildung ist noch niemand zugeteilt)'}. `
+      + 'Zum Ausprobieren: oben bei „Anmeldewünsche“ auf „Anmeldung bestätigen“ tippen – dann kommt „Kurs wurde vorangemeldet“ auf dein Handy.';
+  }
+  return 'Gespeichert. Gerade hat niemand aus der Gruppe Ausbildung Benachrichtigungen eingeschaltet – dein Wunsch steht aber für sie hier im Reiter.';
+}
+
+/** Hinweis für Admins, wenn Anmeldewünsche niemanden aus der Gruppe Ausbildung per Push erreichen */
+function TeamHint({ team }: { team: LfsTeam }) {
+  if (team.members && team.withPush) return null;
+  return (
+    <div className="banner orange small">
+      {team.members
+        ? 'Aus der Gruppe Ausbildung hat noch niemand Benachrichtigungen eingeschaltet.'
+        : 'Der Gruppe Ausbildung ist noch niemand zugeteilt.'}
+      {' '}Anmeldewünsche gehen deshalb als Push an die Administratoren ({team.adminsWithPush} mit Benachrichtigungen) – nie an den, der den Wunsch abgibt.
+      {!team.members && ' Zuteilen: Admin-Bereich → Gruppen → Ausbildung.'}
+    </div>
+  );
+}
+
 function StatusBadge({ r }: { r: LfsRequest }) {
   return r.status === 'confirmed'
     ? <span className="badge" style={{ background: 'var(--success-tint)', color: 'var(--success-ink)' }}><Check /> Vorangemeldet</span>
@@ -245,15 +283,8 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.post<{ devices: number; fallback: boolean }>('/lfs/requests', { dateId: d.id, note });
-      setMsg({
-        ok: true,
-        text: r.devices
-          ? r.fallback
-            ? 'Gesendet. Aus der Gruppe Ausbildung hat niemand Benachrichtigungen eingeschaltet – die Administratoren wurden informiert.'
-            : 'Gesendet – die Gruppe Ausbildung wurde benachrichtigt. Du bekommst eine Nachricht, sobald du vorangemeldet bist.'
-          : 'Gespeichert. Niemand konnte per Push erreicht werden – die Gruppe Ausbildung sieht den Wunsch hier im Reiter.',
-      });
+      const r = await api.post<LfsRequestResult>('/lfs/requests', { dateId: d.id, note });
+      setMsg({ ok: true, text: requestResultText(r) });
       onChanged();
     } catch (err) {
       setMsg({ ok: false, text: toError(err) });
@@ -338,7 +369,13 @@ function InboxCard({ list, open, onChanged, onOpen }: { list: LfsRequest[]; open
     setMsg(null);
     try {
       const res = await api.post<{ devices: number }>(`/lfs/requests/${r.id}/confirm`, {});
-      setMsg({ ok: true, text: res.devices ? `${r.memberName} wurde benachrichtigt: „Kurs wurde vorangemeldet“.` : `Bestätigt – ${r.memberName} hat keine Benachrichtigungen eingeschaltet und sieht es im Reiter Ausbildung.` });
+      const who = r.mine ? 'du bekommst' : `${r.memberName} bekommt`;
+      setMsg({
+        ok: true,
+        text: res.devices
+          ? `Bestätigt – ${who} jetzt die Nachricht „Kurs wurde vorangemeldet“ (${devicesText(res.devices)}).`
+          : `Bestätigt – ${r.mine ? 'du hast' : `${r.memberName} hat`} keine Benachrichtigungen eingeschaltet; die Bestätigung steht im Reiter Ausbildung.`,
+      });
       onChanged();
     } catch (err) {
       setMsg({ ok: false, text: toError(err) });
@@ -363,7 +400,8 @@ function InboxCard({ list, open, onChanged, onOpen }: { list: LfsRequest[]; open
         <span className="num">{formatDateTime(r.createdAt)}</span>
       </div>
       <button type="button" className="plain-btn" style={{ textAlign: 'left' }} onClick={() => onOpen(r.dateId)}>
-        <b>{r.title}</b> <span className="num muted" style={{ whiteSpace: 'nowrap' }}>· {lfsRange(r.start, r.end)}</span>
+        <b>{r.title}</b>
+        <div className="num muted small">{lfsRange(r.start, r.end)}</div>
       </button>
       {r.note && <div className="pre-line small">{r.note}</div>}
       {r.status === 'confirmed' && <div className="small muted">Vorangemeldet von {r.confirmedBy}{r.confirmedAt ? ` am ${formatDateTime(r.confirmedAt)}` : ''}</div>}

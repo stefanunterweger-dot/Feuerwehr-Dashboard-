@@ -606,6 +606,7 @@ await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, G
   assert.deepEqual(prog.dates.map(d => d.title), ['BSW', 'Atemschutzlehrgang', 'Funkbeauftragtenlehrgang'], 'nach Datum sortiert');
   assert.equal(prog.catalogs['2031'].length, 2);
   assert.equal(prog.years[0].year, 2031);
+  assert.equal(prog.years[0].courses, 2, 'mit Voraussetzungen gespeichert');
   const ats = prog.dates.find(d => d.title === 'Atemschutzlehrgang');
   // erneut hochladen: gleiche Kennung für den gleichen Termin (Anmeldewünsche bleiben zuordenbar)
   assert.equal((await admin('PUT', '/admin/lfs/2031', { courses, dates })).status, 200);
@@ -641,6 +642,32 @@ await step('Ausbildung (LFS): Admin speichert Programm, Kamerad meldet Wunsch, G
   const r2 = await maxNow('POST', '/lfs/requests', { dateId: funk.id });
   assert.equal((await maxNow('DELETE', '/lfs/requests/' + r2.data.id)).status, 200);
   assert.equal((await admin('DELETE', '/lfs/requests/' + req.data.id)).status, 200);
+
+  // Wer bekommt den Push? Nie der Absender; Gruppe Ausbildung, sonst Admins. Bestätigung immer an den Absender.
+  const fakeKeys = { p256dh: 'B'.repeat(87), auth: 'C'.repeat(22) };
+  assert.equal((await maxNow('POST', '/push/subscribe', { endpoint: 'https://push.example.org/lfs-max', keys: fakeKeys })).status, 200);
+  assert.equal((await admin('POST', '/push/subscribe', { endpoint: 'https://push.example.org/lfs-admin', keys: fakeKeys })).status, 200);
+  assert.deepEqual((await admin('GET', '/lfs')).data.team, { members: 0, withPush: 0, adminsWithPush: 1 }, 'Hinweis für Admins');
+  assert.equal((await maxNow('GET', '/lfs')).data.team, undefined, 'nur Admins sehen den Hinweis');
+  const bsw = prog.dates.find(d => d.title === 'BSW');
+  const fromMax = await maxNow('POST', '/lfs/requests', { dateId: funk.id });
+  assert.deepEqual({ ...fromMax.data, id: 0 }, { id: 0, devices: 1, fallback: true, self: false, groupMembers: 0 }, 'Gruppe leer → an den Admin');
+  const fromAdmin = await admin('POST', '/lfs/requests', { dateId: funk.id });
+  assert.equal(fromAdmin.data.devices, 0, 'an sich selbst kein Push');
+  assert.equal(fromAdmin.data.self, true, 'Antwort erklärt das');
+  assert.equal((await admin('POST', `/lfs/requests/${fromMax.data.id}/confirm`)).data.devices, 1, '„Kurs wurde vorangemeldet“ an Max');
+  assert.equal((await admin('POST', `/lfs/requests/${fromAdmin.data.id}/confirm`)).data.devices, 1, 'eigene Bestätigung kommt an (zum Ausprobieren)');
+  assert.equal((await admin('POST', '/admin/groups/ausbildung/members/' + adminId)).status, 200);
+  assert.deepEqual((await admin('GET', '/lfs')).data.team, { members: 1, withPush: 1, adminsWithPush: 1 });
+  const toGroup = await maxNow('POST', '/lfs/requests', { dateId: bsw.id });
+  assert.deepEqual({ ...toGroup.data, id: 0 }, { id: 0, devices: 1, fallback: false, self: false, groupMembers: 1 }, 'an die Gruppe Ausbildung');
+  const own = await admin('POST', '/lfs/requests', { dateId: bsw.id });
+  assert.deepEqual({ ...own.data, id: 0 }, { id: 0, devices: 0, fallback: true, self: true, groupMembers: 0 }, 'einziges Gruppenmitglied ist der Absender');
+  assert.equal((await admin('DELETE', '/admin/groups/ausbildung/members/' + adminId)).status, 200);
+  for (const r of [fromMax, fromAdmin, toGroup, own]) assert.equal((await admin('DELETE', '/lfs/requests/' + r.data.id)).status, 200);
+  assert.equal((await maxNow('DELETE', '/push/subscribe')).status, 200);
+  assert.equal((await admin('DELETE', '/push/subscribe')).status, 200);
+
   assert.equal((await maxNow('DELETE', '/admin/lfs/2031')).status, 403);
   assert.equal((await admin('DELETE', '/admin/lfs/2031')).status, 200);
   assert.equal((await maxNow('GET', '/lfs')).data.dates.length, 0);

@@ -487,6 +487,8 @@ export interface LfsYearInfo {
   uploadedAt: number;
   uploadedBy: string;
   dates: number;
+  /** Lehrgänge aus dem Voraussetzungen-PDF (0 = ohne dieses PDF gespeichert) */
+  courses: number;
 }
 
 export interface LfsProgram {
@@ -498,6 +500,31 @@ export interface LfsProgram {
   catalogs: Record<string, LfsCourse[]>;
   /** darf Anmeldewünsche bestätigen (Gruppe „Ausbildung“ oder Admin) */
   canManage: boolean;
+  /** nur für Admins: wer Anmeldewünsche per Push bekommt */
+  team?: LfsTeam;
+}
+
+/** Empfänger der Anmeldewünsche (Gruppe Ausbildung, sonst Admins) – Hinweis für Admins */
+export interface LfsTeam {
+  /** aktive Mitglieder der Gruppe Ausbildung */
+  members: number;
+  /** davon mit eingeschalteten Benachrichtigungen */
+  withPush: number;
+  /** Administratoren mit eingeschalteten Benachrichtigungen (Ersatz, wenn aus der Gruppe niemand erreichbar ist) */
+  adminsWithPush: number;
+}
+
+/** Antwort auf „Ich möchte teilnehmen“ */
+export interface LfsRequestResult {
+  id: string;
+  /** Geräte, an die der Push ging */
+  devices: number;
+  /** aus der Gruppe Ausbildung niemand erreichbar → an die Admins */
+  fallback: boolean;
+  /** Absender gehört selbst zu den Empfängern (Gruppe Ausbildung oder Admin) – an sich selbst geht kein Push */
+  self: boolean;
+  /** weitere aktive Mitglieder der Gruppe Ausbildung (ohne Absender) */
+  groupMembers: number;
 }
 
 /** Upload eines Jahres (vom Admin im Browser aus den PDFs gelesen) */
