@@ -464,6 +464,17 @@ await step('Reihenfolge der Reiter: Admin legt sie für alle fest, Standard wied
   assert.equal((await maxNow('GET', '/me')).data.tabOrder, undefined);
 });
 
+await step('Design: Admin wählt für alle, Kameraden und neue Geräte (ohne Anmeldung) bekommen es', async () => {
+  assert.equal((await anon('GET', '/design')).data.design, 'klassik', 'Standard');
+  assert.equal((await maxNow('GET', '/me')).data.design, 'klassik');
+  assert.equal((await maxNow('PUT', '/admin/design', { design: 'nachteinsatz' })).status, 403, 'nur Admins');
+  assert.equal((await admin('PUT', '/admin/design', { design: 'gibtsnicht' })).status, 400);
+  assert.equal((await admin('PUT', '/admin/design', { design: 'oldtimer' })).status, 200);
+  assert.equal((await anon('GET', '/design')).data.design, 'oldtimer', 'auch die Anmeldeseite');
+  assert.equal((await maxNow('GET', '/me')).data.design, 'oldtimer');
+  assert.equal((await admin('PUT', '/admin/design', { design: 'klassik' })).status, 200);
+});
+
 await step('Administratoren: Admin ernennt und entzieht; eigene Rolle nicht selbst entziehbar', async () => {
   assert.equal((await maxNow('PATCH', '/members/' + maxId, { role: 'admin' })).status, 403, 'Mitglied ernennt sich nicht selbst');
   assert.equal((await admin('PATCH', '/members/' + maxId, { role: 'admin' })).status, 200);

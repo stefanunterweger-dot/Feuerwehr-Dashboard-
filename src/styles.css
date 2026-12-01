@@ -12,7 +12,8 @@
 /* ---------------------------------------------------------------------
    1. Tokens – hell (Tag)
    --------------------------------------------------------------------- */
-:root {
+/* [data-design-scope]: Vorschau-Kacheln im Admin-Bereich – starten vom Klassik-Stand, das Design der Kachel überschreibt */
+:root, [data-design-scope] {
   color-scheme: light;
 
   /* Marke / Fahrzeug */
@@ -86,6 +87,12 @@
   /* Schrift */
   --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-cond: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif;
+  --font-title: var(--font-cond);  /* Seitentitel und App-Name in der Kopfzeile (Designs setzen hier ihre Schrift) */
+
+  /* Flächen, die Designs (src/themes/) gern anders gestalten */
+  --header-bg: var(--livery);      /* Kopfzeile: Farbe oder Verlauf/Muster */
+  --header-stripe: var(--reflex);  /* Streifen unter der Kopfzeile */
+  --bg-image: none;                /* Muster/Verlauf über dem Seitenhintergrund */
 
   /* Plattform */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -113,7 +120,7 @@
       aber dunkler; Flächen fast schwarz; Streifen gedimmt.
    --------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root, [data-design-scope] {
     color-scheme: dark;
     --brand: #B3262B;
     --brand-strong: #8F1D21;
@@ -201,7 +208,7 @@ h3 { font: 700 18px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform
 /* ---------------------------------------------------------------------
    4. App-Rahmen: Kopfzeile, Inhalt, Tab-Leiste
    --------------------------------------------------------------------- */
-.shell { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: var(--bg); }
+.shell { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background-color: var(--bg); background-image: var(--bg-image); }
 
 /* Kopfzeile = Fahrzeug: rote Fläche, Logo-Plakette, Reflexstreifen mit 5 px Rot darunter.
    Seitlich 16 px wie der Inhalt, damit Plakette und Buttons mit den Karten fluchten. */
@@ -210,10 +217,10 @@ h3 { font: 700 18px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform
   display: flex; align-items: center; gap: 10px;
   min-height: calc(var(--safe-top) + 82px);
   padding: calc(var(--safe-top) + 8px) var(--sp-4) 20px;
-  background: var(--livery); color: var(--on-brand);
+  background: var(--header-bg); color: var(--on-brand);
 }
 .header::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 6px; background: var(--reflex);
+  content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 6px; background: var(--header-stripe);
 }
 /* Logo-Plakette: Wappen | Flamme auf Weiß (die rote Flamme braucht hellen Grund) */
 .header-logos {
@@ -227,7 +234,7 @@ h3 { font: 700 18px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform
   width: 44px; height: 44px; border-radius: var(--r-md); background: var(--emblem); color: var(--brand);
   display: grid; place-items: center; font: 700 20px/1 var(--font-cond); flex-shrink: 0;
 }
-.header h1 { font: 700 26px/1 var(--font-cond); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header h1 { font: 700 26px/1 var(--font-title); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .header small {
   display: block; margin-top: 3px; font: 400 14px/17px var(--font); color: var(--on-brand-2);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -260,7 +267,7 @@ main { flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-4) var(--sp-6); 
 /* Seitentitel wie Fahrzeugbeschriftung: schmal, groß, mit rotem Balken */
 .page-title {
   display: flex; align-items: center; gap: 10px; margin: 2px 0 2px;
-  font: 700 30px/1.05 var(--font-cond); letter-spacing: 0.01em; text-transform: uppercase; color: var(--text);
+  font: 700 30px/1.05 var(--font-title); letter-spacing: 0.01em; text-transform: uppercase; color: var(--text);
 }
 .page-title::before { content: ''; flex: none; width: 5px; height: 0.82em; border-radius: 2px; background: var(--brand); }
 .page-head { display: flex; align-items: center; gap: var(--sp-3); }
@@ -601,9 +608,9 @@ button.link, a.link { display: inline; color: var(--brand-ink); text-decoration:
 /* Rote Fläche oben, Reflexstreifen läuft hinter der Formularkarte durch */
 .login-hero {
   position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center;
-  padding: calc(var(--safe-top) + 24px) 16px 84px; background: var(--livery); color: var(--on-brand);
+  padding: calc(var(--safe-top) + 24px) 16px 84px; background: var(--header-bg); color: var(--on-brand);
 }
-.login-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 50px; height: 6px; background: var(--reflex); }
+.login-hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 50px; height: 6px; background: var(--header-stripe); }
 .login-logos {
   display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-radius: 16px;
   background: var(--emblem); box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.05);
@@ -611,7 +618,7 @@ button.link, a.link { display: inline; color: var(--brand-ink); text-decoration:
 .login-logos img, .login-logos svg { display: block; height: 86px; width: auto; }
 .login-logos .sep { width: 1px; align-self: stretch; background: var(--emblem-line); }
 .login-kicker { margin-top: 20px; font: 600 15px/1 var(--font-cond); letter-spacing: 0.18em; text-transform: uppercase; color: var(--on-brand-2); }
-.login h1 { margin-top: 6px; font: 700 50px/0.95 var(--font-cond); letter-spacing: 0.03em; text-transform: uppercase; }
+.login h1 { margin-top: 6px; font: 700 50px/0.95 var(--font-title); letter-spacing: 0.03em; text-transform: uppercase; }
 .login-hero .sub { margin-top: 8px; font: 400 15px/1.3 var(--font); color: var(--on-brand-2); }
 .login-card {
   position: relative; width: calc(100% - 32px); max-width: 400px; margin-top: -34px;
@@ -1143,3 +1150,31 @@ a.link svg { width: 16px; height: 16px; }
 .msg-banner { display: flex; flex-direction: column; gap: 6px; }
 .msg-banner-head { display: flex; align-items: center; gap: 8px; margin: -6px -6px 0 0; }
 .msg-banner-head svg { flex: none; }
+
+/* ---------------------------------------------------------------------
+   Design-Auswahl (Admin): Vorschau-Kacheln – nur Variablen, so zeigt jede Kachel ihr Design
+   --------------------------------------------------------------------- */
+.design-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.design-tile {
+  display: flex; flex-direction: column; overflow: hidden; text-align: left;
+  border-radius: var(--r-lg); background: var(--bg); color: var(--text);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-1);
+}
+.design-tile[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--brand), var(--shadow-2); }
+.design-tile .dt-header {
+  position: relative; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 10px 6px;
+  background: var(--header-bg); color: var(--on-brand);
+}
+.design-tile .dt-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 4px; background: var(--header-stripe); }
+.design-tile .dt-emblem { flex: none; width: 22px; height: 22px; border-radius: 5px; background: var(--emblem); box-shadow: var(--shadow-emblem); }
+.design-tile .dt-title { font: 700 15px/1 var(--font-title); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.design-tile .dt-body { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px 10px; background-color: var(--bg); background-image: var(--bg-image); }
+.design-tile .dt-pagetitle { display: flex; align-items: center; gap: 5px; font: 700 14px/1 var(--font-title); text-transform: uppercase; color: var(--text); }
+.design-tile .dt-pagetitle::before { content: ''; width: 3px; height: 12px; border-radius: 1px; background: var(--brand); }
+.design-tile .dt-card { display: flex; flex-direction: column; gap: 4px; padding: 7px; border-radius: var(--r-sm); background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.design-tile .dt-line { height: 5px; border-radius: 3px; background: var(--text-3); opacity: 0.55; }
+.design-tile .dt-line.short { width: 60%; }
+.design-tile .dt-btn { height: 18px; border-radius: var(--r-xs); background: var(--brand); }
+.design-tile .dt-label { padding: 8px 10px 10px; background: var(--surface); border-top: 1px solid var(--border); }
+.design-tile .dt-name { font: 700 15px/1.2 var(--font-cond); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+.design-tile .dt-hint { margin-top: 2px; font-size: 12.5px; line-height: 1.3; color: var(--text-3); }

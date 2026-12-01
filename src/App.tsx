@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HeaderLogos, LoginLogos } from './components/LoginLogos';
 import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
+import { applyDesign } from './lib/design';
 
 // Bereiche werden erst beim Öffnen geladen → schnellerer Start bei schlechtem Netz.
 // Kurz nach dem Start werden alle im Hintergrund nachgeladen, damit sie auch offline verfügbar sind.
@@ -82,6 +83,10 @@ export function App() {
 
 function MainApp() {
   const { me, offline } = useAuth();
+  // Design vom Server (Admin hat es für alle gewählt) – nicht während der Vorschau im Admin-Bereich
+  useEffect(() => {
+    if (me?.design && !document.documentElement.dataset.designPreview) applyDesign(me.design);
+  }, [me?.design]);
   const [tabId, setTabId] = useState(tabFromHash);
   const [navTarget, setNavTarget] = useState<Place | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);

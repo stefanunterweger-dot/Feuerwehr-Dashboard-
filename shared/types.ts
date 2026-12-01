@@ -23,6 +23,8 @@ export interface Me {
   archive?: boolean;
   /** Reihenfolge der Reiter, vom Admin für alle festgelegt (nur in /me gesetzt; fehlt = Standard) */
   tabOrder?: string[];
+  /** Design der App, vom Admin für alle festgelegt (nur in /me gesetzt) */
+  design?: string;
 }
 
 /** Alle Bereiche der App (Reihenfolge = Standard) – die ersten vier sichtbaren stehen in der Leiste unten */
@@ -568,3 +570,16 @@ export function lfsRange(start: string, end: string): string {
   if (y1 === y2) return `${d1}.${m1}.–${d2}.${m2}.${y2}`;
   return `${d1}.${m1}.${y1}–${d2}.${m2}.${y2}`;
 }
+
+// ---------- Design der App (Admin wählt für alle)
+
+export const DESIGNS = [
+  { id: 'klassik', name: 'Klassik', hint: 'Feuerwehr-Rot mit Reflexstreifen gelb-silber-gelb – das bisherige Design' },
+  { id: 'nachteinsatz', name: 'Nachteinsatz', hint: 'Immer dunkel wie ein Einsatz bei Nacht: Carbon, rotes Leuchten, Blaulicht' },
+  { id: 'signal', name: 'Tagesleuchtfarbe', hint: 'Grelles Signalrot mit Warnmarkierung wie am Heck des Tanklöschfahrzeugs' },
+  { id: 'einsatzjacke', name: 'Einsatzjacke', hint: 'Dunkelblau mit Neongelb und Reflexstreifen wie die Schutzbekleidung' },
+  { id: 'oldtimer', name: 'Oldtimer', hint: 'Dunkelrot, Messing und Gold wie ein historisches Löschfahrzeug' },
+] as const;
+export type DesignId = (typeof DESIGNS)[number]['id'];
+export const DEFAULT_DESIGN: DesignId = 'klassik';
+export const isDesignId = (v: unknown): v is DesignId => typeof v === 'string' && DESIGNS.some(d => d.id === v);

@@ -15,6 +15,7 @@ import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import { PlateLinkCard, RescueAdminCard } from '../rettungskarten/RescueAdmin';
 import { TabOrderEditor } from '../../components/TabOrderEditor';
+import { DesignCard } from './DesignCard';
 import { DEFAULT_TAB_ORDER, readOwnTabOrder } from '../../lib/tabs';
 
 export function AdminPage() {
@@ -89,6 +90,7 @@ export function AdminPage() {
 
       <QrCard />
       <GroupsCard groups={groupList} members={active} onChanged={load} />
+      <DesignCard />
       <TabOrderCard />
       <NotifyMailCard />
       <LiveCodeCard members={members ?? []} groups={groupList} />

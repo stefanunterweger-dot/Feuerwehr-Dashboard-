@@ -242,6 +242,13 @@ bisher beim Mitglied ein.
 
 ---
 
+## Design der App
+
+Admin-Bereich → **Design der App**: Klassik (bisheriges Feuerwehr-Rot), Nachteinsatz, Tagesleuchtfarbe, Einsatzjacke
+oder Oldtimer. Antippen zeigt die Vorschau sofort – aber nur auf deinem Gerät. **„Für alle übernehmen“** speichert;
+die anderen Geräte wechseln beim nächsten Öffnen der App (auch die Anmeldeseite neuer Geräte). Jedes Design gibt es
+hell und dunkel, je nach Einstellung des Handys (Nachteinsatz ist immer dunkel).
+
 ## Gut zu wissen
 
 - **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird

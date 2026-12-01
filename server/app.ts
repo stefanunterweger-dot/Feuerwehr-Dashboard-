@@ -21,6 +21,8 @@ import {
   normalizePass,
   normalizePhone,
   normalizeTabOrder,
+  isDesignId,
+  DEFAULT_DESIGN,
   lfsRange,
   type EventItem,
   type LfsCourse,
@@ -525,7 +527,7 @@ app.use('/admin/*', requireUser, requireAdmin);
 app.use('/rk/*', requireUser);
 
 app.get('/me', async c => {
-  const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('archiveVisibility', 'tabOrder')`)
+  const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('archiveVisibility', 'tabOrder', 'design')`)
     .all<{ key: string; value: string }>();
   const get = (k: string) => results.find(r => r.key === k)?.value;
   const archive = get('archiveVisibility') === 'all' || (await isCommand(c, c.get('user')));
@@ -536,7 +538,22 @@ app.get('/me', async c => {
   } catch {
     /* ungültig → Standard */
   }
-  return c.json({ ...c.get('user'), archive, ...(tabOrder ? { tabOrder } : {}) } satisfies Me);
+  const design = isDesignId(get('design')) ? get('design')! : DEFAULT_DESIGN;
+  return c.json({ ...c.get('user'), archive, design, ...(tabOrder ? { tabOrder } : {}) } satisfies Me);
+});
+
+/** Design der App – auch ohne Anmeldung (Anmeldeseite eines neuen Geräts), enthält nichts Geheimes */
+app.get('/design', async c => {
+  const row = await c.env.DB.prepare(`SELECT value FROM settings WHERE key = 'design'`).first<{ value: string }>();
+  return c.json({ design: isDesignId(row?.value) ? row!.value : DEFAULT_DESIGN });
+});
+
+/** Admin: Design für alle festlegen */
+app.put('/admin/design', async c => {
+  const { design } = await body<{ design: string }>(c);
+  if (!isDesignId(design)) return fail(c, 400, 'Unbekanntes Design');
+  await c.env.DB.prepare(`INSERT OR REPLACE INTO settings VALUES ('design', ?)`).bind(design).run();
+  return c.json({ design });
 });
 
 /** Reihenfolge der Reiter für alle (Admin); leere Liste = zurück zum Standard */
