@@ -1,1 +1,278 @@
-/* Design „nachteinsatz“ – wird ausgearbeitet */
+/* =====================================================================
+   Design „Nachteinsatz“ – Einsatz bei Nacht: taktisch, edel, IMMER dunkel.
+   Carbon-Grund, schwarze Kopfzeile mit roter Leuchtkante, Blaulicht-Leiste,
+   Signalrot mit Glühen (nur Akzente), Blaulicht-Blau als Zweitakzent,
+   Titel in Rajdhani. Fließtext, Listen und Formulare bleiben Barlow.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Variablen „hell“ – gleiche dunkle Werte wie Block 2 (immer Nacht)
+   --------------------------------------------------------------------- */
+:root[data-design="nachteinsatz"], [data-design-scope="nachteinsatz"] {
+  color-scheme: dark;
+  --brand: #DC1F2A; --brand-strong: #A3121B; --brand-ink: #FF5C63;
+  --brand-tint: #2A0D10; --brand-tint-line: #5C1A20;
+  --on-brand: #FFFFFF; --on-brand-2: rgba(255, 255, 255, 0.82);
+  --livery: #0B0C0F;             /* Statusleiste = schwarze Kopfzeile */
+  --reflex-yellow: #B99A2E; --reflex-silver: #6F7680;
+  --emblem: #ECEEF1; --emblem-line: #CDD2D8;   /* Plakette bleibt hell */
+
+  --bg: #07080A; --surface: #111317; --surface-raised: #15181C; --surface-2: #181B20; --surface-3: #242830;
+  --border: #23272E; --border-mid: #363C45; --border-strong: #6B7480;
+  --text: #EEF0F3; --text-2: #B9C0C9; --text-3: #8F97A2;
+  --overlay: rgba(0, 0, 0, 0.74); --focus: rgba(61, 139, 255, 0.55);
+
+  --alarm: #8E0D15; --alarm-band: #D3121C; --alarm-panel: rgba(0, 0, 0, 0.3); --alarm-line: rgba(255, 255, 255, 0.17);
+  --alarm-yes: #74E3A4; --alarm-no: rgba(255, 255, 255, 0.6); --alarm-open: #FFD15C;
+
+  --success: #3FD07A; --success-tint: #0D2617; --success-ink: #6BE29C;
+  --warning: #FF9F1C; --warning-tint: #2E1F08; --warning-ink: #FFC062;
+  --danger:  #FF4D57; --danger-tint:  #330A0E; --danger-ink:  #FF8C92;
+  --info:    #3D8BFF; --info-tint:    #0C1B33; --info-ink:    #8CB8FF;
+  --hv-bg: #E8C21A; --hv-ink: #1A1500;
+
+  --cat-0-bg: #360E12; --cat-0-fg: #FF8C92;   /* Übung */
+  --cat-1-bg: #0D1D38; --cat-1-fg: #8CB8FF;   /* Ausbildung */
+  --cat-2-bg: #21173D; --cat-2-fg: #C4B2FF;   /* Sitzung */
+  --cat-3-bg: #0D2817; --cat-3-fg: #6BE29C;   /* Veranstaltung */
+  --cat-4-bg: #33200A; --cat-4-fg: #FFB25C;   /* Bewerb */
+  --cat-5-bg: #1E2228; --cat-5-fg: #B5BCC6;   /* Sonstiges */
+  --cat-6-bg: #2E2608; --cat-6-fg: #F2D35A;   /* Ausrückung */
+
+  --r-lg: 12px; --r-md: 9px;
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -16px rgba(0, 0, 0, 0.95);
+  --shadow-2: 0 18px 36px -14px rgba(0, 0, 0, 0.9);
+  --shadow-alarm: 0 0 0 1px rgba(255, 80, 90, 0.6), 0 0 30px -4px rgba(255, 25, 35, 0.55);
+  --shadow-sheet: 0 -1px 0 rgba(255, 60, 70, 0.55), 0 -16px 36px -10px rgba(255, 30, 40, 0.22);
+  --shadow-emblem: 0 1px 2px rgba(0, 0, 0, 0.6);
+
+  --font-title: 'Rajdhani', var(--font-cond);
+  --ne-glow: rgba(255, 32, 44, 0.6);          /* rotes Leuchten */
+  --ne-red-grad: linear-gradient(180deg, #EC313B, #C3131C);
+  --ne-blue: #3D8BFF;
+  --ne-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 70%);
+  /* Carbon: 8-px-Köperbindung, kaum sichtbar */
+  --ne-carbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.065'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3ClinearGradient id='b'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.065'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0h4v4H0zM4 4h4v4H4z' fill='url(%23a)'/%3E%3Cpath d='M4 0h4v4H4zM0 4h4v4H0z' fill='url(%23b)'/%3E%3C/svg%3E");
+  --bg-image:
+    radial-gradient(140% 45% at 50% -6%, rgba(220, 30, 40, 0.11), transparent 62%),
+    radial-gradient(140% 40% at 50% 106%, rgba(40, 110, 255, 0.08), transparent 62%),
+    var(--ne-carbon);
+  /* Kopfzeile: anthrazit → schwarz, leuchtend rote Unterkante (2 px) */
+  --header-bg:
+    linear-gradient(0deg, #FF2A35 0 2px, rgba(255, 42, 53, 0.25) 2px 3px, transparent 3px),
+    var(--ne-carbon),
+    linear-gradient(180deg, #1C1F24 0%, #0B0C0F 100%);
+  /* Blaulicht-Leiste: Lichtlauf (animiert) | LED-Segmente | blau–rot–blau */
+  --header-stripe:
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent) -30% 0 / 22% 100% no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 50%, rgba(0, 0, 0, 0.3)),
+    repeating-linear-gradient(90deg, transparent 0 18px, rgba(0, 0, 0, 0.6) 18px 20px),
+    linear-gradient(90deg, #1F6BFF 0 31%, #08090B 31% 34%, #FF1E2B 34% 66%, #08090B 66% 69%, #1F6BFF 69%);
+}
+
+/* ---------------------------------------------------------------------
+   2. Variablen „dunkel“ – identisch (Design ist immer dunkel)
+   --------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root[data-design="nachteinsatz"], [data-design-scope="nachteinsatz"] {
+    color-scheme: dark;
+    --brand: #DC1F2A; --brand-strong: #A3121B; --brand-ink: #FF5C63;
+    --brand-tint: #2A0D10; --brand-tint-line: #5C1A20;
+    --on-brand: #FFFFFF; --on-brand-2: rgba(255, 255, 255, 0.82);
+    --livery: #0B0C0F;
+    --reflex-yellow: #B99A2E; --reflex-silver: #6F7680;
+    --emblem: #ECEEF1; --emblem-line: #CDD2D8;
+    --bg: #07080A; --surface: #111317; --surface-raised: #15181C; --surface-2: #181B20; --surface-3: #242830;
+    --border: #23272E; --border-mid: #363C45; --border-strong: #6B7480;
+    --text: #EEF0F3; --text-2: #B9C0C9; --text-3: #8F97A2;
+    --overlay: rgba(0, 0, 0, 0.74); --focus: rgba(61, 139, 255, 0.55);
+    --alarm: #8E0D15; --alarm-band: #D3121C; --alarm-panel: rgba(0, 0, 0, 0.3); --alarm-line: rgba(255, 255, 255, 0.17);
+    --success: #3FD07A; --success-tint: #0D2617; --success-ink: #6BE29C;
+    --warning: #FF9F1C; --warning-tint: #2E1F08; --warning-ink: #FFC062;
+    --danger:  #FF4D57; --danger-tint:  #330A0E; --danger-ink:  #FF8C92;
+    --info:    #3D8BFF; --info-tint:    #0C1B33; --info-ink:    #8CB8FF;
+    --hv-bg: #E8C21A; --hv-ink: #1A1500;
+    --cat-0-bg: #360E12; --cat-0-fg: #FF8C92; --cat-1-bg: #0D1D38; --cat-1-fg: #8CB8FF;
+    --cat-2-bg: #21173D; --cat-2-fg: #C4B2FF; --cat-3-bg: #0D2817; --cat-3-fg: #6BE29C;
+    --cat-4-bg: #33200A; --cat-4-fg: #FFB25C; --cat-5-bg: #1E2228; --cat-5-fg: #B5BCC6;
+    --cat-6-bg: #2E2608; --cat-6-fg: #F2D35A;
+    --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -16px rgba(0, 0, 0, 0.95);
+    --shadow-2: 0 18px 36px -14px rgba(0, 0, 0, 0.9);
+    --shadow-alarm: 0 0 0 1px rgba(255, 80, 90, 0.6), 0 0 30px -4px rgba(255, 25, 35, 0.55);
+    --shadow-sheet: 0 -1px 0 rgba(255, 60, 70, 0.55), 0 -16px 36px -10px rgba(255, 30, 40, 0.22);
+    --shadow-emblem: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   3. Bauteile (nur mit Präfix – betrifft kein anderes Design)
+   --------------------------------------------------------------------- */
+:root[data-design="nachteinsatz"] .login { background-image: var(--bg-image); }
+:root[data-design="nachteinsatz"] a:not([class]), :root[data-design="nachteinsatz"] .link { color: #7FB0FF; }   /* Links in Blaulicht-Blau */
+
+/* Kopfzeile: rotes Glühen unter der Kante, Blaulicht-Lichtlauf */
+:root[data-design="nachteinsatz"] .header { box-shadow: 0 6px 18px -8px var(--ne-glow); }
+:root[data-design="nachteinsatz"] .header h1 { letter-spacing: 0.06em; }
+:root[data-design="nachteinsatz"] .header::after,
+:root[data-design="nachteinsatz"] .login-hero::after { animation: ne-sweep 7s linear infinite; }
+:root[data-design="nachteinsatz"] .header-btn { color: #E6E9ED; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+:root[data-design="nachteinsatz"] .header-btn:active { background: rgba(255, 255, 255, 0.12); }
+:root[data-design="nachteinsatz"] .header-btn[aria-current='page'] {
+  background: var(--ne-red-grad); color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 120, 128, 0.6), 0 0 14px var(--ne-glow);
+}
+
+/* Seitentitel, Zwischentitel */
+:root[data-design="nachteinsatz"] .page-title { letter-spacing: 0.05em; }
+/* Titelbalken als senkrechtes Blaulicht: oben rot, unten blau */
+:root[data-design="nachteinsatz"] .page-title::before {
+  width: 4px; height: 0.86em; background: linear-gradient(180deg, #FF2A35 0 50%, #2F7BFF 50%);
+  box-shadow: 0 -3px 10px -2px rgba(255, 42, 53, 0.8), 0 3px 10px -2px rgba(47, 123, 255, 0.8);
+}
+:root[data-design="nachteinsatz"] .section-head { font: 700 16px/1 var(--font-title); letter-spacing: 0.14em; }
+:root[data-design="nachteinsatz"] .section-head::after { background: linear-gradient(90deg, rgba(255, 60, 70, 0.5), rgba(255, 255, 255, 0.07) 45%, transparent); }
+:root[data-design="nachteinsatz"] h3:not(.alarm-title),
+:root[data-design="nachteinsatz"] details.card > summary { font-family: var(--font-title); letter-spacing: 0.07em; }
+:root[data-design="nachteinsatz"] .overline { font-family: var(--font-title); font-weight: 700; letter-spacing: 0.14em; }
+:root[data-design="nachteinsatz"] .calm-title { font-family: var(--font-title); font-size: 20px; letter-spacing: 0.06em; }
+:root[data-design="nachteinsatz"] .sheet h2,
+:root[data-design="nachteinsatz"] .login-card h2 { font-family: var(--font-title); font-size: 27px; }
+
+/* Live-Pille in Blaulicht-Blau */
+:root[data-design="nachteinsatz"] .live-pill {
+  background: rgba(61, 139, 255, 0.1); border-color: rgba(61, 139, 255, 0.5); color: #A9CBFF;
+  font-family: var(--font-title); letter-spacing: 0.14em;
+}
+:root[data-design="nachteinsatz"] .live-pill::before {
+  background: var(--ne-blue); box-shadow: 0 0 0 3px rgba(61, 139, 255, 0.2), 0 0 8px var(--ne-blue);
+  animation: ne-blink 2.4s ease-in-out infinite;
+}
+
+/* Karten wie dunkles Glas mit feiner Kante */
+:root[data-design="nachteinsatz"] .card,
+:root[data-design="nachteinsatz"] .list,
+:root[data-design="nachteinsatz"] .archiv-item,
+:root[data-design="nachteinsatz"] .toggle-row,
+:root[data-design="nachteinsatz"] .make-tile,
+:root[data-design="nachteinsatz"] .login-card { background-image: var(--ne-glass); border-top-color: #30353E; }
+:root[data-design="nachteinsatz"] .card.red {
+  background: linear-gradient(180deg, #8E0E16, #55080D); border: 1px solid rgba(255, 80, 90, 0.5);
+  box-shadow: 0 0 24px -8px var(--ne-glow);
+}
+:root[data-design="nachteinsatz"] .card.inset { background-image: none; }
+:root[data-design="nachteinsatz"] .archiv-item.last { border-left-color: #FF2A35; }
+
+/* Listen: Icon-Kacheln mit roter Kante */
+:root[data-design="nachteinsatz"] .list-item > svg:first-child { box-shadow: inset 0 0 0 1px var(--brand-tint-line); }
+:root[data-design="nachteinsatz"] .list-item[aria-current='page'] > svg:first-child { background: var(--ne-red-grad); box-shadow: 0 0 12px var(--ne-glow); }
+:root[data-design="nachteinsatz"] .badge { box-shadow: inset 0 0 0 1px var(--brand-tint-line); }
+:root[data-design="nachteinsatz"] .badge.grey { box-shadow: none; }
+:root[data-design="nachteinsatz"] .badge[class*='cat-'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
+
+/* Datum: rote Leuchtleiste, Zahl in Rajdhani */
+:root[data-design="nachteinsatz"] .date-badge { background: #0C0E11; border-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .date-badge span { background: var(--ne-red-grad); }
+:root[data-design="nachteinsatz"] .date-badge b,
+:root[data-design="nachteinsatz"] .stat .v,
+:root[data-design="nachteinsatz"] .quiz-pct,
+:root[data-design="nachteinsatz"] .response-counts b { font-family: var(--font-title); }
+
+/* Buttons: Hauptaktion rot mit Glühen */
+:root[data-design="nachteinsatz"] .btn:where(:not(.secondary, .ghost, .danger, .white, .on-red)) {
+  background: var(--ne-red-grad); border-color: rgba(255, 110, 118, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 20px -10px var(--ne-glow);
+}
+:root[data-design="nachteinsatz"] .btn:where(:not(.secondary, .ghost, .danger, .white, .on-red)):active { background: var(--brand-strong); }
+:root[data-design="nachteinsatz"] .btn.secondary { background: var(--surface-2); border-color: #454C56; }
+:root[data-design="nachteinsatz"] .btn.secondary:active { background: var(--surface-3); }
+:root[data-design="nachteinsatz"] .btn.white { background: var(--emblem); color: #8F1D21; }
+:root[data-design="nachteinsatz"] .btn:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+
+/* Eingabefelder: eingelassen, Fokus in Blaulicht-Blau */
+:root[data-design="nachteinsatz"] .input { background-color: #0B0D10; }
+:root[data-design="nachteinsatz"] .input:focus { border-color: var(--ne-blue); box-shadow: 0 0 0 3px rgba(61, 139, 255, 0.28), 0 0 14px -2px rgba(61, 139, 255, 0.5); }
+
+/* Chips und Segment-Schalter */
+:root[data-design="nachteinsatz"] .chip { background: #0F1114; }
+:root[data-design="nachteinsatz"] .chip[aria-pressed='true'] { background: var(--brand-tint); border-color: #FF3B45; color: #FF7A80; box-shadow: 0 0 12px -3px var(--ne-glow); }
+:root[data-design="nachteinsatz"] .segmented { background: #0B0D10; box-shadow: inset 0 0 0 1px var(--border); }
+:root[data-design="nachteinsatz"] .segmented > button[aria-pressed='true'] {
+  background: #1F2329; color: #fff; box-shadow: inset 0 -2px 0 #FF2A35, 0 0 0 1px #2E333B, 0 6px 14px -8px var(--ne-glow);
+}
+:root[data-design="nachteinsatz"] .segmented > button:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+
+/* Tab-Leiste: schwarzes Glas, aktiver Reiter als glühende rote Kapsel */
+:root[data-design="nachteinsatz"] .tabbar {
+  background: linear-gradient(90deg, transparent 10%, rgba(255, 42, 53, 0.5), transparent 90%) top / 100% 1px no-repeat, linear-gradient(180deg, #121418, #08090B);
+  border-top-color: #1E2228;
+  box-shadow: 0 -12px 26px -14px rgba(0, 0, 0, 0.95);
+}
+:root[data-design="nachteinsatz"] .tabbar button { color: #A9B0BA; }   /* Beschriftung heller: nachts besser lesbar */
+:root[data-design="nachteinsatz"] .tabbar svg { border-radius: 999px; }
+:root[data-design="nachteinsatz"] .tabbar button[aria-current='page'] { color: #FF6A70; }
+:root[data-design="nachteinsatz"] .tabbar button[aria-current='page'] svg {
+  background: var(--ne-red-grad); box-shadow: inset 0 0 0 1px rgba(255, 120, 128, 0.55), 0 0 14px var(--ne-glow);
+}
+
+/* Fenster (Sheets): rote Leuchtkante oben */
+:root[data-design="nachteinsatz"] .sheet { background-image: linear-gradient(180deg, #1A1D22, transparent 140px); }
+
+/* Banner: farbige Haarlinie rundum */
+:root[data-design="nachteinsatz"] .banner { box-shadow: inset 4px 0 0 var(--b-accent), inset 0 0 0 1px color-mix(in srgb, var(--b-accent) 28%, transparent); }
+
+/* Alarmkarte: knallrot leuchtend – das einzige große Leuchten */
+:root[data-design="nachteinsatz"] .card.alarm {
+  background: radial-gradient(130% 90% at 50% 0%, #B0121B 0%, #7E0B12 55%, #520709 100%);
+}
+:root[data-design="nachteinsatz"] .alarm-band {
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0 11px, transparent 11px 22px), linear-gradient(180deg, #F0222D, #C40F19);
+}
+:root[data-design="nachteinsatz"] .alarm-band::after { background: var(--header-stripe); }
+:root[data-design="nachteinsatz"] .alarm-label { font-family: var(--font-title); text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+:root[data-design="nachteinsatz"] .alarm-beacon { box-shadow: 0 0 16px rgba(255, 255, 255, 0.45); }
+:root[data-design="nachteinsatz"] .alarm-ago { background: rgba(0, 0, 0, 0.28); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+:root[data-design="nachteinsatz"] .fn-chip { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+
+/* Anmeldung: schwarze Fläche mit rotem Schein, Blaulicht-Leiste */
+:root[data-design="nachteinsatz"] .login-hero {
+  background: radial-gradient(90% 75% at 50% 100%, rgba(225, 30, 40, 0.3), transparent 70%), var(--header-bg);
+}
+:root[data-design="nachteinsatz"] .login h1 { letter-spacing: 0.06em; text-shadow: 0 0 22px rgba(255, 40, 50, 0.5); }
+:root[data-design="nachteinsatz"] .login-kicker { letter-spacing: 0.24em; }
+
+/* Was Klassik nur im Dunkelmodus macht – hier immer */
+:root[data-design="nachteinsatz"] .zusagen-head { background: #1E7B3A; }
+:root[data-design="nachteinsatz"] .answer.correct .answer-key { color: #04140A; }
+:root[data-design="nachteinsatz"] .answer.wrong .answer-key { color: #1A0003; }
+:root[data-design="nachteinsatz"] .pdf-viewer.inline .pdf-page { filter: brightness(0.88); }
+
+/* Karten und eingebettete Seiten: gedimmt – auch Archiv-Karte und Rettungskarten (blendeten weiß) */
+:root[data-design="nachteinsatz"] iframe.embed,
+:root[data-design="nachteinsatz"] .card.flush > iframe,
+:root[data-design="nachteinsatz"] .rk-euro-frame iframe,
+:root[data-design="nachteinsatz"] .leaflet-tile-pane { filter: brightness(0.8); }
+:root[data-design="nachteinsatz"] .rk-euro-frame { background: #0B0D10; }
+/* Leaflet-Knöpfe, Quellenzeile, Popups dunkel statt weiß (blaue Links waren auf Weiß kaum lesbar) */
+:root[data-design="nachteinsatz"] :is(.leaflet-bar, .leaflet-control-layers) { background: #15181C; color: var(--text); border-color: rgba(255, 255, 255, 0.16); }
+:root[data-design="nachteinsatz"] .leaflet-bar a { background-color: #15181C; color: var(--text); border-bottom-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .leaflet-control-layers-toggle { filter: invert(1) brightness(1.3); }
+:root[data-design="nachteinsatz"] .leaflet-container .leaflet-control-attribution { background: rgba(8, 9, 11, 0.78); color: var(--text-2); }
+:root[data-design="nachteinsatz"] :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-tooltip) { background: #1A1D22; color: var(--text); border-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .leaflet-tooltip-top::before { border-top-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .leaflet-tooltip-bottom::before { border-bottom-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .leaflet-tooltip-left::before { border-left-color: #2A2F37; }
+:root[data-design="nachteinsatz"] .leaflet-tooltip-right::before { border-right-color: #2A2F37; }
+
+/* Vorschau-Kachel im Admin-Bereich */
+[data-design-scope="nachteinsatz"] .dt-header { box-shadow: 0 4px 10px -5px var(--ne-glow); }
+[data-design-scope="nachteinsatz"] .dt-pagetitle::before { background: linear-gradient(180deg, #FF2A35 0 50%, #2F7BFF 50%); box-shadow: 0 0 6px var(--ne-glow); }
+[data-design-scope="nachteinsatz"] .dt-card { background-image: var(--ne-glass); }
+[data-design-scope="nachteinsatz"] .dt-btn { background: var(--ne-red-grad); box-shadow: 0 0 8px -1px var(--ne-glow); }
+
+@keyframes ne-sweep { 0% { background-position: -30% 0, 0 0, 0 0, 0 0; } 55%, 100% { background-position: 130% 0, 0 0, 0 0, 0 0; } }
+@keyframes ne-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design="nachteinsatz"] .header::after,
+  :root[data-design="nachteinsatz"] .login-hero::after,
+  :root[data-design="nachteinsatz"] .live-pill::before { animation: none; }
+}

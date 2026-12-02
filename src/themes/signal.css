@@ -1,1 +1,352 @@
-/* Design „signal“ – wird ausgearbeitet */
+/* =====================================================================
+   Design „signal“ – Tagesleuchtfarbe
+   Leuchtrot (RAL 3024) + Weiß wie Warnkleidung und Fahrzeugheck,
+   harte schwarze Schrift, kantige Formen, 2-px-Linien,
+   Warnmarkierung rot/leuchtgelb (45°) unter der Kopfzeile.
+   Nachts: Schwarz/Anthrazit, Leuchtrot als Akzent.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Variablen – hell
+   --------------------------------------------------------------------- */
+:root[data-design="signal"], [data-design-scope="signal"] {
+  color-scheme: light;
+
+  /* eigene Werte dieses Designs */
+  --sig-red: #FF2E1F;               /* Leuchtrot (Streifen, Flächen) */
+  --sig-yellow: #FFE600;            /* Leuchtgelb (Warnmarkierung) */
+  --sig-line: #121212;              /* dicke Linien an Karten, Buttons, Feldern */
+  --sig-edge: #121212;              /* harter Schatten */
+  --sig-stripe-edge: #121212;       /* Kante über der Warnmarkierung */
+  --sig-active-bg: #121212;         /* aktiver Reiter / gewählter Chip */
+  --sig-active-fg: #FF2E1F;
+  --sig-tile-bg: #FF2E1F;           /* Icon-Kacheln (Mehr-Menü) */
+  --sig-tile-fg: #0D0D0D;
+  --sig-hdr-line: #0D0D0D;          /* Rahmen der Kopfzeilen-Buttons */
+  --sig-ghost: #8A8A86;             /* Rahmen der Neben-Buttons (mind. 3:1) */
+  --sig-title-ink: #0D0D0D;         /* App-Name in Kopfzeile / Anmeldung */
+  --sig-al-ink: #0D0D0D;            /* Schrift auf der Alarmkarte */
+  --sig-al-ink-2: #2B0A06;
+  --sig-al-band-ink: #FF2E1F;       /* Schrift im Kopfband der Alarmkarte */
+  --sig-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230D0D0D' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Marke */
+  --brand: #FF2E1F;
+  --brand-strong: #E62414;          /* gedrückt – Schwarz bleibt lesbar */
+  --brand-ink: #B5140A;             /* Rot als Schrift – dunkler, damit lesbar */
+  --brand-tint: #FFE2DE;
+  --brand-tint-line: #FFB3AA;
+  --on-brand: #0D0D0D;              /* Schwarz auf Leuchtrot (5,6:1) */
+  --on-brand-2: #2B0A06;
+  --livery: #FF2E1F;
+  --emblem: #FFFFFF;
+  --emblem-line: #D0D0CC;
+
+  /* Flächen & Text */
+  --bg: #F0F0ED;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-2: #F5F5F2;
+  --surface-3: #E3E3DF;
+  --border: #D2D2CD;
+  --border-mid: #1A1A1A;
+  --border-strong: #1A1A1A;
+  --text: #0D0D0D;
+  --text-2: #2D2D2B;
+  --text-3: #575754;
+  --overlay: rgba(10, 10, 10, 0.62);
+  --focus: rgba(255, 46, 31, 0.42);
+
+  /* Alarm: Leuchtrot mit schwarzer Schrift, schwarzes Kopfband, schwarze „Anzeigen“ */
+  --alarm: #FF2E1F;
+  --alarm-band: #121212;
+  --alarm-panel: #141414;
+  --alarm-line: rgba(0, 0, 0, 0.32);
+  --alarm-yes: #5CE68A;
+  --alarm-no: rgba(255, 255, 255, 0.55);
+  --alarm-open: #FFE600;
+
+  /* Signalfarben */
+  --success: #12823A;  --success-tint: #DDF3E3;  --success-ink: #0F672D;
+  --warning: #F07800;  --warning-tint: #FFEFD6;  --warning-ink: #8A4600;
+  --danger:  #D7190E;  --danger-tint:  #FFE3DF;  --danger-ink:  #A3140A;
+  --info:    #1659C7;  --info-tint:    #E2ECFB;  --info-ink:    #164A99;
+  --hv-bg: #FFE600;    --hv-ink: #2A2400;
+
+  /* Termin-Kategorien: volle Signalfarben wie Klebeband */
+  --cat-0-bg: #FF2E1F; --cat-0-fg: #0D0D0D;     /* Übung */
+  --cat-1-bg: #1F5FD6; --cat-1-fg: #FFFFFF;     /* Ausbildung */
+  --cat-2-bg: #5B2FB8; --cat-2-fg: #FFFFFF;     /* Sitzung */
+  --cat-3-bg: #0C7A35; --cat-3-fg: #FFFFFF;     /* Veranstaltung */
+  --cat-4-bg: #FF8A00; --cat-4-fg: #0D0D0D;     /* Bewerb */
+  --cat-5-bg: #3A3A38; --cat-5-fg: #FFFFFF;     /* Sonstiges */
+  --cat-6-bg: #FFE600; --cat-6-fg: #0D0D0D;     /* Ausrückung */
+
+  /* Form: kantig */
+  --r-xs: 2px; --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 8px;
+  --shadow-1: none;
+  --shadow-2: 5px 5px 0 var(--sig-edge);
+  --shadow-alarm: 5px 5px 0 var(--sig-edge);
+  --shadow-sheet: 0 -10px 30px rgba(0, 0, 0, 0.25);
+  --shadow-emblem: 0 0 0 2px var(--sig-hdr-line);
+
+  /* Schrift */
+  --font-title: 'Bebas Neue', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+
+  /* Kopfzeile, Warnmarkierung, Hintergrund */
+  --header-bg: #FF2E1F;
+  --header-stripe: repeating-linear-gradient(-45deg,
+    var(--sig-yellow) 0 7px, var(--sig-red) 7px 14px);
+  --bg-image: none;
+}
+
+/* ---------------------------------------------------------------------
+   2. Variablen – dunkel: Schwarz/Anthrazit, Leuchtrot als Akzent
+   --------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root[data-design="signal"], [data-design-scope="signal"] {
+    color-scheme: dark;
+
+    --sig-red: #FF3B2E;
+    --sig-yellow: #F2D500;
+    --sig-line: #4A4C51;
+    --sig-edge: #000000;
+    --sig-stripe-edge: #000000;
+    --sig-active-bg: #FF3B2E;
+    --sig-active-fg: #0D0D0D;
+    --sig-tile-bg: #3A110D;
+    --sig-tile-fg: #FF7A6E;
+    --sig-hdr-line: rgba(255, 255, 255, 0.32);
+    --sig-ghost: #6A6C70;
+    --sig-title-ink: #FF4A3D;
+    --sig-al-ink: #FFFFFF;
+    --sig-al-ink-2: rgba(255, 255, 255, 0.8);
+    --sig-al-band-ink: #0D0D0D;
+    --sig-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23A0A09C' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    --brand: #DD2217;               /* gedimmtes Leuchtrot, weiße Schrift (4,8:1) */
+    --brand-strong: #B51A10;
+    --brand-ink: #FF6B5E;
+    --brand-tint: #3A110D;
+    --brand-tint-line: #6B1F17;
+    --on-brand: #FFFFFF;
+    --on-brand-2: rgba(255, 255, 255, 0.8);
+    --livery: #151618;              /* Statusleiste = Kopfzeile */
+    --emblem: #F2F2F0;
+    --emblem-line: #D4D4D0;
+
+    --bg: #0B0B0C;
+    --surface: #19191B;
+    --surface-raised: #1F2022;
+    --surface-2: #232426;
+    --surface-3: #2E2F32;
+    --border: #333438;
+    --border-mid: #6A6C70;
+    --border-strong: #8E9196;
+    --text: #F1F1EE;
+    --text-2: #C9C9C5;
+    --text-3: #A0A09C;
+    --overlay: rgba(0, 0, 0, 0.72);
+    --focus: rgba(255, 74, 61, 0.48);
+
+    --alarm: #6A130D;               /* Körper gedimmt, Kopfband leuchtet */
+    --alarm-band: #FF3B2E;
+    --alarm-panel: rgba(0, 0, 0, 0.42);
+    --alarm-line: rgba(255, 255, 255, 0.18);
+    --alarm-no: rgba(255, 255, 255, 0.5);
+    --alarm-open: #F2D500;
+
+    --success: #3FC873;  --success-tint: #0F2A19;  --success-ink: #6EE39A;
+    --warning: #FF9A1F;  --warning-tint: #33220A;  --warning-ink: #FFC15C;
+    --danger:  #FF5A4A;  --danger-tint:  #3A120F;  --danger-ink:  #FF8A7D;
+    --info:    #5EA0FF;  --info-tint:    #10213A;  --info-ink:    #8EBCFF;
+    --hv-bg: #3D3608;    --hv-ink: #FFEA4D;
+
+    --cat-0-bg: #4A1410; --cat-0-fg: #FF8F84;
+    --cat-1-bg: #10264A; --cat-1-fg: #92BEFF;
+    --cat-2-bg: #2A1C4D; --cat-2-fg: #CDB9FF;
+    --cat-3-bg: #0F2E1B; --cat-3-fg: #72E3A0;
+    --cat-4-bg: #3D2508; --cat-4-fg: #FFB45C;
+    --cat-5-bg: #2A2B2E; --cat-5-fg: #C2C3C6;
+    --cat-6-bg: #383106; --cat-6-fg: #F7E050;
+
+    --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-emblem: 0 1px 2px rgba(0, 0, 0, 0.5);
+
+    --header-bg: linear-gradient(to bottom, #1D1E21, #141517);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   3. Bauteile
+   --------------------------------------------------------------------- */
+/* Kopfzeile: Leuchtrot, Warnmarkierung mit schwarzer Kante (Höhe bleibt) */
+:root[data-design="signal"] .header::after { bottom: 0; height: 10px; border-top: 2px solid var(--sig-stripe-edge); }
+:root[data-design="signal"] .header-logos { border-radius: var(--r-md); }
+:root[data-design="signal"] .header h1 { font-weight: 400; font-size: 31px; letter-spacing: 0.04em; color: var(--sig-title-ink); }
+:root[data-design="signal"] .header-btn { border-radius: var(--r-md); color: var(--on-brand); background: transparent; box-shadow: inset 0 0 0 2px var(--sig-hdr-line); }
+:root[data-design="signal"] .header-btn:active { background: rgba(127, 127, 127, 0.24); }
+:root[data-design="signal"] .header-btn[aria-current='page'] { background: var(--sig-active-bg); color: var(--sig-active-fg); box-shadow: none; }
+@media (max-width: 370px) { :root[data-design="signal"] .header h1 { font-size: 27px; } }
+
+/* Seitentitel: Bebas, schräger Leuchtrot-Balken */
+:root[data-design="signal"] .page-title { gap: 12px; font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: 0.02em; }
+:root[data-design="signal"] .page-title::before { width: 9px; height: 0.7em; border-radius: 0; background: var(--brand); transform: skewX(-14deg); margin-top: -0.08em; }
+@media (max-width: 370px) { :root[data-design="signal"] .page-title { font-size: 36px; } }
+:root[data-design="signal"] .section-head { color: var(--text); }
+:root[data-design="signal"] .section-head::after { height: 2px; background: var(--sig-line); }
+:root[data-design="signal"] .live-pill { border-radius: var(--r-xs); border: 0; background: var(--text); color: var(--surface); }
+:root[data-design="signal"] .live-pill::before { animation: sig-pulse 2s ease-in-out infinite; }
+@keyframes sig-pulse { 50% { box-shadow: 0 0 0 5px transparent; } }
+
+/* Überschriften in Karten: Bebas */
+:root[data-design="signal"] .card h3,
+:root[data-design="signal"] details.card > summary { font: 400 22px/1.1 var(--font-title); letter-spacing: 0.04em; }
+:root[data-design="signal"] .card h3 .aside { letter-spacing: 0; }
+:root[data-design="signal"] .calm-title { font: 400 24px/1.1 var(--font-title); letter-spacing: 0.04em; }
+:root[data-design="signal"] .login-card h2 { margin-top: -3px; font: 400 30px/1 var(--font-title); letter-spacing: 0.04em; }
+:root[data-design="signal"] .stat .v { font: 400 36px/1 var(--font-title); }
+:root[data-design="signal"] .quiz-pct { font: 400 76px/1 var(--font-title); }
+
+/* Tab-Leiste: dicke Kante, aktiver Reiter als Block */
+:root[data-design="signal"] .tabbar { border-top: 2px solid var(--sig-line); box-shadow: none; }
+:root[data-design="signal"] .tabbar svg { border-radius: var(--r-sm); }
+:root[data-design="signal"] .tabbar button[aria-current='page'] { color: var(--text); }
+:root[data-design="signal"] .tabbar button[aria-current='page'] svg,
+:root[data-design="signal"] .tabbar button[aria-current='page']:active svg { background: var(--sig-active-bg); color: var(--sig-active-fg); }
+
+/* Karten, Listen und Flächen mit 2-px-Rahmen */
+:root[data-design="signal"] .card,
+:root[data-design="signal"] .list,
+:root[data-design="signal"] .archiv-item,
+:root[data-design="signal"] .toggle-row,
+:root[data-design="signal"] .make-tile,
+:root[data-design="signal"] .login-card { border: 2px solid var(--sig-line); }
+:root[data-design="signal"] .card.alarm { border: 2px solid var(--sig-edge); }
+:root[data-design="signal"] .card.inset { border-width: 1.5px; }
+:root[data-design="signal"] .ericard { border: 2px solid var(--sig-line); border-top: 6px solid var(--adr); }
+:root[data-design="signal"] .pdf-viewer.inline { border: 2px solid var(--sig-line); }
+:root[data-design="signal"] .archiv-item.last { border-left: 6px solid var(--brand); }
+:root[data-design="signal"] .card.attention { border-color: var(--warning); border-left-width: 6px; }
+:root[data-design="signal"] .list-item + .list-item { border-top-width: 1.5px; }
+:root[data-design="signal"] .list-item > svg:first-child { border-radius: var(--r-sm); background: var(--sig-tile-bg); color: var(--sig-tile-fg); }
+:root[data-design="signal"] .list-item[aria-current='page'] > svg:first-child { background: var(--sig-active-bg); color: var(--sig-active-fg); }
+:root[data-design="signal"] .avatar { border-radius: var(--r-sm); }
+
+/* Buttons: Leuchtrot mit schwarzer Kante und hartem Schatten */
+:root[data-design="signal"] .btn {
+  border: 2px solid var(--sig-line); border-radius: var(--r-sm);
+  font: 700 17px/1.2 var(--font-cond); letter-spacing: 0.05em; text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--sig-edge);
+}
+:root[data-design="signal"] .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--sig-edge); }
+:root[data-design="signal"] .btn:focus-visible { box-shadow: 3px 3px 0 var(--sig-edge), 0 0 0 4px var(--focus); }
+:root[data-design="signal"] .btn.small { font-size: 16px; box-shadow: 2px 2px 0 var(--sig-edge); }
+:root[data-design="signal"] .btn.secondary { border-color: var(--sig-line); }
+:root[data-design="signal"] .btn.ghost { border-color: var(--sig-ghost); box-shadow: none; }
+:root[data-design="signal"] .pdf-tools .btn.ghost { border-color: rgba(255, 255, 255, 0.3); }   /* dunkle PDF-Leiste */
+:root[data-design="signal"] .pdf-viewer.inline .pdf-tools .btn.ghost { border-color: var(--sig-ghost); }
+:root[data-design="signal"] .btn.danger { border-color: var(--danger); }
+:root[data-design="signal"] .btn:disabled { box-shadow: none; }
+
+/* Eingabefelder, Schalter, Antworten */
+:root[data-design="signal"] .input { border-width: 2px; border-radius: var(--r-sm); }
+:root[data-design="signal"] select.input { background-image: var(--sig-arrow); }
+:root[data-design="signal"] .answer { border-width: 2px; }
+:root[data-design="signal"] .answer-key { border-radius: var(--r-xs); }
+:root[data-design="signal"] input[type='file'].input::file-selector-button { border-width: 2px; border-color: var(--sig-line); border-radius: var(--r-xs); }
+/* Fortschritt als Warnmarkierung */
+:root[data-design="signal"] .progress { height: 12px; border-radius: 0; border: 2px solid var(--sig-line); background: var(--surface); }
+:root[data-design="signal"] .progress div { background: var(--header-stripe); }
+:root[data-design="signal"] .bar .track { border-radius: 0; }
+:root[data-design="signal"] .switch { border-radius: var(--r-sm); background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--border-strong); }
+:root[data-design="signal"] .switch::after { border-radius: var(--r-xs); background: var(--text); box-shadow: none; }
+:root[data-design="signal"] .switch:checked { background: var(--brand); }
+:root[data-design="signal"] .switch:checked::after { background: #fff; box-shadow: 0 0 0 2px var(--sig-line); }
+
+/* Chips und Segment-Schalter: gewählt = schwarzer Block mit Leuchtrot */
+:root[data-design="signal"] .chip { border-radius: var(--r-sm); border-width: 2px; }
+:root[data-design="signal"] .chip[aria-pressed='true'] { background: var(--sig-active-bg); border-color: var(--sig-active-bg); color: var(--sig-active-fg); }
+:root[data-design="signal"] .segmented { padding: 0; gap: 0; background: var(--surface); border: 2px solid var(--sig-line); border-radius: var(--r-sm); overflow: hidden; }
+:root[data-design="signal"] .segmented > button { border-radius: 0; }
+:root[data-design="signal"] .segmented > button + button { box-shadow: inset 2px 0 0 var(--sig-line); }
+:root[data-design="signal"] .segmented > button[aria-pressed='true'] { background: var(--sig-active-bg); color: var(--sig-active-fg); box-shadow: none; }
+
+/* Badges, Datum */
+:root[data-design="signal"] .badge,
+:root[data-design="signal"] .group-chip { border-radius: var(--r-xs); }
+:root[data-design="signal"] .date-badge { border: 2px solid var(--sig-line); border-radius: var(--r-sm); }
+:root[data-design="signal"] .date-badge span { color: var(--on-brand); }
+:root[data-design="signal"] .date-badge b { font: 400 31px/33px var(--font-title); }
+:root[data-design="signal"] .level-badge.lv-b { color: var(--on-brand); }
+
+/* Hinweise, Fenster */
+:root[data-design="signal"] .banner { padding: 10px 12px 10px 16px; border: 2px solid var(--b-accent); border-radius: var(--r-sm); box-shadow: inset 5px 0 0 var(--b-accent); }
+:root[data-design="signal"] .sheet {
+  padding-top: 20px;
+  background: linear-gradient(var(--sig-stripe-edge), var(--sig-stripe-edge)) 0 8px / 100% 2px no-repeat,
+    var(--header-stripe) 0 0 / 100% 8px no-repeat, var(--surface-raised);
+}
+
+/* Anmeldung: Leuchtrot-Fläche, Warnmarkierung hinter der Karte */
+:root[data-design="signal"] .login-hero::after { height: 12px; border-top: 2px solid var(--sig-stripe-edge); border-bottom: 2px solid var(--sig-stripe-edge); }
+:root[data-design="signal"] .login-logos { border-radius: var(--r-lg); box-shadow: 0 0 0 2px var(--sig-hdr-line), 5px 5px 0 rgba(0, 0, 0, 0.35); }
+:root[data-design="signal"] .login h1 { font-weight: 400; font-size: 66px; letter-spacing: 0.04em; color: var(--sig-title-ink); }
+:root[data-design="signal"] .login-card { border-radius: var(--r-lg); }
+
+/* Rote Karte (GAMS): wie die Alarmkarte */
+:root[data-design="signal"] .card.red { background: var(--alarm); color: var(--sig-al-ink); }
+:root[data-design="signal"] .card.red .display,
+:root[data-design="signal"] .gams-card h3,
+:root[data-design="signal"] .card.red .gams b,
+:root[data-design="signal"] .card.red .gams span { color: var(--sig-al-ink); }
+:root[data-design="signal"] .card.red .muted,
+:root[data-design="signal"] .card.red .small,
+:root[data-design="signal"] .gams-card h3 .aside { color: var(--sig-al-ink-2); }
+
+/* Alarmkarte: Leuchtrot, schwarzes Kopfband, Warnmarkierung, schwarze Anzeigen */
+:root[data-design="signal"] .card.alarm { color: var(--sig-al-ink); border-radius: var(--r-lg); }
+:root[data-design="signal"] .alarm-band { color: var(--sig-al-band-ink); padding-bottom: 17px; }
+:root[data-design="signal"] .alarm-band::after { height: 10px; background: var(--header-stripe); border-top: 2px solid var(--sig-stripe-edge); }
+:root[data-design="signal"] .alarm-beacon { background: var(--sig-yellow); color: #0D0D0D; }
+:root[data-design="signal"] .alarm-label { font: 400 34px/1 var(--font-title); letter-spacing: 0.1em; }
+:root[data-design="signal"] .alarm-ago { border-radius: var(--r-xs); background: var(--sig-al-band-ink); color: var(--alarm-band); box-shadow: none; }
+:root[data-design="signal"] .alarm-level { border-radius: var(--r-xs); background: var(--sig-al-ink); color: var(--alarm); font: 400 30px/36px var(--font-title); }
+:root[data-design="signal"] .card.alarm .alarm-title { font: 700 23px/1.2 var(--font); letter-spacing: -0.005em; color: var(--sig-al-ink); } /* Alarmtext bleibt Barlow */
+:root[data-design="signal"] .alarm-text { color: var(--sig-al-ink); }
+:root[data-design="signal"] .alarm-facts dt,
+:root[data-design="signal"] .alarm-source { color: var(--sig-al-ink-2); }
+:root[data-design="signal"] .card.alarm .btn.white { background: #fff; color: #0D0D0D; border-color: #0D0D0D; }
+:root[data-design="signal"] .card.alarm .btn.on-red { background: transparent; color: var(--sig-al-ink); border-color: var(--sig-al-ink); box-shadow: none; }
+:root[data-design="signal"] .card.alarm .badge { background: #fff; color: #0D0D0D; }
+/* „Anzeigen“ (Gefahrgut, Rückmeldungen): immer dunkel mit weißer Schrift */
+:root[data-design="signal"] .alarm-hazmat,
+:root[data-design="signal"] .responses { border-radius: var(--r-md); color: #fff; }
+:root[data-design="signal"] .alarm-hazmat small,
+:root[data-design="signal"] .responses-head,
+:root[data-design="signal"] .disclosure .count,
+:root[data-design="signal"] .responder-fn,
+:root[data-design="signal"] .responder-msg { color: rgba(255, 255, 255, 0.76); }
+:root[data-design="signal"] .response-counts > * { border-left-color: rgba(255, 255, 255, 0.2); }
+:root[data-design="signal"] .response-counts b { font: 400 46px/0.95 var(--font-title); }
+:root[data-design="signal"] .response-bar { border-radius: 0; }
+:root[data-design="signal"] .disclosure,
+:root[data-design="signal"] .responder,
+:root[data-design="signal"] .fn-chip { border-radius: var(--r-sm); }
+
+/* Bewegung nur dezent */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design="signal"] .live-pill::before { animation: none; }
+  :root[data-design="signal"] .btn:active { transform: none; }
+}
+
+/* ---------------------------------------------------------------------
+   4. Vorschau-Kachel im Admin-Bereich
+   --------------------------------------------------------------------- */
+[data-design-scope="signal"] .dt-header::after { bottom: 0; height: 6px; border-top: 1.5px solid var(--sig-stripe-edge); }
+[data-design-scope="signal"] .dt-emblem { border-radius: 2px; }
+[data-design-scope="signal"] .dt-title { font-weight: 400; font-size: 17px; letter-spacing: 0.05em; color: var(--sig-title-ink); }
+[data-design-scope="signal"] .dt-pagetitle { font-weight: 400; font-size: 17px; letter-spacing: 0.02em; }
+[data-design-scope="signal"] .dt-pagetitle::before { width: 4px; border-radius: 0; transform: skewX(-14deg); }
+[data-design-scope="signal"] .dt-card { border-radius: 2px; box-shadow: 0 0 0 1.5px var(--sig-line); }
+[data-design-scope="signal"] .dt-btn { border-radius: 2px; box-shadow: inset 0 0 0 1.5px var(--sig-line), 2px 2px 0 var(--sig-edge); }

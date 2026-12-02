@@ -1,1 +1,306 @@
-/* Design „oldtimer“ – wird ausgearbeitet */
+/* =====================================================================
+   Design „oldtimer“ – historisches Löschfahrzeug der 50er/60er
+   Tiefes Lackrot mit Messing-/Gold-Zierlinien, Elfenbein als Grund,
+   Beschriftung wie Schildermalerei (Alfa Slab One).
+   Nachts: Ochsenblut/Fast-Schwarz, Gold als Akzent, Creme-Schrift.
+   Keine eigenen Animationen – die Grundanimationen schaltet styles.css
+   bei „Bewegung reduzieren“ ab.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Variablen – hell
+   --------------------------------------------------------------------- */
+:root[data-design="oldtimer"], [data-design-scope="oldtimer"] {
+  color-scheme: light;
+
+  /* eigene Werte: Messing, Lack, Zierlinien */
+  --ot-gold: #C9A24B;               /* Zierlinie */
+  --ot-gold-ink: #7A5A12;           /* Gold als Schrift (5,4:1 auf Elfenbein) */
+  --ot-gold-soft: rgba(201, 162, 75, 0.55);
+  --ot-sheen: linear-gradient(90deg, #A8822C, #EBD08A 22%, #C9A24B 50%, #EBD08A 78%, #A8822C);
+  --ot-plaque: linear-gradient(180deg, #F2DC9C 0%, #D6B25E 52%, #B8902F 100%);   /* Messingplakette */
+  --ot-plaque-ink: #5A0E10;
+  --ot-plaque-edge: rgba(110, 72, 10, 0.55);
+  --ot-lacquer: linear-gradient(180deg, #A42828 0%, #8E1B1B 55%, #7A1517 100%); /* Lackglanz */
+  --ot-depth: #5A0C0E;              /* Unterkante der Buttons */
+  --ot-title-ink: #7E1416;          /* Seitentitel */
+  --ot-title-shadow: rgba(201, 162, 75, 0.55);   /* Goldkante wie Schildermalerei */
+  --ot-cream: #FFF8EC;              /* helle Felder auf der Alarmkarte */
+  --ot-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A5A12' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Marke */
+  --brand: #8E1B1B;
+  --brand-strong: #6E1113;
+  --brand-ink: #8E1B1B;
+  --brand-tint: #F6E2DA;
+  --brand-tint-line: #E4BFB1;
+  --on-brand: #FFF8EC;
+  --on-brand-2: #EBD49A;            /* Messing-Creme: Unterzeilen auf Rot */
+  --livery: #7E1416;
+  --emblem: #FFFCF5;
+  --emblem-line: #E2D4BC;
+
+  /* Flächen & Text: Elfenbein, warmweiße Karten */
+  --bg: #F4ECDD;
+  --surface: #FFFBF3;
+  --surface-raised: #FFFBF3;
+  --surface-2: #F8F1E4;
+  --surface-3: #EADFCB;
+  --border: #E2D4BC;
+  --border-mid: #CDB894;
+  --border-strong: #8C7A5E;
+  --text: #24150F;
+  --text-2: #4A3A30;
+  --text-3: #6B5A4C;
+  --overlay: rgba(30, 12, 8, 0.58);
+  --focus: rgba(142, 27, 27, 0.3);
+
+  /* Alarm: kräftiger als der Lack, damit dringend */
+  --alarm: #A81F22;
+  --alarm-band: #5E0B0E;
+  --alarm-panel: rgba(40, 0, 0, 0.22);
+  --alarm-line: rgba(255, 236, 200, 0.26);
+  --alarm-open: #F2D27A;
+
+  /* Signalfarben, leicht gewärmt */
+  --success: #2E7D32;  --success-tint: #E5EFDB;  --success-ink: #22602A;
+  --warning: #C26A00;  --warning-tint: #FAEBD2;  --warning-ink: #7A4200;
+  --danger:  #B3261E;  --danger-tint:  #F8E1DB;  --danger-ink:  #94201A;
+  --info:    #2D5E8C;  --info-tint:    #E1E9F1;  --info-ink:    #224B73;
+
+  /* Termin-Kategorien: Emaille-Töne */
+  --cat-0-bg: #F6E0D9; --cat-0-fg: #8E1B1B;     /* Übung */
+  --cat-1-bg: #E1E8EE; --cat-1-fg: #1F4A6E;     /* Ausbildung */
+  --cat-2-bg: #ECE3EE; --cat-2-fg: #5E2F6B;     /* Sitzung */
+  --cat-3-bg: #E3EBD8; --cat-3-fg: #3E5A1C;     /* Veranstaltung */
+  --cat-4-bg: #F7E4C8; --cat-4-fg: #844800;     /* Bewerb */
+  --cat-5-bg: #ECE5DA; --cat-5-fg: #57493C;     /* Sonstiges */
+  --cat-6-bg: #F2E6BA; --cat-6-fg: #644B00;     /* Ausrückung */
+
+  /* Form: weich gerundet wie Kotflügel */
+  --r-xs: 3px; --r-sm: 5px; --r-md: 9px; --r-lg: 12px; --r-xl: 18px;
+  --shadow-1: 0 1px 0 rgba(110, 70, 20, 0.08), 0 3px 8px -4px rgba(80, 40, 10, 0.22);
+  --shadow-2: 0 16px 32px -14px rgba(70, 20, 10, 0.45);
+  --shadow-alarm: 0 16px 30px -14px rgba(94, 11, 14, 0.7);
+  --shadow-sheet: 0 -12px 32px rgba(40, 10, 5, 0.22);
+  --shadow-emblem: 0 0 0 2px var(--ot-gold), 0 2px 4px rgba(0, 0, 0, 0.35);
+
+  /* Schrift: Schildermalerei */
+  --font-title: 'Alfa Slab One', Georgia, serif;
+
+  /* Kopfzeile mit Lackglanz, doppelte Goldlinie, Leinen-Grund */
+  --ot-gleam: linear-gradient(100deg, transparent 0 60%, rgba(255, 255, 255, 0.07) 60% 67%, transparent 67% 70%,
+    rgba(255, 255, 255, 0.05) 70% 71.5%, transparent 71.5%);   /* Lichtreflex auf dem Lack */
+  --header-bg: var(--ot-gleam), linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 46%,
+    rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.16) 100%), #84171A;
+  --header-stripe: var(--ot-sheen) 0 0 / 100% 1.5px no-repeat, var(--ot-sheen) 0 100% / 100% 1.5px no-repeat;
+  --bg-image: radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.55), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(122, 90, 18, 0.035) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(122, 90, 18, 0.03) 0 1px, transparent 1px 4px);
+}
+
+/* ---------------------------------------------------------------------
+   2. Variablen – dunkel: Ochsenblut, Gold, Creme
+   --------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root[data-design="oldtimer"], [data-design-scope="oldtimer"] {
+    color-scheme: dark;
+
+    --ot-gold: #A98A44;
+    --ot-gold-ink: #D9BC78;
+    --ot-gold-soft: rgba(169, 138, 68, 0.45);
+    --ot-sheen: linear-gradient(90deg, #7E6224, #CDB070 22%, #A98A44 50%, #CDB070 78%, #7E6224);
+    --ot-plaque: linear-gradient(180deg, #E4CB88 0%, #C7A253 52%, #A3802C 100%);
+    --ot-plaque-ink: #3A0709;
+    --ot-plaque-edge: rgba(0, 0, 0, 0.45);
+    --ot-lacquer: linear-gradient(180deg, #B83031 0%, #9E2426 55%, #8A1E20 100%);
+    --ot-depth: #2A0506;
+    --ot-title-ink: #E6C67E;
+    --ot-title-shadow: #5A1412;
+    --ot-cream: #F1E6D2;
+    --ot-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23B09C80' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    --brand: #C02C2E;               /* hell genug für 3:1 auf Ochsenblut, Creme darauf 5,2:1 */
+    --brand-strong: #9A2123;
+    --brand-ink: #E6C67E;           /* nachts: Gold statt Rot als Schrift */
+    --brand-tint: #3A1715;
+    --brand-tint-line: #6A2A22;
+    --on-brand: #FFF3E0;
+    --on-brand-2: #E2C88E;
+    --livery: #4A0E10;
+    --emblem: #F6EFE2;
+    --emblem-line: #DCCDB4;
+
+    --bg: #120A09;
+    --surface: #1E1211;
+    --surface-raised: #241615;
+    --surface-2: #281816;
+    --surface-3: #36211E;
+    --border: #3E2724;
+    --border-mid: #5C3D35;
+    --border-strong: #8E7356;
+    --text: #F3E6CF;
+    --text-2: #D8C6A8;
+    --text-3: #B09C80;
+    --overlay: rgba(0, 0, 0, 0.68);
+    --focus: rgba(230, 198, 126, 0.4);
+
+    --alarm: #5E1315;
+    --alarm-band: #9E1F22;
+    --alarm-panel: rgba(0, 0, 0, 0.3);
+    --alarm-line: rgba(255, 236, 200, 0.16);
+
+    --success: #5DBB72;  --success-tint: #14261A;  --success-ink: #84D795;
+    --warning: #E9A040;  --warning-tint: #33240F;  --warning-ink: #FFC46B;
+    --danger:  #FF7466;  --danger-tint:  #3A1512;  --danger-ink:  #FF9286;
+    --info:    #7EAEE0;  --info-tint:    #142335;  --info-ink:    #9CC2EA;
+    --hv-bg: #3F360B;    --hv-ink: #FFE27A;
+
+    --cat-0-bg: #3D1716; --cat-0-fg: #FF9E8F;
+    --cat-1-bg: #17283A; --cat-1-fg: #9CC2E8;
+    --cat-2-bg: #2E1C33; --cat-2-fg: #D7B2E3;
+    --cat-3-bg: #1F2A14; --cat-3-fg: #B5D58C;
+    --cat-4-bg: #372410; --cat-4-fg: #F5B867;
+    --cat-5-bg: #2A221D; --cat-5-fg: #CBBBA8;
+    --cat-6-bg: #352B0E; --cat-6-fg: #E8CD72;
+
+    --shadow-1: none;
+    --shadow-2: 0 14px 30px -12px rgba(0, 0, 0, 0.75);
+    --shadow-alarm: 0 0 0 1px rgba(230, 198, 126, 0.18);
+    --shadow-sheet: 0 -1px 0 rgba(230, 198, 126, 0.12);
+    --shadow-emblem: 0 0 0 2px var(--ot-gold), 0 2px 4px rgba(0, 0, 0, 0.6);
+
+    --header-bg: var(--ot-gleam), linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 48%,
+      rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.2) 100%), #53100F;
+    --bg-image: radial-gradient(120% 55% at 50% 0%, rgba(120, 24, 20, 0.22), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(255, 220, 160, 0.018) 0 1px, transparent 1px 4px);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   3. Bauteile
+   --------------------------------------------------------------------- */
+/* Kopfzeile: Lackrot, Messingrahmen um die Plakette, App-Name wie Schildermalerei */
+:root[data-design="oldtimer"] .header h1 {
+  font: 400 23px/1.05 var(--font-title); letter-spacing: 0.02em; text-transform: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+:root[data-design="oldtimer"] .header small { color: var(--on-brand-2); }
+:root[data-design="oldtimer"] .header-btn { color: var(--on-brand); background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1.5px rgba(235, 208, 138, 0.55); }
+:root[data-design="oldtimer"] .header-btn:active { background: rgba(255, 255, 255, 0.16); }
+:root[data-design="oldtimer"] .header-btn[aria-current='page'] { background: var(--ot-plaque); color: var(--ot-plaque-ink); box-shadow: inset 0 0 0 1px var(--ot-plaque-edge); }
+@media (max-width: 370px) { :root[data-design="oldtimer"] .header h1 { font-size: 20px; } }
+
+/* Seitentitel: Raute + doppelte Goldlinie, die nach rechts ausläuft */
+:root[data-design="oldtimer"] .page-title {
+  gap: 12px; padding-bottom: 8px;
+  font: 400 26px/1.15 var(--font-title); letter-spacing: 0.02em; color: var(--ot-title-ink);
+  text-shadow: 1px 1px 0 var(--ot-title-shadow);
+  background: linear-gradient(90deg, var(--ot-gold) 30%, transparent) 0 100% / 100% 1px no-repeat,
+    linear-gradient(90deg, var(--ot-gold) 30%, transparent) 0 calc(100% - 3px) / 100% 1px no-repeat;
+}
+:root[data-design="oldtimer"] .page-title::before {
+  width: 9px; height: 9px; margin: 0 3px; border-radius: 1px; transform: rotate(45deg);
+  background: var(--brand); box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--ot-gold);
+}
+@media (max-width: 370px) { :root[data-design="oldtimer"] .page-title { font-size: 24px; gap: 10px; } }
+:root[data-design="oldtimer"] .section-head { color: var(--ot-gold-ink); }
+:root[data-design="oldtimer"] .section-head::after {
+  height: 4px; background: linear-gradient(var(--ot-gold), var(--ot-gold)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--ot-gold), var(--ot-gold)) 0 100% / 100% 1px no-repeat; opacity: 0.75;
+}
+:root[data-design="oldtimer"] .live-pill { border-color: var(--ot-gold); background: var(--surface); }
+
+/* Rote Karte, Listen-Icons, Avatare: Messingkanten, runde Plaketten */
+:root[data-design="oldtimer"] .card.red { box-shadow: inset 0 0 0 1px var(--ot-gold); }
+:root[data-design="oldtimer"] .card.attention { border-color: var(--warning); }
+:root[data-design="oldtimer"] .list-item > svg:first-child { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--brand-tint-line); }
+:root[data-design="oldtimer"] .list-item[aria-current='page'] > svg:first-child { background: var(--ot-plaque); color: var(--ot-plaque-ink); box-shadow: inset 0 0 0 1px var(--ot-plaque-edge); }
+:root[data-design="oldtimer"] .avatar { border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ot-gold); }
+
+/* Tab-Leiste: doppelte Goldlinie oben, aktiver Reiter als Messingplakette */
+:root[data-design="oldtimer"] .tabbar {
+  border-top: 1px solid var(--ot-gold);
+  background: linear-gradient(var(--ot-gold), var(--ot-gold)) 0 3px / 100% 1px no-repeat, var(--surface);
+  box-shadow: 0 -8px 20px -14px rgba(60, 20, 10, 0.4);
+}
+:root[data-design="oldtimer"] .tabbar svg { border-radius: 16px; }
+:root[data-design="oldtimer"] .tabbar button[aria-current='page'] svg,
+:root[data-design="oldtimer"] .tabbar button[aria-current='page']:active svg {
+  background: var(--ot-plaque); color: var(--ot-plaque-ink);
+  box-shadow: inset 0 0 0 1px var(--ot-plaque-edge), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Buttons: Lackrot mit Messingkante */
+:root[data-design="oldtimer"] .btn { font: 700 17px/1.2 var(--font-cond); letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-design="oldtimer"] .btn:not(.secondary):not(.ghost):not(.danger):not(.white):not(.on-red) {
+  background: var(--ot-lacquer); border-color: var(--ot-gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 var(--ot-depth), 0 4px 10px -5px rgba(60, 10, 10, 0.5);
+}
+:root[data-design="oldtimer"] .btn:not(.secondary):not(.ghost):not(.danger):not(.white):not(.on-red):active { background: var(--brand-strong); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); }
+:root[data-design="oldtimer"] .btn.secondary { border-color: var(--ot-gold); }
+:root[data-design="oldtimer"] .btn.small { font-size: 16px; }
+:root[data-design="oldtimer"] .btn:disabled { box-shadow: none; }
+
+/* Eingabefelder: leicht eingelassen */
+:root[data-design="oldtimer"] .input { box-shadow: inset 0 1px 2px rgba(80, 40, 10, 0.1); }
+:root[data-design="oldtimer"] .input:focus { box-shadow: 0 0 0 3px var(--focus); }
+:root[data-design="oldtimer"] select.input { background-image: var(--ot-arrow); }
+:root[data-design="oldtimer"] .answer-key { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--border-mid); }
+
+/* Chips und Ansichts-Schalter: gewählt = Lackrot mit Goldkante */
+:root[data-design="oldtimer"] .chip[aria-pressed='true'] { background: var(--brand); border-color: var(--ot-gold); color: var(--on-brand); }
+:root[data-design="oldtimer"] .segmented { background: var(--surface-3); box-shadow: inset 0 1px 2px rgba(80, 40, 10, 0.12); }
+:root[data-design="oldtimer"] .segmented > button[aria-pressed='true'] {
+  background: var(--ot-lacquer); color: var(--on-brand); box-shadow: inset 0 0 0 1px var(--ot-gold), 0 1px 2px rgba(60, 10, 10, 0.3);
+}
+
+/* Datum: rotes Band, Ziffer in Schildschrift */
+:root[data-design="oldtimer"] .date-badge { border-color: var(--ot-gold); }
+:root[data-design="oldtimer"] .date-badge span { background: var(--ot-lacquer); color: var(--on-brand); border-bottom: 1px solid var(--ot-gold); }
+:root[data-design="oldtimer"] .date-badge b { font: 400 24px/33px var(--font-title); }
+
+/* Kennzahlen in Schildschrift */
+:root[data-design="oldtimer"] .stat .v { font: 400 26px/1 var(--font-title); }
+:root[data-design="oldtimer"] .quiz-pct { font: 400 56px/1 var(--font-title); }
+:root[data-design="oldtimer"] .gams b { font: 400 28px/1.05 var(--font-title); }
+
+/* Fenster: Goldkante oben, Überschrift in Schildschrift */
+:root[data-design="oldtimer"] .sheet { border-top: 1.5px solid var(--ot-gold); }
+:root[data-design="oldtimer"] .sheet h2 { font: 400 22px/1.2 var(--font-title); letter-spacing: 0.005em; color: var(--ot-title-ink); }
+
+/* Anmeldung: Messingrahmen um die Plakette, „Sirnitz“ wie Fahrzeugbeschriftung */
+:root[data-design="oldtimer"] .login-logos { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05), 0 0 0 3px var(--ot-gold), 0 14px 26px -10px rgba(0, 0, 0, 0.5); }
+:root[data-design="oldtimer"] .login-kicker { display: flex; align-items: center; gap: 10px; color: var(--on-brand-2); }
+:root[data-design="oldtimer"] .login-kicker::before,
+:root[data-design="oldtimer"] .login-kicker::after {
+  content: ''; width: 22px; height: 4px; opacity: 0.85;
+  background: linear-gradient(currentColor, currentColor) 0 0 / 100% 1px no-repeat, linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+}
+:root[data-design="oldtimer"] .login-kicker::after { margin-left: -0.18em; } /* Sperrung nach dem letzten Buchstaben ausgleichen */
+:root[data-design="oldtimer"] .login h1 { font: 400 48px/1 var(--font-title); letter-spacing: 0.03em; text-shadow: 0 3px 0 rgba(40, 0, 0, 0.45); }
+:root[data-design="oldtimer"] .login-card { padding-top: 22px; box-shadow: var(--shadow-2), inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--ot-gold-soft); }
+:root[data-design="oldtimer"] .login-card h2 { margin-top: -4px; font: 400 20px/1.15 var(--font-title); letter-spacing: 0.02em; color: var(--ot-title-ink); }
+
+/* Alarmkarte: kräftiges Rot, Goldzierlinie statt Reflexstreifen, Messing-Glocke */
+:root[data-design="oldtimer"] .card.alarm { box-shadow: inset 0 0 0 1px rgba(235, 208, 138, 0.35), var(--shadow-alarm); }
+:root[data-design="oldtimer"] .alarm-band::after { background: var(--header-stripe); }
+:root[data-design="oldtimer"] .alarm-beacon { background: var(--ot-plaque); color: var(--ot-plaque-ink); }
+:root[data-design="oldtimer"] .alarm-beacon::after { border-color: rgba(235, 208, 138, 0.8); }
+:root[data-design="oldtimer"] .alarm-label { font: 400 23px/1 var(--font-title); letter-spacing: 0.05em; }
+:root[data-design="oldtimer"] .alarm-level { font: 400 22px/36px var(--font-title); }
+:root[data-design="oldtimer"] .alarm-level,
+:root[data-design="oldtimer"] .card.alarm .badge,
+:root[data-design="oldtimer"] .btn.white { background: var(--ot-cream); }
+@media (prefers-color-scheme: light) { :root[data-design="oldtimer"] .alarm-ago { background: var(--ot-cream); } } /* nachts bleibt sie durchscheinend */
+:root[data-design="oldtimer"] .response-counts b { font: 400 34px/1 var(--font-title); }
+@media (max-width: 370px) { :root[data-design="oldtimer"] .alarm-label { font-size: 20px; letter-spacing: 0.03em; } }
+
+/* ---------------------------------------------------------------------
+   4. Vorschau-Kachel im Admin-Bereich
+   --------------------------------------------------------------------- */
+[data-design-scope="oldtimer"] .dt-emblem { box-shadow: 0 0 0 1.5px var(--ot-gold); }
+[data-design-scope="oldtimer"] .dt-title { font-size: 13px; letter-spacing: 0.01em; text-transform: none; }
+[data-design-scope="oldtimer"] .dt-pagetitle { font-size: 12px; letter-spacing: 0.02em; color: var(--ot-title-ink); }
+[data-design-scope="oldtimer"] .dt-pagetitle::before { width: 6px; height: 6px; margin: 0 2px; transform: rotate(45deg); background: var(--brand); box-shadow: 0 0 0 1.5px var(--ot-gold); }
+[data-design-scope="oldtimer"] .dt-btn { background: var(--ot-lacquer); box-shadow: inset 0 0 0 1px var(--ot-gold); }
