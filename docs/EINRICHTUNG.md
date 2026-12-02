@@ -249,6 +249,9 @@ oder Oldtimer. Antippen zeigt die Vorschau sofort – aber nur auf deinem Gerät
 die anderen Geräte wechseln beim nächsten Öffnen der App (auch die Anmeldeseite neuer Geräte). Jedes Design gibt es
 hell und dunkel, je nach Einstellung des Handys (Nachteinsatz ist immer dunkel).
 
+![Die fünf Designs (Live-Reiter, oben hell, unten dunkel)](screenshots/designs-live.jpg)
+![Die fünf Designs im Reiter Ausbildung](screenshots/designs-ausbildung.jpg)
+
 ## Gut zu wissen
 
 - **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird

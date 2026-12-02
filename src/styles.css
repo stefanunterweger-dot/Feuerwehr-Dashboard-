@@ -516,7 +516,7 @@ button.list-item:active { background: var(--surface-2); }
   padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.35;
 }
 .kv:last-child { border-bottom: 0; }
-.kv .k { color: var(--text-3); }
+.kv .k { flex: none; white-space: nowrap; color: var(--text-3); } /* Bezeichnung bleibt neben ihrem Symbol, auch wenn der Wert zweizeilig wird */
 .kv .k svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
 .kv .v { font-weight: 600; text-align: right; color: var(--text); }
 

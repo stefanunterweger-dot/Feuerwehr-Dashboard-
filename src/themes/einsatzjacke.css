@@ -60,6 +60,9 @@
   --overlay: rgba(8, 14, 28, 0.6);
   --focus: rgba(29, 58, 112, 0.38);
 
+  /* Übung: Marine-Aufnäher statt Rot (Rot nur Alarm/Gefahr) */
+  --cat-0-bg: #13213D; --cat-0-fg: #D7F000;
+
   /* Form: etwas kantiger, wie Aufnäher */
   --r-xs: 3px; --r-sm: 5px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px;
   --shadow-1: 0 1px 2px rgba(15, 26, 48, 0.08);
@@ -124,6 +127,7 @@
     --text-3: #8E9AAF;
     --overlay: rgba(0, 0, 0, 0.68);
     --focus: rgba(207, 234, 0, 0.45);
+    --cat-0-bg: #262F0E; --cat-0-fg: #D4EE3A;   /* Übung: Gelbgrün (Ausrückung bleibt goldgelb) */
 
     --shadow-1: none;
     --shadow-2: 0 12px 28px -12px rgba(0, 0, 0, 0.75);
@@ -190,7 +194,8 @@
 /* Naht: feine gestrichelte Innenlinie (nicht bei Alarm, Karte/Rahmen ohne Innenabstand) */
 :root[data-design="einsatzjacke"] .card:not(.alarm):not(.flush),
 :root[data-design="einsatzjacke"] .login-card { outline: 1px dashed var(--ej-seam); outline-offset: -6px; }
-:root[data-design="einsatzjacke"] .card.red { outline-color: rgba(255, 255, 255, 0.28); }
+/* GAMS-Karte: Marine-Fläche, dunkel etwas heller als der Grund; Naht hell (Spezifität über der Naht-Regel) */
+:root[data-design="einsatzjacke"] .card.red:not(.alarm):not(.flush) { background: var(--ej-navy); outline-color: rgba(255, 255, 255, 0.28); }
 :root[data-design="einsatzjacke"] .card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Icon-Kacheln (Mehr-Menü): Marine-Aufnäher mit gelbgrünem Symbol */
@@ -214,6 +219,10 @@
   background: var(--ej-accent); color: var(--ej-on-accent); box-shadow: inset 0 -3px 0 var(--ej-edge);
 }
 :root[data-design="einsatzjacke"] .btn:where(:not(.secondary, .ghost, .danger, .white, .on-red)):active { background: var(--ej-accent-press); }
+/* gesperrt: neutral grau statt blassem Marine/Oliv, ohne Saumkante */
+:root[data-design="einsatzjacke"] .btn:where(:not(.secondary, .ghost, .danger, .white, .on-red)):disabled {
+  background: var(--surface-3); color: var(--text-3); box-shadow: none; opacity: 1;
+}
 :root[data-design="einsatzjacke"] .btn:where(:not(.secondary, .ghost, .danger, .white, .on-red)):focus-visible {
   box-shadow: inset 0 -3px 0 var(--ej-edge), 0 0 0 3px var(--focus);
 }
@@ -246,6 +255,7 @@
 [data-design-scope="einsatzjacke"] .dt-pagetitle { font-weight: 400; }
 [data-design-scope="einsatzjacke"] .dt-pagetitle::before { width: 6px; background: var(--ej-mark); }
 [data-design-scope="einsatzjacke"] .dt-card { outline: 1px dashed var(--ej-seam); outline-offset: -3px; }
+[data-design-scope="einsatzjacke"] .dt-label { flex: 1; }   /* kein grauer Streifen unter dem Namen */
 [data-design-scope="einsatzjacke"] .dt-btn { background: var(--ej-accent); box-shadow: inset 0 -2px 0 var(--ej-edge); }
 .design-tile[data-design-scope="einsatzjacke"][aria-pressed='true'] { box-shadow: 0 0 0 3px var(--ej-accent), var(--shadow-2); }
 

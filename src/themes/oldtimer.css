@@ -233,14 +233,19 @@
 
 /* Buttons: Lackrot mit Messingkante */
 :root[data-design="oldtimer"] .btn { font: 700 17px/1.2 var(--font-cond); letter-spacing: 0.06em; text-transform: uppercase; }
-:root[data-design="oldtimer"] .btn:not(.secondary):not(.ghost):not(.danger):not(.white):not(.on-red) {
+:root[data-design="oldtimer"] .btn:not(.secondary):not(.ghost):not(.danger):not(.white):not(.on-red):not(:disabled) {
   background: var(--ot-lacquer); border-color: var(--ot-gold);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 var(--ot-depth), 0 4px 10px -5px rgba(60, 10, 10, 0.5);
 }
 :root[data-design="oldtimer"] .btn:not(.secondary):not(.ghost):not(.danger):not(.white):not(.on-red):active { background: var(--brand-strong); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); }
 :root[data-design="oldtimer"] .btn.secondary { border-color: var(--ot-gold); }
 :root[data-design="oldtimer"] .btn.small { font-size: 16px; }
-:root[data-design="oldtimer"] .btn:disabled { box-shadow: none; }
+/* Gesperrt: „unlackiertes Blech“ statt blassem Rosa – Schrift bleibt lesbar (ca. 5:1) */
+:root[data-design="oldtimer"] .btn:not(.ghost):not(.white):not(.on-red):disabled {
+  opacity: 1; background: var(--surface-3); border-color: var(--border-mid); color: var(--text-3); box-shadow: none;
+}
+/* Hinweise wie Emailleschilder: feiner Rand in der Signalfarbe */
+:root[data-design="oldtimer"] .banner { box-shadow: inset 4px 0 0 var(--b-accent), inset 0 0 0 1px color-mix(in srgb, var(--b-accent) 30%, transparent); }
 
 /* Eingabefelder: leicht eingelassen */
 :root[data-design="oldtimer"] .input { box-shadow: inset 0 1px 2px rgba(80, 40, 10, 0.1); }
@@ -264,6 +269,7 @@
 :root[data-design="oldtimer"] .stat .v { font: 400 26px/1 var(--font-title); }
 :root[data-design="oldtimer"] .quiz-pct { font: 400 56px/1 var(--font-title); }
 :root[data-design="oldtimer"] .gams b { font: 400 28px/1.05 var(--font-title); }
+:root[data-design="oldtimer"] .grow.center.display { font-family: var(--font-title); font-weight: 400; } /* Jahreszahl im Jahresplan */
 
 /* Fenster: Goldkante oben, Überschrift in Schildschrift */
 :root[data-design="oldtimer"] .sheet { border-top: 1.5px solid var(--ot-gold); }
