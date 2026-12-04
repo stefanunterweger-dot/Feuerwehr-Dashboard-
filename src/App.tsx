@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { ChevronRight, Ellipsis, ShieldCheck, UserRound } from 'lucide-react';
 import type { TabId } from '../shared/types';
 import { BAR_SLOTS, readOwnTabOrder, visibleTabs } from './lib/tabs';
@@ -51,6 +51,8 @@ export interface PageProps {
   navTarget: Place | null;
   /** Übergebenes Navi-Ziel verwerfen (Zurücksetzen) */
   clearNavTarget: () => void;
+  /** Bereich schließen: zurück zum vorher offenen Reiter (sonst zum ersten) – für „Schließen“-Knöpfe auf Seiten */
+  closePage: () => void;
 }
 
 // Neuer Bereich = Eintrag in shared/types.ts (TAB_IDS), src/lib/tabs.ts (TAB_META), hier + Ordner unter src/modules/
@@ -118,6 +120,13 @@ function MainApp() {
   const more = tabs.slice(BAR_SLOTS);
   const tab = tabs.find(t => t.id === tabId) ?? tabs[0];
   const go = (id: string) => { location.hash = id; setTabId(id); setMoreOpen(false); };
+  // vorher offener Reiter (für „Schließen“ auf Seiten wie Feedback und Nachrichten)
+  const lastTab = useRef<{ current: string; previous: string | null }>({ current: tab.id, previous: null });
+  if (lastTab.current.current !== tab.id) lastTab.current = { current: tab.id, previous: lastTab.current.current };
+  const closePage = () => {
+    const prev = lastTab.current.previous;
+    go(prev && prev !== tab.id && tabs.some(t => t.id === prev) ? prev : tabs[0].id);
+  };
   const inMore = !bar.includes(tab);
 
   const navigateTo = useCallback((target: Place) => {
@@ -154,7 +163,7 @@ function MainApp() {
       <main key={tab.id}>
         <ErrorBoundary>
           <Suspense fallback={<div className="empty">Lädt …</div>}>
-            <Page navigateTo={navigateTo} navTarget={navTarget} clearNavTarget={clearNavTarget} />
+            <Page navigateTo={navigateTo} navTarget={navTarget} clearNavTarget={clearNavTarget} closePage={closePage} />
           </Suspense>
         </ErrorBoundary>
       </main>

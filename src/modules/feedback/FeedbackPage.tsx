@@ -13,7 +13,7 @@ import type { PageProps } from '../../App';
 
 const AREAS = Object.values(TAB_META).filter(t => t.id !== 'feedback' && t.id !== 'admin').map(t => t.label);
 
-export function FeedbackPage(_props: PageProps) {
+export function FeedbackPage({ closePage }: PageProps) {
   const { me } = useAuth();
   const admin = me?.role === 'admin';
   const toError = useApiError();
@@ -30,7 +30,7 @@ export function FeedbackPage(_props: PageProps) {
     <div className="stack">
       <h2 className="page-title">Feedback</h2>
       {error && <div className="banner red">{error}</div>}
-      {!admin && <NewFeedback onSent={load} />}
+      {!admin && <NewFeedback onSent={load} onClose={closePage} />}
       {admin && <AdminPushHint />}
       {admin && list?.inbox && (
         <>
@@ -43,7 +43,7 @@ export function FeedbackPage(_props: PageProps) {
         </>
       )}
       {/* Admins: zuerst der Eingang (dorthin führt die Push-Benachrichtigung), dann das Formular; eigene Meldungen stehen im Eingang („du“) */}
-      {admin && <NewFeedback onSent={load} />}
+      {admin && <NewFeedback onSent={load} onClose={closePage} />}
       {list && !list.inbox && list.mine.length > 0 && (
         <>
           <h3 className="section-head">Meine Meldungen <span className="count">{list.mine.length}</span></h3>
@@ -56,7 +56,7 @@ export function FeedbackPage(_props: PageProps) {
   );
 }
 
-function NewFeedback({ onSent }: { onSent: () => void }) {
+function NewFeedback({ onSent, onClose }: { onSent: () => void; onClose: () => void }) {
   const toError = useApiError();
   const [kind, setKind] = useState<string>(FEEDBACK_KINDS[0]);
   const [area, setArea] = useState('');
@@ -103,6 +103,7 @@ function NewFeedback({ onSent }: { onSent: () => void }) {
       </div>
       {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
       <button className="btn" disabled={busy || text.trim().length < 3}><Send /> {busy ? 'Wird gesendet …' : 'Absenden'}</button>
+      <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
     </form>
   );
 }

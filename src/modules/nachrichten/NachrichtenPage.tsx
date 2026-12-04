@@ -11,7 +11,7 @@ import type { PageProps } from '../../App';
 
 const MAX = 500;
 
-export function NachrichtenPage(_props: PageProps) {
+export function NachrichtenPage({ closePage }: PageProps) {
   const { me } = useAuth();
   const toError = useApiError();
   const [info, setInfo] = useState<BroadcastInfo | null>(null);
@@ -89,6 +89,7 @@ export function NachrichtenPage(_props: PageProps) {
         </div>
         {msg && <div className={`msg ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
         <button className="btn" disabled={busy || text.trim().length < 2}><Send /> {busy ? 'Wird gesendet …' : `An ${audience} senden`}</button>
+        <button type="button" className="btn ghost" onClick={closePage}>Schließen</button>
         <p className="small muted" style={{ margin: 0 }}>
           Nur Administratoren sehen diesen Reiter. Die Nachricht kommt als Push auf alle Handys der Empfänger, die Benachrichtigungen
           eingeschaltet haben{info ? ` (derzeit ${info.pushMembers} von ${info.members} Mitgliedern)` : ''}, und steht 7 Tage lang oben im Live-Reiter.
