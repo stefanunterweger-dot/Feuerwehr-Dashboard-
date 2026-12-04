@@ -19,20 +19,58 @@ export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  /** feste Ansicht: Feuerwehrhaus allein oder Feuerwehrhaus + Ziel (Mitte, um die gezoomt wird) */
+  const home = useRef<{ bounds: L.LatLngBounds | null; center: L.LatLng }>({ bounds: null, center: L.latLng(HQ.lat, HQ.lng) });
+  /** während die Ansicht eingepasst wird, nicht „zurückspringen“ (moveend kommt mitten im Einpassen) */
+  const fitting = useRef(false);
   const [target, setTarget] = useState<Place | null>(navTarget);
   const [query, setQuery] = useState('');
   const [msg, setMsg] = useState('');
 
-  // Karte einmalig aufbauen
+  /** Ansicht herstellen: Feuerwehrhaus bzw. Feuerwehrhaus + Ziel ganz im Bild */
+  const fitHome = (m: L.Map) => {
+    const b = home.current.bounds;
+    fitting.current = true;
+    try {
+      if (b) m.fitBounds(b, { padding: [40, 40], maxZoom: 16, animate: false });
+      else m.setView([HQ.lat, HQ.lng], 13, { animate: false });
+    } finally {
+      fitting.current = false;
+    }
+    home.current.center = m.getCenter();
+  };
+
+  // Karte einmalig aufbauen – fest: nicht verschiebbar (Wischen scrollt die Seite), Zoomen um die Mitte der Ansicht,
+  // Ziel weiterhin per Antippen
   useEffect(() => {
     if (!mapEl.current) return;
-    const m = L.map(mapEl.current).setView([HQ.lat, HQ.lng], 13);
+    const m = L.map(mapEl.current, {
+      dragging: false, touchZoom: 'center', doubleClickZoom: 'center', scrollWheelZoom: false, boxZoom: false, keyboard: false,
+    }).setView([HQ.lat, HQ.lng], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
-    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup(textNode('Feuerwehrhaus FF Sirnitz'));
+    L.marker([HQ.lat, HQ.lng], { icon: pin('hq', 'FF') }).addTo(m).bindPopup(textNode('Feuerwehrhaus FF Sirnitz'), { autoPan: false });
     layer.current = L.layerGroup().addTo(m);
-    m.on('click', e => setTarget({ lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` }));
+    // Ziel antippen – aber nicht, wenn man (am PC mit der Maus) über die Karte gezogen hat
+    let down: { x: number; y: number } | null = null;
+    const onDown = (ev: PointerEvent) => { down = { x: ev.clientX, y: ev.clientY }; };
+    const el = mapEl.current;
+    el.addEventListener('pointerdown', onDown);
+    m.on('click', e => {
+      const ev = e.originalEvent as MouseEvent;
+      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 10) return;
+      setTarget({ lat: e.latlng.lat, lng: e.latlng.lng, label: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}` });
+    });
+    // falls die Karte doch verschoben wird (z. B. Popup), springt sie zurück auf die Mitte der Ansicht
+    m.on('moveend', () => {
+      if (fitting.current) return;
+      const off = m.latLngToContainerPoint(home.current.center).distanceTo(m.getSize().divideBy(2));
+      if (off > 2) m.setView(home.current.center, m.getZoom(), { animate: false });
+    });
+    // Größe ändert sich (iPhone: Kasten bekommt seine Höhe erst nach dem Aufbau, Drehen) → Ansicht neu einpassen
+    const ro = new ResizeObserver(() => { m.invalidateSize({ pan: false }); fitHome(m); });
+    ro.observe(el);
     map.current = m;
-    return () => { m.remove(); map.current = null; };
+    return () => { ro.disconnect(); el.removeEventListener('pointerdown', onDown); m.remove(); map.current = null; };
   }, []);
 
   // Ziel einzeichnen
@@ -41,10 +79,11 @@ export function NaviPage({ navTarget, clearNavTarget }: PageProps) {
     const g = layer.current;
     if (!m || !g) return;
     g.clearLayers();
-    if (!target) { m.setView([HQ.lat, HQ.lng], 13); return; }
-    L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(textNode(target.label));
+    if (!target) { home.current.bounds = null; fitHome(m); return; }
+    L.marker([target.lat, target.lng], { icon: pin('target', '!') }).addTo(g).bindPopup(textNode(target.label), { autoPan: false });
     const line = L.polyline([[HQ.lat, HQ.lng], [target.lat, target.lng]], { color: '#C8292D', weight: 4, dashArray: '8 8' }).addTo(g);
-    m.fitBounds(line.getBounds(), { padding: [40, 40], maxZoom: 16 });
+    home.current.bounds = line.getBounds();
+    fitHome(m);
   }, [target]);
 
   const search = async () => {
