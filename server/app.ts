@@ -700,13 +700,37 @@ app.get('/settings', async c => {
   const crew = results.find(r => r.key === 'liveUrl')?.value ?? '';
   const command = results.find(r => r.key === 'liveUrlCommand')?.value ?? '';
   const useCommand = !!command && (await isCommand(c, user));
-  const out: Settings = { liveUrl: useCommand ? command : crew, liveLogin: useCommand ? 'command' : 'crew' };
+  const out: Settings = { liveUrl: liveView(useCommand ? command : crew), liveLogin: useCommand ? 'command' : 'crew' };
   if (user.role === 'admin') {
     out.liveCode = liveCodeOf(crew);
     out.liveCodeCommand = liveCodeOf(command);
   }
   return c.json(out);
 });
+
+/**
+ * Einsatzkarte ohne „Schnellstart“-Fenster (Kommando-Login zeigt es sonst bei jedem Öffnen über der Karte):
+ * Feuerwehr Einsatz Info kennt dafür in der Kartenansicht (c=…) den Schalter qsw („Schnellstart Fenster“, 0 = aus).
+ * Wird beim Ausliefern ergänzt – so gilt es auch für schon gespeicherte Links. Eine eigene Angabe qsw bleibt.
+ */
+function liveView(url: string): string {
+  if (!url) return url;
+  const m = url.match(/([?&]c=)([^&#]*)/);
+  if (!m) return `${url}${url.includes('?') ? '&' : '?'}c={qsw:0}`;
+  let raw = m[2];
+  let encoded = false;
+  try {
+    const dec = decodeURIComponent(raw);
+    encoded = dec !== raw;
+    raw = dec;
+  } catch {
+    return url;
+  }
+  const v = raw.trim();
+  if (!v.startsWith('{') || !v.endsWith('}') || /[{,]qsw:/.test(v)) return url;
+  const next = v === '{}' ? '{qsw:0}' : `${v.slice(0, -1)},qsw:0}`;
+  return url.replace(m[0], m[1] + (encoded ? encodeURIComponent(next) : next));
+}
 
 /** Login-Code (oder ganzer Link) → Link mit der gewohnten Kartenansicht; '' = löschen, null = ungültig */
 function readLiveInput(v: unknown): string | null {
@@ -760,7 +784,7 @@ app.put('/settings', requireAdmin, async c => {
     .all<{ key: string; value: string }>();
   const crew = results.find(r => r.key === 'liveUrl')?.value ?? '';
   const command = results.find(r => r.key === 'liveUrlCommand')?.value ?? '';
-  return c.json({ liveUrl: command || crew, liveLogin: command ? 'command' : 'crew', liveCode: liveCodeOf(crew), liveCodeCommand: liveCodeOf(command) } satisfies Settings);
+  return c.json({ liveUrl: liveView(command || crew), liveLogin: command ? 'command' : 'crew', liveCode: liveCodeOf(crew), liveCodeCommand: liveCodeOf(command) } satisfies Settings);
 });
 
 // ---------- Ausbildung

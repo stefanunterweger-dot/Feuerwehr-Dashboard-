@@ -112,7 +112,7 @@ Ergänzungen zur Tabelle:
 ### 2.3 Kartenebenen und unsere Ansichts-Konfiguration (`c=`)
 
 Das ist unsere aktuelle Konfiguration:
-`c={map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}`
+`c={map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0},qsw:0}`
 
 Die Bedeutungen stammen aus dem öffentlich ausgelieferten Code der **Kärntner** Instanz (Karteneinstellungen und `map.config.js`) [3][4][5].
 
@@ -131,6 +131,7 @@ Die Bedeutungen stammen aus dem öffentlich ausgelieferten Code der **Kärntner*
 | `map.zb` | `1` | Zoom-Buttons +/− | sicher [4] |
 | `mo.wd` | `6` | Mosaik-Ansicht: höchstens 6 Einsätze gleichzeitig (2/4/6/8) | sicher [4] |
 | `mo.to` | `0` | Zeitlimit der Mosaik-Ansicht: „Keine Einschränkung“ (sonst 1–240 min) | sicher [4] |
+| `qsw` | `0` | „Schnellstart Fenster“ (Karteneinstellungen): 0 = deaktiviert, 1 = aktiviert (Standard). Beim Kommando-Login sonst bei jedem Öffnen über der Karte (Letzte Einsätze, Neuen Einsatz anlegen …). Die App ergänzt es beim Ausliefern auch bei schon gespeicherten Links | sicher [4] |
 
 **Daten-Ebenen (`dl.*`, 1 = ein, 0 = aus)**
 

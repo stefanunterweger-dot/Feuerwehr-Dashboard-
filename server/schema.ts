@@ -2,7 +2,7 @@ import quizSeed from '../data/quiz.json';
 
 /** Kartenansicht für Feuerwehr Einsatz Info (Ebenen, Zoom …) – aus dem Link der alten App übernommen */
 export const DEFAULT_LIVE_VIEW =
-  '{map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0}}';
+  '{map:{tl:opho,z:17,az:1,dl:{wts:1,fzg:1,BMA:1,DEF:1,HWS:1,HSL:1,PHO:1,SLK:1,KNG:1,OIL:1,WAS:1,INF:1,DEB:1,NOT:0,OBB:0,STK:0},om:1,gps:1,lm:1,pb:1,ob:1,zb:1},mo:{wd:6,to:0},qsw:0}';
 export const LIVE_BASE = 'https://feuerwehr.einsatz.or.at/l/';
 /** Link zur Einsatzkarte aus einem Login-Code */
 export const liveUrlFromCode = (code: string) => `${LIVE_BASE}${code}?c=${DEFAULT_LIVE_VIEW}`;

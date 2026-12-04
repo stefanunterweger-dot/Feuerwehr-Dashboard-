@@ -240,6 +240,7 @@ await step('Feuerwehr Einsatz Info: Admin trägt Login-Code ein – gilt für al
   const s = (await max('GET', '/settings')).data;
   assert.equal(s.liveCode, undefined, 'Codes nur für Admins');
   assert.ok(s.liveUrl.startsWith('https://feuerwehr.einsatz.or.at/l/Xy12AbC9?c='), 'Link mit Kartenansicht');
+  assert.ok(s.liveUrl.endsWith(',qsw:0}'), 'ohne Schnellstart-Fenster');
   const link = await admin('PUT', '/settings', { liveCode: 'https://feuerwehr.einsatz.or.at/l/Q7w8e9r0?c=x' });
   assert.equal(link.data.liveCode, 'Q7w8e9r0', 'ganzer Link geht auch');
 });
