@@ -373,6 +373,7 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
               <textarea id="lfs-note" className="input" rows={2} maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="z. B. Voraussetzung erfüllt seit …, Urlaub ist eingetragen" />
             </div>
             <button className="btn" disabled={busy} onClick={() => void send()}><Send /> {busy ? 'Wird gesendet …' : 'Ich möchte teilnehmen'}</button>
+            <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
             <span className="small muted">Die Gruppe Ausbildung bekommt eine Push-Nachricht und kümmert sich um die Anmeldung.</span>
           </div>
         )}
@@ -384,10 +385,13 @@ function DateSheet({ date: d, course, catClass, others, mine, past, onPick, onCl
         {push === 'ios-install' && <div className="banner orange small">Am iPhone kommen Push-Nachrichten nur in der App vom Home-Bildschirm an: in Safari Teilen → „Zum Home-Bildschirm“, die App von dort öffnen und Benachrichtigungen einschalten.</div>}
         {push === 'unsupported' && <div className="banner orange small">Dieses Gerät bzw. dieser Browser kann keine Push-Nachrichten empfangen – am Handy die App vom Home-Bildschirm verwenden.</div>}
         {push === 'denied' && <div className="banner orange small">Benachrichtigungen sind für diese App in den Einstellungen des Handys blockiert – dort erlauben, dann unter „Mein Konto“ einschalten.</div>}
-        <div className="btn-row">
-          {mine?.status === 'open' && <button className="btn secondary" onClick={() => void withdraw()}><Undo2 /> Zurückziehen</button>}
-          <button className="btn ghost" onClick={onClose}>Schließen</button>
-        </div>
+        {/* „Schließen“ steht beim Formular direkt unter „Ich möchte teilnehmen“; sonst hier unten */}
+        {(mine || past) && (
+          <div className="btn-row">
+            {mine?.status === 'open' && <button className="btn secondary" onClick={() => void withdraw()}><Undo2 /> Zurückziehen</button>}
+            <button className="btn ghost" onClick={onClose}>Schließen</button>
+          </div>
+        )}
       </div>
     </Sheet>
   );
