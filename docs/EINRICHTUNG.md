@@ -254,6 +254,11 @@ hell und dunkel, je nach Einstellung des Handys (Nachteinsatz ist immer dunkel).
 
 ## Gut zu wissen
 
+- **Hilfe für die Kameraden:** Oben in der Kopfzeile das **„?“** antippen → Fragen und Antworten zu allen Reitern,
+  der Reiter, in dem man gerade ist, steht oben und ist aufgeklappt. Es gibt eine Suche (z. B. „Push“, „Kurs“). Jeder
+  sieht nur die Hilfe zu den Reitern, die er auch hat; Admin-Abläufe (Termine anlegen, Mitglieder, Administration)
+  sehen nur Administratoren. Die Texte stehen in `src/help/content.ts` und werden bei Änderungen an der App
+  mitgezogen. Fehlt etwas, führt der Knopf „Feedback“ direkt zur Rückmeldung an die Admins.
 - **Ein einziges System:** Es gibt nur die eine App – jede Änderung im GitHub-Repo (Branch `main`) wird
   automatisch veröffentlicht. Damit Cloudflare nur noch das Nötige baut: Projekt → **Settings → Build → Branch control**
   → Preview-Branches **Custom branches**, bei **Include Preview branches** nur `fwei` (nicht „None“ – sonst fehlt die

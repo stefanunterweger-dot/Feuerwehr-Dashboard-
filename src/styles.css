@@ -506,6 +506,7 @@ button.list-item:active { background: var(--surface-2); }
 }
 .avatar.device::after { background: var(--success); }
 .avatar.warn::after { background: var(--warning); }
+.avatar.plain::after { display: none; }
 
 /* Administration: Legende der Status-Punkte, Hinweis-Karte, Zwischentitel in Karten */
 .member-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -4px; font-size: 14px; line-height: 1.4; color: var(--text-3); }

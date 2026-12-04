@@ -31,7 +31,7 @@ export function HelpSheet({ tabId, onClose, onFeedback }: { tabId: string; onClo
     <Sheet onClose={onClose}>
       <div className="stack help">
         <div className="sheet-head">
-          <span className="avatar" aria-hidden="true"><CircleHelp size={24} /></span>
+          <span className="avatar plain" aria-hidden="true"><CircleHelp size={24} /></span>
           <div className="grow">
             <div className="overline">Hilfe</div>
             <h2>Was kann ich wo machen?</h2>
