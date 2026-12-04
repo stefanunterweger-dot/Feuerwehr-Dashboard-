@@ -983,6 +983,10 @@ input[type='file'].input::file-selector-button {
 .nav-target { padding-bottom: 6px; font: 600 15px/1.4 var(--font); color: var(--text); overflow-wrap: anywhere; }
 .leaflet-container { font-family: var(--font); }
 iframe.embed { display: block; width: 100%; border: 0; background: #fff; }
+/* Einsatzkarte (fremde Seite) fest: Fläche darüber fängt das Wischen ab (die Seite scrollt), frei bleiben die Leiste
+   oben und die Knopfspalte rechts der eingebetteten Karte */
+.live-frame { position: relative; }
+.live-frame-guard { position: absolute; top: 56px; left: 0; right: 70px; bottom: 0; touch-action: pan-y; }
 @media (prefers-color-scheme: dark) {
   /* Kartenkacheln und eingebettete Seiten (Einsatzkarte, Windy) sind hell – nachts leicht abdunkeln */
   iframe.embed, .card.flush > iframe, .map .leaflet-tile-pane { filter: brightness(0.85); }

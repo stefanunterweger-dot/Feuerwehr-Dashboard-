@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ExternalLink, MapPin, Navigation, RefreshCw } from 'lucide-react';
+import { ExternalLink, Lock, MapPin, Move, Navigation, RefreshCw } from 'lucide-react';
 import type { Settings } from '../../../shared/types';
 import { api, currentCacheEpoch, isServerTrouble, readCache, removeCache, writeCache } from '../../lib/api';
 import { geocode, openNavigation } from '../../lib/geo';
@@ -30,6 +30,8 @@ export function LivePage({ navigateTo }: PageProps) {
   const [liveLogin, setLiveLogin] = useState<'crew' | 'command'>('crew');
   const [liveError, setLiveError] = useState('');
   const [frameKey, setFrameKey] = useState(0);
+  /** Einsatzkarte fest (nicht verschiebbar); „Karte bewegen“ gibt sie vorübergehend frei */
+  const [mapLocked, setMapLocked] = useState(true);
   const [address, setAddress] = useState('');
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [alarmActive, setAlarmActive] = useState(false);
@@ -145,13 +147,23 @@ export function LivePage({ navigateTo }: PageProps) {
         {liveUrl && via === 'checking' ? (
           <div className="empty" style={{ minHeight: 420, display: 'grid', placeItems: 'center' }}>Einsatzkarte wird geladen …</div>
         ) : liveUrl ? (
-          <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={frameUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
+          <div className="live-frame">
+            <iframe key={frameKey} className="embed" style={{ height: '62dvh', minHeight: 420 }} src={frameUrl} title="Einsatzkarte LFV Kärnten" allow="geolocation" />
+            {/* Karte fest: Wischen über die Kartenfläche scrollt die Seite. Frei bleiben die Leiste oben (Neu laden, Menü)
+                und die Knöpfe rechts (Ebenen, Route, Einsatzort zentrieren, Zoom + / −) */}
+            {mapLocked && <div className="live-frame-guard" aria-hidden="true" />}
+          </div>
         ) : (
           <div className="empty">Noch kein Login-Code für Feuerwehr Einsatz Info hinterlegt. Ein Admin trägt ihn im Admin-Bereich ein.</div>
         )}
       </div>
       <div className="btn-row">
         <button className="btn ghost" onClick={() => { setFrameKey(k => k + 1); setCheck(c => c + 1); }}><RefreshCw /> Neu laden</button>
+        {liveUrl && via !== 'checking' && (
+          <button className="btn ghost" aria-pressed={!mapLocked} onClick={() => setMapLocked(l => !l)}>
+            {mapLocked ? <><Move /> Karte bewegen</> : <><Lock /> Karte fixieren</>}
+          </button>
+        )}
       </div>
       {/* Nur als Notlösung, falls die Durchleitung (fwei.…) nicht erreichbar ist und das Gerät die Anmeldung in der Karte blockiert */}
       {liveUrl && via === 'direct' && (

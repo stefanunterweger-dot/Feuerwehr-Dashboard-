@@ -12,6 +12,7 @@ import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
 import { applyDesign } from './lib/design';
 import { HelpSheet } from './help/HelpSheet';
+import { HELP } from './help/content';
 
 // Bereiche werden erst beim Öffnen geladen → schnellerer Start bei schlechtem Netz.
 // Kurz nach dem Start werden alle im Hintergrund nachgeladen, damit sie auch offline verfügbar sind.
@@ -146,7 +147,7 @@ function MainApp() {
   return (
     <div className="shell">
       {/* Admins haben drei Knöpfe (Administration, Hilfe, Konto) – dann etwas kompakter, damit der Name ganz bleibt */}
-      <header className={`header${me?.role === 'admin' ? ' three-btn' : ''}`}>
+      <header className={`header${me?.role === 'admin' && HELP.length > 0 ? ' three-btn' : ''}`}>
         <HeaderLogos />
         {/* Nur der Name: Funktion/Dienstgrad steht im Konto-Sheet („Name · Funktion“ würde bei 390 px abgeschnitten) */}
         <div className="grow">
@@ -158,9 +159,11 @@ function MainApp() {
             <ShieldCheck size={22} />
           </button>
         )}
-        <button className="header-btn" aria-label="Hilfe" onClick={() => setHelpOpen(true)}>
-          <CircleHelp size={22} />
-        </button>
+        {HELP.length > 0 && (
+          <button className="header-btn" aria-label="Hilfe" onClick={() => setHelpOpen(true)}>
+            <CircleHelp size={22} />
+          </button>
+        )}
         <button className="header-btn" aria-label="Mein Konto" onClick={() => setAccountOpen(true)}>
           <UserRound size={22} />
         </button>
