@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
-import { ChevronRight, Ellipsis, ShieldCheck, UserRound } from 'lucide-react';
+import { ChevronRight, CircleHelp, Ellipsis, ShieldCheck, UserRound } from 'lucide-react';
 import type { TabId } from '../shared/types';
 import { BAR_SLOTS, readOwnTabOrder, visibleTabs } from './lib/tabs';
 import { Sheet } from './components/Sheet';
@@ -11,6 +11,7 @@ import { HeaderLogos, LoginLogos } from './components/LoginLogos';
 import { SetupScreen } from './screens/SetupScreen';
 import { AccountSheet } from './screens/AccountSheet';
 import { applyDesign } from './lib/design';
+import { HelpSheet } from './help/HelpSheet';
 
 // Bereiche werden erst beim Öffnen geladen → schnellerer Start bei schlechtem Netz.
 // Kurz nach dem Start werden alle im Hintergrund nachgeladen, damit sie auch offline verfügbar sind.
@@ -92,6 +93,7 @@ function MainApp() {
   const [tabId, setTabId] = useState(tabFromHash);
   const [navTarget, setNavTarget] = useState<Place | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [ownOrder, setOwnOrder] = useState(readOwnTabOrder);
 
@@ -143,7 +145,8 @@ function MainApp() {
   const moreLabel = inMore ? (tab.short ?? tab.label) : 'Mehr';
   return (
     <div className="shell">
-      <header className="header">
+      {/* Admins haben drei Knöpfe (Administration, Hilfe, Konto) – dann etwas kompakter, damit der Name ganz bleibt */}
+      <header className={`header${me?.role === 'admin' ? ' three-btn' : ''}`}>
         <HeaderLogos />
         {/* Nur der Name: Funktion/Dienstgrad steht im Konto-Sheet („Name · Funktion“ würde bei 390 px abgeschnitten) */}
         <div className="grow">
@@ -155,6 +158,9 @@ function MainApp() {
             <ShieldCheck size={22} />
           </button>
         )}
+        <button className="header-btn" aria-label="Hilfe" onClick={() => setHelpOpen(true)}>
+          <CircleHelp size={22} />
+        </button>
         <button className="header-btn" aria-label="Mein Konto" onClick={() => setAccountOpen(true)}>
           <UserRound size={22} />
         </button>
@@ -201,6 +207,7 @@ function MainApp() {
         </Sheet>
       )}
       {accountOpen && <AccountSheet onClose={() => setAccountOpen(false)} />}
+      {helpOpen && <HelpSheet tabId={tab.id} onClose={() => setHelpOpen(false)} onFeedback={() => { setHelpOpen(false); go('feedback'); }} />}
     </div>
   );
 }
