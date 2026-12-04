@@ -324,6 +324,8 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
           </div>
         )}
       </section>
+      {/* unten nochmal: zurück zur Übersicht, ohne nach oben scrollen zu müssen */}
+      <button className="btn ghost" onClick={onBack}>Schließen</button>
     </div>
   );
 }

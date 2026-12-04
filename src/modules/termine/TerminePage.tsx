@@ -270,6 +270,7 @@ function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDe
         )}
         <div className="msg error">{error}</div>
         <div className="small muted">Eingetragen von {e.createdBy}</div>
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </div>
     </Sheet>
   );
@@ -441,6 +442,7 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
         <button className="btn" disabled={busy}>
           {busy ? 'Speichert …' : repeat !== 'none' && !editId ? `${starts.length} Termine speichern` : 'Speichern'}
         </button>
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </form>
     </Sheet>
   );

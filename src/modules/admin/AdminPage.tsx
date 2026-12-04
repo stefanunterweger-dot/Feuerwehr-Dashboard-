@@ -329,6 +329,7 @@ function AddMemberSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose
         </p>
         <div className="msg error">{error}</div>
         <button className="btn" disabled={busy}>Speichern</button>
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </form>
     </Sheet>
   );
@@ -424,6 +425,7 @@ function ImportSheet({ groups, onClose, onSaved }: { groups: Group[]; onClose: (
         <button className="btn" disabled={busy || !rows.length} onClick={() => void save()}>
           {busy ? 'Lege an …' : rows.length ? `${rows.length} Mitglied${rows.length === 1 ? '' : 'er'} anlegen` : 'Anlegen'}
         </button>
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </div>
     </Sheet>
   );
@@ -567,6 +569,7 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
             <button className="btn danger" onClick={remove}><Trash2 /> Löschen</button>
           </div>
         )}
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </div>
     </Sheet>
   );

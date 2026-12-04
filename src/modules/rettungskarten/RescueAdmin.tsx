@@ -316,6 +316,7 @@ function CustomSheet({ value, onClose, onSaved }: { value: Partial<RescueSheet>;
         <div className="msg error">{error}</div>
         <button className="btn">Speichern</button>
         {value.id && <button type="button" className="btn danger" onClick={() => void remove()}><Trash2 /> Löschen</button>}
+        <button type="button" className="btn ghost" onClick={onClose}>Schließen</button>
       </form>
     </Sheet>
   );
