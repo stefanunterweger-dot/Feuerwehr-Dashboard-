@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Navigation, Pencil, Search, Trash2, Users } from 'lucide-react';
+import { Archive, ChevronLeft, ChevronRight, FileUp, MapPin, Pencil, Search, Trash2, Users } from 'lucide-react';
 import { foldName, type ArchiveEntry, type ArchiveImportRow, type ArchiveList, type ArchiveResponder, type BlsExportRow } from '../../../shared/types';
 import { api, errorText } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
-import { geocode, openNavigation } from '../../lib/geo';
+import { geocode } from '../../lib/geo';
 import { useApiError, useAuth } from '../../auth';
 import { Sheet } from '../../components/Sheet';
 import type { PageProps } from '../../App';
@@ -13,7 +13,7 @@ import { geocodeQueries, parseFweiCsv } from './csv';
 import { essentials } from './alarmText';
 
 // Einsatzarchiv: Übersicht = Liste der Einsätze. Ein Einsatz antippen → eigene Ansicht:
-// oben das Wesentliche (Stichwort, Zeit, Ort, Zusatzinfo), dann die Karte mit Navigation, dann alarmierte Gruppen und
+// oben das Wesentliche (Stichwort, Zeit, Ort, Zusatzinfo), dann die Karte (ohne Navigation), dann alarmierte Gruppen und
 // Rückmeldungen, darunter alles Weitere (Original-Alarmtext, Einsatz-Info-Daten, Notiz, Quelle).
 // Sichtbar fürs Kommando (oder für alle, wenn freigegeben).
 
@@ -237,7 +237,6 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
   const ess = essentials(e);
   const z = zusagen(e);
   const hasPos = e.lat !== null && e.lng !== null;
-  const navTarget = hasPos ? { lat: e.lat!, lng: e.lng!, label: ess.headline } : ess.placeAlt || ess.place || null;
   const title = useRef<HTMLHeadingElement>(null);
   // Screenreader/Tastatur: beim Öffnen mit dem Wesentlichen beginnen (ohne einem gedrückten Knopf den Fokus zu nehmen)
   useEffect(() => {
@@ -271,15 +270,10 @@ function ArchivDetail({ e, admin, onBack, newer, older, onEdit, onDelete }: {
         </dl>
       </section>
 
-      {/* 2. Karte mit Navigation */}
+      {/* 2. Karte (zum Nachsehen, keine Navigation – das Archiv ist kein Einsatz mehr) */}
       <section className="card flush archiv-map-card" aria-label="Karte">
         {hasPos ? <DetailMap key={e.id} lat={e.lat!} lng={e.lng!} title={ess.headline} /> : (
           <div className="archiv-nomap"><MapPin aria-hidden="true" /> Für diesen Einsatz ist kein Ort auf der Karte gespeichert.{admin ? ' Mit „Bearbeiten“ lässt er sich suchen.' : ''}</div>
-        )}
-        {navTarget && (
-          <div className="archiv-map-actions">
-            <button className="btn secondary small" onClick={() => openNavigation(navTarget)}><Navigation /> Navigation</button>
-          </div>
         )}
       </section>
 
@@ -383,8 +377,17 @@ function DetailMap({ lat, lng, title }: { lat: number; lng: number; title: strin
     });
     L.control.layers({ Karte: street, Luftbild: photo }, {}, { position: 'topright' }).addTo(m);
     L.marker([lat, lng], { icon: pin('target', '!') }).addTo(m).bindTooltip(title.slice(0, 60));
-    const t = setTimeout(() => m.invalidateSize(), 50);
-    return () => { clearTimeout(t); m.remove(); };
+    // Einsatzort bleibt in der Mitte: auch wenn der Kasten seine Größe erst nach dem Aufbau bekommt (am iPhone sonst
+    // Markierung am Rand) und falls die Karte doch irgendwie verschoben wird
+    const recenter = () => {
+      const off = m.latLngToContainerPoint([lat, lng]).distanceTo(m.getSize().divideBy(2));
+      if (off > 2) m.setView([lat, lng], m.getZoom(), { animate: false });
+    };
+    const ro = new ResizeObserver(() => { m.invalidateSize({ pan: false }); recenter(); });
+    ro.observe(el.current);
+    m.on('moveend', recenter);
+    const t = setTimeout(() => { m.invalidateSize({ pan: false }); recenter(); }, 50);
+    return () => { clearTimeout(t); ro.disconnect(); m.remove(); };
   }, [lat, lng, title]);
   return <div ref={el} className="archiv-mapbox" />;
 }

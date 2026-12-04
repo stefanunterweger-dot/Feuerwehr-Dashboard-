@@ -1070,8 +1070,6 @@ a.link svg { width: 16px; height: 16px; }
 @media (min-width: 700px) { .archiv-mapbox { height: 340px; } }
 .archiv-nomap { display: flex; gap: 8px; align-items: center; padding: 14px; font-size: 15px; color: var(--text-2); }
 .archiv-nomap svg { flex: none; width: 18px; height: 18px; }
-.archiv-map-actions { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--border); }
-.archiv-map-actions .btn { flex: 1 1 auto; }
 .chips.static .chip { min-height: 32px; padding: 0 12px; cursor: default; }
 .chips.static .chip::after { content: none; }
 .alarm-original summary { cursor: pointer; font-weight: 600; min-height: 32px; color: var(--text-2); }
