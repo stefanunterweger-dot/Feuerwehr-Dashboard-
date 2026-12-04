@@ -368,12 +368,15 @@ function Responders({ list, alerted }: { list: ArchiveResponder[]; alerted: numb
   );
 }
 
-/** Karte eines Einsatzes (Straßenkarte oder Luftbild) */
+/** Karte eines Einsatzes (Straßenkarte oder Luftbild) – fest auf den Einsatzort: nicht verschiebbar (Wischen scrollt die
+ *  Seite statt die Karte wegzuschieben), Zoomen mit + / − oder zwei Fingern immer um den Einsatzort */
 function DetailMap({ lat, lng, title }: { lat: number; lng: number; title: string }) {
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { scrollWheelZoom: false }).setView([lat, lng], 15);
+    const m = L.map(el.current, {
+      dragging: false, touchZoom: 'center', doubleClickZoom: 'center', scrollWheelZoom: false, boxZoom: false, keyboard: false,
+    }).setView([lat, lng], 15);
     const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
     const photo = L.tileLayer('https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', {
       attribution: 'Datenquelle: basemap.at', maxZoom: 19,
