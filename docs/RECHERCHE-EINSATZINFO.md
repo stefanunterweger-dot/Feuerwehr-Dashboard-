@@ -1,7 +1,7 @@
 # Recherche: Feuerwehr Einsatz Info in Kärnten – Fahrzeug-Logins, GPS-Ortung und Statusmeldungen
 
 **Für:** FF Sirnitz (Gemeinde Albeck, Bezirk Feldkirchen) – Administration der eigenen Feuerwehr-App
-**Stand:** 28.11.2026 (einzelne Quellen am 29.11.2026 nachgeprüft)
+**Stand:** 28.11.2026 (einzelne Quellen am 29.11.2026 nachgeprüft; Kapitel 8 ergänzt am 05.12.2026)
 **Grundlage:** ausschließlich öffentlich zugängliche Quellen. Es gab kein Login, es wurden keine Codes ausprobiert und keine internen Schnittstellen mit Daten aufgerufen.
 
 **Bezug Kärnten:** Alles in diesem Bericht gilt für **Kärnten**, sofern es nicht ausdrücklich als **[nicht Kärnten]** markiert ist. Vergleiche mit anderen Bundesländern oder mit Deutschland stehen nur zur Einordnung da und dürfen nicht auf Kärnten übertragen werden.
@@ -588,3 +588,129 @@ Abrufdatum aller Quellen: **28.11.2026**. Einzelne Quellen wurden am 29.11.2026 
   - die Bedeutung der Kürzel der Objektdatenbank
 - **Nur die Browserseite geprüft:** Aussagen zu Berechtigungen beruhen auf dem öffentlich ausgelieferten Programmcode. Was der Server zusätzlich prüft, ist nicht bekannt.
 - **Hinweis zur Methode:** Bei der Recherche wurde die eingebettete Adresse `/l/<Login-Code>` einmal als reine HTML-Seite abgerufen. Ein Login fand dabei nicht statt, weil der erst im Browser per Skript erfolgt. Der Code ging dabei aber an den FWEI-Server.
+
+---
+
+## 8. Nachtrag 05.12.2026: Können wir Einsätze aus FWEI in die App holen?
+
+**Anlass:** Am 05.12.2026 stand in der Einsatzkarte ein Einsatz „T0 – Wassertransport/Wasserversorgung“ (Absender „Leitstellenverbund Kärnten“). In BlaulichtSMS fehlte er, weder unter Alarmen noch unter Infos. Oben in der App stand deshalb „Kein aktueller Alarm“.
+
+**Grundlage:** wie oben nur öffentliche Quellen: Support-Seiten, Supportinfos, Arbeitsbehelf, Nutzungsbedingungen und der öffentlich ausgelieferte Programmcode. Es gab kein Login, und interne Abfragen wurden nicht aufgerufen.
+
+### 8.1 Kurzantwort
+
+- **(A · sicher)** Es gibt **keine Schnittstelle**, über die eine Feuerwehr Einsätze aus FWEI abholen kann: keine API, keinen Webhook, keine Push-Nachricht und kein Datenabo. Das gilt für Kärnten und für Salzburg (gleicher Programmcode). Auch für Oberösterreich ist nichts dokumentiert.
+- **(A · sicher)** Alle dokumentierten Schnittstellen führen nur **in** FWEI hinein:
+  - In Kärnten schickt das Einsatzleitsystem der LAWZ seit LAWZ 3.0 (Mai 2019) ein Alarmmail an FWEI [N1][N2].
+  - In Salzburg leiten Feuerwehren SMS oder Mail weiter, in Oberösterreich legt ELIS die Einsätze an [N9][N10].
+- **(A · sicher)** Der einzige offizielle automatische Weg **aus** FWEI heraus ist die **Alarm-E-Mail („Alarmdrucker“)**. Bei einem Einsatz schickt FWEI ein PDF mit der Einsatzkarte an eine beim Support hinterlegte Adresse [N3][N4][N5][N6]. Das aktuelle Aktivierungsformular fragt diese Adresse weiterhin ab [N7]. Eintragen kann sie nur das FWEI-Team. Im Programmcode ist es das Feld „Alarm E-Mail“, das je Login gilt und nur mit Admin-Recht änderbar ist [N8].
+
+### 8.2 Warum der Einsatz nur in FWEI stand
+
+- **(A · sicher)** Laut Arbeitsbehelf Statusmeldesystem V1.1, Kapitel 7.2 [N11], gilt für **manuelle Einsätze**:
+  - Das sind Einsätze, zu denen die Feuerwehr **auf eigene Initiative** ausrückt, z. B. Wassertransport, Kommunalarbeiten, Straßenreinigung oder Brandsicherheitswache.
+  - „Hierfür erfolgt seitens der Leitstelle keine Alarmierung.“ Die Feuerwehr meldet das Ausrücken per Funk an die Leitstelle (Status 11 – Sprechwunsch, Kanal 2).
+  - Der Disponent legt den Einsatz dann im Einsatzleitsystem an. Die Daten gehen an FWEI und erscheinen dort als aktueller Einsatz.
+- **(A · sicher)** Einsätze gehen immer an **alle Logins** der Feuerwehr, also auch an den in der App eingebetteten Login [N11].
+- **(B · wahrscheinlich)** Der T0 vom 05.12.2026 war so ein manueller Einsatz.
+- **Folge für uns:** Bei manuellen Einsätzen gibt es nichts zu alarmieren, denn die ausrückende Mannschaft weiß schon Bescheid. Die Lücke betrifft vor allem die **Information der übrigen Mitglieder** und das **Einsatzarchiv**.
+
+### 8.3 Erlaubte Wege, nach Nutzen gereiht
+
+| Rang | Weg | Was die App dann kann | Aufwand / Kosten |
+|---|---|---|---|
+| 1 | **Alarm-E-Mail** von FWEI an eine Empfangsadresse der App. Wir müssen beim Support offen sagen, dass eine App die Mail einliest. | Signal „Neuer Einsatz in Einsatz Info“: Push an Mitglieder, Eintrag im Archiv, PDF der Karte. Ob Einsatzart und Adresse als Text mitkommen, ist **unbekannt**. Ob die Mail auch bei manuellen Einsätzen kommt, ist **unbekannt**. | Anfrage beim Support. Empfang gratis, entweder über Cloudflare Email Routing (nur mit eigener Domain bei Cloudflare) oder über ein eigenes Gratis-Postfach mit Google Apps Script (1–5 Minuten Verzögerung). App-Umbau ca. 1–2 Tage. |
+| 2 | **BlaulichtSMS-Infos** zusätzlich lesen. Bei manuellen Einsätzen schickt die FF selbst eine Info. | Der Einsatz erscheint sofort in der App, mit Push und Archiveintrag, solange jemand die Info schickt. | Kleine App-Änderung: Die App liest derzeit nur „alarms“, nicht „infos“ [N12]. Ob Infos SMS-Kosten verursachen, ist unbekannt. |
+| 3 | **Eingebettete Karte** als Quelle kennzeichnen. Das ist schon umgesetzt: Hinweis unter „Kein aktueller Alarm“. | Die Mitglieder wissen, wo solche Einsätze stehen. Die App selbst bemerkt sie nicht. | erledigt |
+| 4 | **Infoscreen am Rüsthaus-Monitor:** In FWEI wird eine HTTPS-Seite der App als Infoscreen eingetragen. Bei einem Einsatz schaltet FWEI selbst auf die Karte [N13]. | Der Monitor zeigt im Ruhezustand die App und bei einem Einsatz die Karte. Laut Code passiert das nur bei Einträgen vom Typ „alarm“; ob manuelle Einsätze diesen Typ haben, ist unbekannt. | Die App müsste eine eigene Seite für das Einbetten durch feuerwehr.einsatz.or.at freigeben. Derzeit verbietet sie jedes Einbetten. |
+| 5 | **CSV-Export der „Übersichtsliste“** mit dem Kommando-Login und Import ins Einsatzarchiv. Beides gibt es schon. | Ein vollständiges Archiv, auch mit manuellen Einsätzen. Das geht nur nachträglich, nicht live. | Händisch, mindestens vierteljährlich (der Kommando-Login zeigt ca. 3 Monate). Nur in der Desktop-Ansicht. |
+| 6 | **Lese-Schnittstelle anregen** beim FWEI-Team bzw. KLFV, z. B. Webhook oder JSON-Abruf für die eigene Feuerwehr. | Echte Einsatzdaten in Echtzeit, falls sie kommt. | Eine Anfrage (Punkt 3 der Mail unten). Ausgang offen. |
+| 7 | **Anfrage über den Dienstweg an die LAWZ:** BlaulichtSMS-Info bei manuellen Einsätzen? | Wie Rang 2, aber automatisch. | Eher unwahrscheinlich, weil manuelle Einsätze bewusst nicht alarmiert werden. |
+| 8 | **Öffentliche Einsatzübersicht** alarmierungen.feuerwehr-ktn.at nur verlinken. | Wenig: zeitverzögert, Zeiten gerundet, kein Einsatzort, nicht vollständig. | Als Alarmquelle ungeeignet. Nur verlinken, nicht automatisch auslesen [N14]. |
+
+**Einsatzliste statt Karte einbetten (geprüft im Programmcode, nicht ausprobiert):**
+- Die Web-App kennt die Seite „Liste“ unter dem Sprungziel `#navList` [N8].
+- Die Ansichts-Konfiguration `c=` hat ein Feld `hp` für die Startseite [N8]. Damit ließe sich die offizielle Liste genauso einbetten wie die Karte, z. B. als Umschalter „Karte | Liste“ im Live-Reiter.
+- Die Daten liest die App dabei nicht. Es bleibt die offizielle Oberfläche, wie bei der Karte.
+- Ob die Einbettung erwünscht ist, fragt Punkt 4 der Mail unten.
+
+### 8.4 Was nicht erlaubt bzw. nicht sinnvoll ist
+
+- **Interne FWEI-Abfragen** (`/list`, `/activeAlert`, Echtzeitverbindung) vom App-Server aus mit Mannschafts- oder Kommando-Zugang abfragen:
+  - Diese Abfragen sind undokumentiert und nicht für Dritte freigegeben.
+  - Laut Nutzungsbedingungen Punkt 6 sind Zugangsdaten vertraulich und dürfen nicht an Dritte gehen [N15].
+  - Die Daten können Name und Telefonnummer des Anrufers enthalten [N8].
+- Die **iPhone-Durchleitung** (fwei.…pages.dev) so erweitern, dass sie Einsatzdaten mitliest oder speichert. Ebenso wenig darf ein Skript den Inhalt der eingebetteten Seite auslesen.
+- **Fahrzeug-, Funktionärs- oder Dienststellen-Logins** in App, Server oder Monitor verwenden, oder **Status an FWEI bzw. LAWZ** senden [N11][N16].
+- Den abgekündigten **Login-Code** weitergeben oder öffentlich ablegen [N16]. Login-Codes durchprobieren, Bot-Schutz umgehen oder Formulare automatisch absenden.
+- Die **öffentliche Einsatzübersicht** automatisch auslesen, oder sie ohne schriftliche Erlaubnis von KLFV bzw. LAWZ einbetten [N14].
+- Die Adresse eines bestehenden **Alarmdruckers** ohne Wissen des Supports auf die App umleiten.
+- **Nicht sinnvoll:**
+  - Ein Drittsystem dazwischenschalten (z. B. Alamos FE2, DIVERA 24/7, Fireboard): Es kostet Lizenzen und hätte auch nur die Alarm-E-Mail als Quelle.
+  - Das PDF im Cloudflare-Worker auswerten: Im Gratis-Tarif sind es nur 10 ms Rechenzeit pro Anfrage.
+
+### 8.5 Anfrage an den Support – fertig zum Absenden
+
+Absender ist die offizielle KLFV-Adresse der FF (OFK…@feuerwehr-ktn.at). Private Adressen nimmt das Team nicht an [N7]. Die Mail ergänzt die Anfrage in Kapitel 6; beide lassen sich zusammen schicken.
+
+> **An:** support@einsatz.or.at
+> **Betreff:** FF Sirnitz – Bitte um Alarm-E-Mail an unsere vereinsinterne App und Frage nach einer Schnittstelle
+>
+> Liebes FWEI-Team Kärnten,
+>
+> wir, die Freiwillige Feuerwehr Sirnitz (Gemeinde Albeck, Bezirk Feldkirchen), nutzen Feuerwehr Einsatz Info täglich – vielen Dank für eure ehrenamtliche Arbeit!
+>
+> Wir betreiben eine vereinsinterne Web-App, die nur angemeldete Mitglieder unserer Feuerwehr nutzen können. Sie zeigt oben den aktuellen Alarm über die offizielle Dashboard-Schnittstelle von BlaulichtSMS. Darunter ist eure Einsatzkarte mit unserem Mannschafts-Login eingebettet. Manuelle Einsätze ohne Alarmierung im Sinne des Arbeitsbehelfs Statusmeldesystem kommen bei uns aber nur in FWEI an, etwa Wassertransport/Wasserversorgung (zuletzt am 05.12.2026 als „T0“). Unsere App bemerkt sie nicht und kann die übrigen Mitglieder nicht informieren.
+>
+> FWEI automatisch auslesen oder interne Schnittstellen nutzen wollen wir ausdrücklich nicht. Deshalb unsere Bitten und Fragen:
+>
+> 1. **Alarm-E-Mail:** Könnt ihr für die FF Sirnitz die Alarm-Email-Funktion (Einsatzkarte als PDF) zusätzlich an [Empfangsadresse der App] einrichten? Ein bestehender Alarmdrucker soll unverändert bleiben. Unsere App empfängt die Mail automatisch und schickt unseren Mitgliedern nur die Nachricht „Neuer Einsatz in Einsatz Info“ mit Verweis auf die Karte. Ein Exemplar pro Einsatz genügt. Wenn es für euch einfacher ist, gern auf einem eigenen Login nur für diesen Zweck.
+> 2. **Fragen dazu:**
+>    a) Kommt die Alarm-E-Mail auch bei manuellen Einsätzen ohne Alarmierung, bei „T0“ bzw. Alarmstufe 0, bei von Hand angelegten Einsätzen und bei Übungen?
+>    b) Was enthält die Mail (Betreff, Text, PDF)? Steht im PDF lesbarer Text wie Einsatzart und Adresse, oder ist es nur ein Kartenbild? Sind Anruferdaten enthalten?
+>    c) Welche Absenderadresse verwendet ihr heute?
+>    d) Ist es für euch und den KLFV in Ordnung, dass eine vereinsinterne App die Mail automatisch verarbeitet? Wir würden nur Zeitpunkt, Einsatzart und Ort speichern, keine Anruferdaten, und sie nur unseren eigenen Mitgliedern zeigen.
+>    e) Könnt ihr uns nach der Einrichtung eine Testmail schicken, oder dürfen wir mit unserem Kommando-Login einen Übungseinsatz anlegen?
+> 3. **Schnittstelle:** Gibt es eine offizielle Möglichkeit, neue Einsätze der eigenen Feuerwehr maschinenlesbar zu erhalten, z. B. per Webhook oder JSON-Abruf? Oder ist so etwas geplant? Wir würden gern testen und unterstützen. Falls darüber die LAWZ bzw. der KLFV entscheidet, sagt uns bitte, an wen wir uns wenden sollen.
+> 4. **Einbettung und Zugang:**
+>    - Eure Mannschaftsansicht (Karte, eventuell auch die Liste) ist in unserer App nur für angemeldete Mitglieder eingebettet.
+>    - Auf iPhones leiten wir sie über eine eigene Subdomain unserer App durch, weil Safari die Anmeldung in eingebetteten fremden Seiten sonst blockiert. Wir lesen dabei keine Daten aus und speichern nichts.
+>    - Passt das für euch?
+>    - Außerdem bitten wir um neue Zugangsdaten (Benutzername und Passwort) für unseren Mannschafts-Login, weil der Login-Code abgekündigt ist. Den bisherigen Code betrachten wir als nicht mehr vertraulich.
+>
+> Uns ist bewusst, dass FWEI die Alarmierung und Rückmeldung über die LAWZ nicht ersetzt. Unsere App ist nur eine Zusatzinformation für die Mitglieder.
+>
+> Für Rückfragen erreicht ihr mich unter [Telefonnummer].
+>
+> Kameradschaftliche Grüße
+> [Name], [Funktion]
+> Freiwillige Feuerwehr Sirnitz
+
+### 8.6 Offene Fragen
+
+- Kommt die Alarm-E-Mail auch bei manuellen Einsätzen, Alarmstufe 0, von Hand angelegten Einsätzen und Übungen? Was steht in Betreff, Text und PDF? Ist der Absender noch alarm@einsatz.or.at (2018 nur angekündigt)? Gehen mehrere Adressen je Login? (unbekannt, nur Support oder Testmail klärt das)
+- Hat die FF eine eigene Domain, die zu Cloudflare umziehen kann? Sonst bleibt für den Empfang nur das Gratis-Postfach mit Google Apps Script.
+- Wie lange ist ein Einsatz im Mannschafts-Login sichtbar? Die Kärntner FAQ nennt 12 h, die Präsentation 4 h. Der Wert ist je Login einstellbar.
+- Verursachen BlaulichtSMS-Infos im Tarif der FF Kosten?
+- Wechselt der FWEI-Infoscreen auch bei manuellen Einsätzen auf die Karte?
+
+### 8.7 Quellen zu Kapitel 8 (abgerufen am 05.12.2026)
+
+- N1. 12. Supportinfo (Okt. 2019, LAWZ 3.0) – https://www.einsatz.or.at/wp-content/uploads/2019/10/FWEI-12.Supportinfo.pdf
+- N2. 14. Supportinfo (Apr. 2020, Leitstellenverbund) – https://www.einsatz.or.at/wp-content/uploads/2020/04/FWEI-14.Supportinfo.pdf
+- N3. 1. Supportinfo Kärnten (Dez. 2016) – https://www.einsatz.or.at/wp-content/uploads/2016/12/FWEI-Kaernten-01.-Supportinfo_Dez16.pdf
+- N4. 8. Supportinfo (März 2018, Alarmdrucker) – https://www.einsatz.or.at/wp-content/uploads/2018/03/FWEI-08.Supportinfo.pdf
+- N5. 15. Supportinfo (2021) – https://www.einsatz.or.at/wp-content/uploads/2021/06/FWEI-15.Supportinfo.pdf
+- N6. Präsentation FWEI Kärnten (2023) – https://www.einsatz.or.at/fwei_praesentation_kurz.pdf
+- N7. Aktivierungsanfrage – https://www.einsatz.or.at/aktivierungsanfrage-fuer-fwei/
+- N8. Programmcode der Web-App – https://feuerwehr.einsatz.or.at/dist/js/app-a06a6f27.js
+- N9. Salzburg, E-Mail-Schnittstelle – https://support.feuerwehreinsatz.info/2021/05/05/was-ist-die-e-mail-schnittstelle-was-ist-der-unterschied-zu-sms-uebertragung/
+- N10. Oberösterreich, ELIS → FWEI – https://support.feuerwehreinsatz.info/2024/10/21/schnittstelle-ooe-oberoesterreich/
+- N11. Arbeitsbehelf FWEI-Statusmeldesystem V1.1 (Kap. 5.2, 7.2) – https://www.einsatz.or.at/wp-content/uploads/2025/12/Arbeitsbehelf-FWEI-Statusmeldesystem-Version-1.1-1.pdf
+- N12. BlaulichtSMS Dashboard-API – https://github.com/blaulichtSMS/docs/blob/master/dashboard_api_v1.md
+- N13. FAQ FWEI Kärnten (Infoscreen, Sichtdauer) – https://www.einsatz.or.at/faqs/
+- N14. Nutzungshinweise öffentliche Einsatzübersicht – https://alarmierungen.feuerwehr-ktn.at/termsOfUse.html
+- N15. Nutzungsbedingungen FWEI Kärnten – https://www.einsatz.or.at/allgemeine-nutzungsbedingungen/
+- N16. 16. Supportinfo (Juli 2021, Login-Code) – https://www.einsatz.or.at/wp-content/uploads/2021/07/FWEI-16.Supportinfo.pdf
+- Cloudflare Email Routing – https://developers.cloudflare.com/email-routing/email-workers/ und https://developers.cloudflare.com/email-routing/limits/
+- Google Apps Script, Kontingente – https://developers.google.com/apps-script/guides/services/quotas
