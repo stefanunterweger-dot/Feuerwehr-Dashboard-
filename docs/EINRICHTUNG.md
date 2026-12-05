@@ -191,7 +191,10 @@ in der BlaulichtSMS-App.
    - `BLAULICHTSMS_CUSTOMER_ID` = Kundennummer
    - `BLAULICHTSMS_USERNAME` = Benutzername
    - `BLAULICHTSMS_PASSWORD` = Passwort
-4. **Deployments → ⋯ → Retry deployment.** Danach erscheint im Live-Tab „Kein aktueller Einsatz“ bzw. der Einsatz.
+4. **Deployments → ⋯ → Retry deployment.** Danach erscheint im Live-Tab „Kein aktueller Alarm“ bzw. der Einsatz.
+   Hinweis: Oben stehen nur Alarme aus BlaulichtSMS. Einsätze, die die LAWZ ohne BlaulichtSMS-Alarm in
+   Feuerwehr Einsatz Info einträgt (z. B. ein Wassertransport), zeigt nur die Einsatzkarte darunter – ins
+   Einsatzarchiv kommen sie über den Import der Einsatz-Info-Liste (CSV).
 
 Telefonnummern aus BlaulichtSMS werden nicht angezeigt – nur Namen, Funktion und Rückmeldung, und nur für
 registrierte Kameraden.

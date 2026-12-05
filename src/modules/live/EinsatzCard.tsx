@@ -52,8 +52,12 @@ const targetOf = (a: Alarm): Place | string | null => {
  * Aktueller Einsatz aus BlaulichtSMS: Alarmtext, Einsatzort, Rückmeldungen.
  * Alarmiert wird weiterhin über BlaulichtSMS – hier nur die Übersicht.
  * onActiveChange: meldet der Live-Seite, ob gerade ein Einsatz läuft (dann tritt das Navi-Formular zurück).
+ * mapBelow: darunter steht die Einsatzkarte von Feuerwehr Einsatz Info (LAWZ) – Einsätze, die ohne BlaulichtSMS-Alarm
+ * eingetragen werden (z. B. ein Wassertransport), stehen nur dort. Deshalb heißt es hier „Kein aktueller Alarm“.
  */
-export function EinsatzCard({ navigateTo, onActiveChange }: { navigateTo: (p: Place) => void; onActiveChange?: (active: boolean) => void }) {
+export function EinsatzCard({ navigateTo, onActiveChange, mapBelow }: {
+  navigateTo: (p: Place) => void; onActiveChange?: (active: boolean) => void; mapBelow?: boolean;
+}) {
   const toError = useApiError();
   const { me } = useAuth();
   const [status, setStatus] = useState<EinsatzStatus | null>(null);
@@ -91,9 +95,15 @@ export function EinsatzCard({ navigateTo, onActiveChange }: { navigateTo: (p: Pl
       <div className="card calm">
         <span className="calm-icon"><ShieldCheck /></span>
         <div className="grow" style={{ flex: 1, minWidth: 0 }}>
-          <div className="calm-title">Kein aktueller Einsatz</div>
+          <div className="calm-title">Kein aktueller Alarm</div>
           {latest && (
-            <div className="calm-sub">Letzter Alarm: <b className="num">{formatDateTime(latest.date)}</b> – {latest.text.split('\n')[0]}</div>
+            <div className="calm-sub">Letzter BlaulichtSMS-Alarm: <b className="num">{formatDateTime(latest.date)}</b> – {latest.text.split('\n')[0]}</div>
+          )}
+          {mapBelow && (
+            <div className="calm-sub calm-note">
+              <Info aria-hidden="true" />
+              <span>Einsätze, die ohne BlaulichtSMS-Alarm eingetragen werden (z. B. von der LAWZ), stehen nur in der Einsatzkarte unten.</span>
+            </div>
           )}
           {error && <div className="calm-sub">{error}</div>}
         </div>

@@ -128,7 +128,7 @@ export function LivePage({ navigateTo }: PageProps) {
 
       <InstallBanner />
       <Mitteilungen />
-      <EinsatzCard navigateTo={navigateTo} onActiveChange={setAlarmActive} />
+      <EinsatzCard navigateTo={navigateTo} onActiveChange={setAlarmActive} mapBelow={!!liveUrl} />
 
       {alarmActive ? (
         <details className="card">

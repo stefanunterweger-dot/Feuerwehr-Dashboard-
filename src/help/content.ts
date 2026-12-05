@@ -10,7 +10,9 @@ export const HELP: HelpTopic[] = [
     id: "live", title: "Live",
     items: [
       { q: "Was sehe ich im Reiter „Live“?",
-        a: "Von oben nach unten: Nachrichten der Administratoren, den aktuellen Einsatz aus BlaulichtSMS (sonst „Kein aktueller Einsatz“ mit dem letzten Alarm), die Adress-Navigation und die Einsatzkarte von Feuerwehr Einsatz Info. Die Einsatzanzeige aktualisiert sich alle 30 Sekunden von selbst, ein Einsatz bleibt 6 Stunden ab Alarmierung stehen." },
+        a: "Von oben nach unten: Nachrichten der Administratoren, den aktuellen Einsatz aus BlaulichtSMS (sonst „Kein aktueller Alarm“ mit dem letzten BlaulichtSMS-Alarm), die Adress-Navigation und die Einsatzkarte von Feuerwehr Einsatz Info. Die Einsatzanzeige aktualisiert sich alle 30 Sekunden von selbst, ein Einsatz bleibt 6 Stunden ab Alarmierung stehen." },
+      { q: "Oben steht „Kein aktueller Alarm“, die Einsatzkarte zeigt aber einen Einsatz – warum?",
+        a: "Oben stehen nur Alarme aus BlaulichtSMS. Die Einsatzkarte unten kommt von Feuerwehr Einsatz Info mit den Daten der Landesalarm- und Warnzentrale (LAWZ). Einsätze, die die LAWZ ohne BlaulichtSMS-Alarm für uns einträgt (z. B. einen Wassertransport), siehst du deshalb nur unten in der Karte. Ob es einen Alarm gab, zeigt dir die BlaulichtSMS-App." },
       { q: "Wie melde ich mich zum Einsatz zurück?",
         a: "Nicht in dieser App, sondern wie gewohnt in der BlaulichtSMS-App. Verlangt der Alarm eine Rückmeldung, siehst du hier unter „Rückmeldungen“, wie viele „kommen“, „nicht“ kommen oder noch „offen“ sind. „Wer kommt?“ klappt die Liste mit allen Namen, Funktionen und Antworten auf." },
       { q: "Wie navigiere ich zum Einsatzort?",
