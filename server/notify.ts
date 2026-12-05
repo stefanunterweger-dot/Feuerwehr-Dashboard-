@@ -35,12 +35,15 @@ export interface Payload {
 }
 
 /** Anweisung: Nachricht für alle Abos der Zielgruppen einreihen (leer = alle aktiven Mitglieder).
- *  Mit guard nur, wenn die Termin-Erinnerung genau mit diesem Zeitstempel als erledigt markiert ist (für Batches). */
+ *  Mit guard nur, wenn die Termin-Erinnerung genau mit diesem Zeitstempel als erledigt markiert ist (für Batches)
+ *  und der Termin nicht „nur im Kalender“ steht. */
 export function enqueueStatement(db: D1Database, groups: string[], payload: Payload, guard?: { eventId: string; at: number }): D1PreparedStatement {
   const now = Date.now();
   const json = JSON.stringify(payload);
-  const guardSql = guard ? `EXISTS (SELECT 1 FROM event_push WHERE event_id = ? AND reminder_at = ?)` : '';
-  const guardVals = guard ? [guard.eventId, guard.at] : [];
+  const guardSql = guard
+    ? `EXISTS (SELECT 1 FROM event_push WHERE event_id = ? AND reminder_at = ?) AND NOT EXISTS (SELECT 1 FROM event_silent WHERE event_id = ?)`
+    : '';
+  const guardVals = guard ? [guard.eventId, guard.at, guard.eventId] : [];
   return groups.length
     ? db.prepare(
       `INSERT INTO push_queue (sub_id, payload, next_at)

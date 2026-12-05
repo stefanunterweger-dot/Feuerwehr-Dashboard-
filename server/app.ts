@@ -1105,6 +1105,10 @@ const toEvent = (r: EventRow, groups: string[] = []): EventItem => ({
   id: r.id, title: r.title, category: r.category, startsAt: r.starts_at, endsAt: r.ends_at, allDay: !!r.all_day,
   location: r.location, description: r.description, groups, silent: !!r.silent, createdBy: r.created_by, updatedAt: r.updated_at,
 });
+/** Noch nicht verschickte Erinnerungen und „Termin geändert“-Nachrichten eines Termins verwerfen
+ *  (Termin gelöscht oder auf „nur im Kalender“ gestellt). Die ID ist hex – keine LIKE-Platzhalter. */
+const dropQueuedStmt = (db: D1Database, id: string) =>
+  db.prepare(`DELETE FROM push_queue WHERE payload LIKE ?`).bind(`%"tag":"event-${id}"%`);
 /** „Nur im Kalender“ (niemand wird benachrichtigt) setzen oder aufheben */
 const silentStmt = (db: D1Database, id: string, silent: boolean) => silent
   ? db.prepare(`INSERT OR IGNORE INTO event_silent (event_id) VALUES (?)`).bind(id)
@@ -1246,6 +1250,7 @@ app.put('/events/:id', requireAdmin, async c => {
       ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
     ] : []),
     ...(silentIn === null ? [] : [silentStmt(c.env.DB, id, silentIn)]),
+    ...(silentIn ? [dropQueuedStmt(c.env.DB, id)] : []),
     markReminder(c.env.DB, id, e.startsAt, await getRemindDays(c.env.DB)),
   ]);
   const silent = silentIn ?? !!(await c.env.DB.prepare(`SELECT 1 AS x FROM event_silent WHERE event_id = ?`).bind(id).first());
@@ -1260,6 +1265,7 @@ app.delete('/events/:id', requireAdmin, async c => {
     c.env.DB.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM event_silent WHERE event_id = ?`).bind(id),
+    dropQueuedStmt(c.env.DB, id),
     c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
@@ -1276,6 +1282,7 @@ const planDeleteStmts = (db: D1Database, ids: string[]) => ids.flatMap(id => [
   db.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
   db.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
   db.prepare(`DELETE FROM event_silent WHERE event_id = ?`).bind(id),
+  dropQueuedStmt(db, id),
   db.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
 ]);
 

@@ -254,7 +254,7 @@ function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDe
           <div className="kv"><span className="k"><Clock size={14} /> Wann</span><span className="v">{fmtDate.format(e.startsAt)}<br />{timeText(e)}</span></div>
           {e.location && <div className="kv"><span className="k"><MapPin size={14} /> Wo</span><span className="v">{e.location}</span></div>}
           <div className="kv"><span className="k"><Users size={14} /> Für</span><span className="v">{who || 'Alle (Gesamtmannschaft)'}</span></div>
-          {e.silent && <div className="kv"><span className="k"><BellOff size={14} /> Erinnerung</span><span className="v">keine – steht nur im Kalender</span></div>}
+          {e.silent && <div className="kv"><span className="k"><BellOff size={14} /> Erinnerung</span><span className="v">keine – nur zur Info eingetragen</span></div>}
         </div>
         {e.description && <div className="explain prose">{e.description}</div>}
         <div className="btn-row">
