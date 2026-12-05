@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, CalendarPlus, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Navigation, Pencil, Plus, Printer, Trash2, Users } from 'lucide-react';
+import { Bell, BellOff, CalendarPlus, ChevronLeft, ChevronRight, Clock, Copy, MapPin, Navigation, Pencil, Plus, Printer, Trash2, Users } from 'lucide-react';
 import { EVENT_CATEGORIES, type EventItem, type Group } from '../../../shared/types';
 import { pushState, enablePush, type PushState } from '../../lib/push';
 import { api, getCached } from '../../lib/api';
@@ -197,6 +197,7 @@ export function TerminePage() {
                       <span className={catClass(e.category)}>{e.category}</span>
                       {soon && <span className="soon">{soon}</span>}
                       {who && <span className="group-chip" title={who}><Users aria-hidden="true" /><span>{who}</span></span>}
+                      {e.silent && <span className="group-chip" title="Nur im Kalender – niemand wird benachrichtigt"><BellOff aria-hidden="true" /><span>ohne Erinnerung</span></span>}
                     </div>
                   </span>
                   <ChevronRight className="chev" />
@@ -253,6 +254,7 @@ function EventSheet({ event: e, who, isAdmin, onClose, onEdit, onDuplicate, onDe
           <div className="kv"><span className="k"><Clock size={14} /> Wann</span><span className="v">{fmtDate.format(e.startsAt)}<br />{timeText(e)}</span></div>
           {e.location && <div className="kv"><span className="k"><MapPin size={14} /> Wo</span><span className="v">{e.location}</span></div>}
           <div className="kv"><span className="k"><Users size={14} /> Für</span><span className="v">{who || 'Alle (Gesamtmannschaft)'}</span></div>
+          {e.silent && <div className="kv"><span className="k"><BellOff size={14} /> Erinnerung</span><span className="v">keine – steht nur im Kalender</span></div>}
         </div>
         {e.description && <div className="explain prose">{e.description}</div>}
         <div className="btn-row">
@@ -300,12 +302,21 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
   const [description, setDescription] = useState(tpl?.description ?? '');
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [audienceIds, setAudienceIds] = useState<string[]>(tpl?.groups ?? []);
+  // keine Gruppe gewählt (auch „Alle“ nicht) = nur im Kalender: alle sehen den Termin, niemand wird benachrichtigt
+  const [silent, setSilent] = useState(!!tpl?.silent && !tpl.groups?.length);
   const [notifyNow, setNotifyNow] = useState(false);
   const [remindDays, setRemindDays] = useState(4);
   useEffect(() => {
     api.get<{ remindDays: number }>('/push/status').then(r => setRemindDays(r.remindDays)).catch(() => {});
   }, []);
-  const toggleAudience = (id: string) => setAudienceIds(list => (list.includes(id) ? list.filter(x => x !== id) : [...list, id]));
+  const toggleAudience = (id: string) => {
+    const next = audienceIds.includes(id) ? audienceIds.filter(x => x !== id) : [...audienceIds, id];
+    setAudienceIds(next);
+    setSilent(!next.length); // letzte Gruppe abgewählt → keine Gruppe
+  };
+  const allSelected = !silent && !audienceIds.length;
+  // „Alle“ antippen: an ↔ aus (aus = keine Gruppe, nur im Kalender)
+  const toggleAll = () => { setAudienceIds([]); setSilent(allSelected); };
   // "Bis" folgt automatisch dem Jahresende des ersten Termins, bis man es selbst ändert
   const [untilInput, setUntilInput] = useState<string | null>(null);
   const until = untilInput ?? (date ? `${date.slice(0, 4)}-12-31` : '');
@@ -332,12 +343,12 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
     if (repeat !== 'none' && starts.length > 1 && !confirm(`${starts.length} Termine anlegen (${repeatLabel(repeat, new Date(startsAt))})?`)) return;
     setBusy(true);
     try {
-      const payload = { title, category, allDay, startsAt, endsAt, location, description, groups: audienceIds, notifyNow };
+      const payload = { title, category, allDay, startsAt, endsAt, location, description, groups: silent ? [] : audienceIds, silent, notifyNow: notifyNow && !silent };
       const r = editId ? await api.put<{ notified?: number }>(`/events/${editId}`, payload)
         : repeat !== 'none' ? await api.post<{ notified?: number }>('/events/series', { ...payload, starts })
           : await api.post<{ notified?: number }>('/events', payload);
       const n = r?.notified ?? 0;
-      onSaved(!notifyNow ? undefined
+      onSaved(!notifyNow || silent ? undefined
         : n > 0 ? `Gespeichert – Benachrichtigung an ${n} ${n === 1 ? 'Gerät' : 'Geräte'} gesendet.`
           : 'Gespeichert – aber noch niemand aus dieser Zielgruppe hat Benachrichtigungen eingeschaltet (bzw. der Termin liegt in der Vergangenheit).');
     } catch (err) {
@@ -409,18 +420,26 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
         <div className="field">
           <label>Für wen?</label>
           <div className="chips">
-            <button type="button" className="chip" aria-pressed={!audienceIds.length} onClick={() => setAudienceIds([])}>Alle</button>
+            <button type="button" className="chip" aria-pressed={allSelected} onClick={toggleAll}>Alle</button>
             {groups.map(g => (
               <button key={g.id} type="button" className="chip" aria-pressed={audienceIds.includes(g.id)} onClick={() => toggleAudience(g.id)}>{g.name}</button>
             ))}
           </div>
-          <span className="small muted">
-            {!audienceIds.length
-              ? 'Alle sehen den Termin und bekommen die Benachrichtigungen.'
-              : audienceIds.some(id => groups.find(g => g.id === id)?.public)
-                ? 'Alle sehen den Termin und bekommen die Benachrichtigungen (diese Gruppe ist für alle sichtbar).'
-                : 'Nur diese Gruppen sehen den Termin und bekommen die Benachrichtigungen (dazu alle Administratoren).'}
-          </span>
+          {silent ? (
+            <span className="small silent-hint" role="status">
+              <BellOff aria-hidden="true" />
+              <span><b>Keine Gruppe gewählt – nur im Kalender.</b> Alle sehen den Termin, aber niemand bekommt eine
+                Benachrichtigung (keine Erinnerung, kein Push).</span>
+            </span>
+          ) : (
+            <span className="small muted">
+              {!audienceIds.length
+                ? 'Alle sehen den Termin und bekommen die Benachrichtigungen. Nochmals auf „Alle“ tippen = keine Gruppe (nur im Kalender, ohne Benachrichtigung).'
+                : audienceIds.some(id => groups.find(g => g.id === id)?.public)
+                  ? 'Alle sehen den Termin und bekommen die Benachrichtigungen (diese Gruppe ist für alle sichtbar).'
+                  : 'Nur diese Gruppen sehen den Termin und bekommen die Benachrichtigungen (dazu alle Administratoren).'}
+            </span>
+          )}
         </div>
 
         <div className="field"><label htmlFor="ev-loc">Ort</label>
@@ -430,14 +449,14 @@ function EditSheet({ editing, groups, onClose, onSaved }: { editing: Editing; gr
           <textarea id="ev-desc" className="input" rows={4} value={description} onChange={e => setDescription(e.target.value)} maxLength={2000}
             placeholder="z. B. Treffpunkt, Ausrüstung, Ansprechperson" />
         </div>
-        <div className="card inset stack" style={{ gap: 6 }}>
+        {!silent && <div className="card inset stack" style={{ gap: 6 }}>
           <label className="check"><input type="checkbox" checked={notifyNow} onChange={e => setNotifyNow(e.target.checked)} />
             <span><b>Push sofort versenden</b>{editId ? ' (Änderung mitteilen)' : ''}</span></label>
           <span className="small muted">
             Automatisch erinnert die App {remindDays} {remindDays === 1 ? 'Tag' : 'Tage'} vor dem Termin.
             Liegt der Termin näher, gibt es nur die sofortige Benachrichtigung (falls angehakt).
           </span>
-        </div>
+        </div>}
         <div className="msg error">{error}</div>
         <button className="btn" disabled={busy}>
           {busy ? 'Speichert …' : repeat !== 'none' && !editId ? `${starts.length} Termine speichern` : 'Speichern'}

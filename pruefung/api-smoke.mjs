@@ -760,6 +760,31 @@ await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit ein
   assert.equal(series.data.created, 2);
   assert.equal(series.data.notified, 2, 'eine Nachricht für die ganze Serie (1. Zug sehen alle → an alle)');
 
+  // keine Gruppe gewählt = nur im Kalender: alle sehen den Termin, niemand wird benachrichtigt
+  const cal = await admin('POST', '/events', { title: 'Nur Kalender', category: 'Sonstiges', startsAt: soon, groups: [], silent: true, notifyNow: true });
+  assert.equal(cal.status, 200, JSON.stringify(cal.data));
+  assert.equal(cal.data.notified, 0, 'nur im Kalender: kein Sofort-Push');
+  const calOf = async () => (await maxNow('GET', '/events')).data.find(e => e.id === cal.data.id);
+  assert.deepEqual([(await calOf())?.silent, (await calOf())?.groups], [true, []], 'Kameraden sehen den Termin, ohne Benachrichtigung');
+  assert.equal((await admin('PUT', '/events/' + cal.data.id, { title: 'Nur Kalender', startsAt: soon, groups: [], notifyNow: true })).data.notified, 0,
+    'ältere App ohne Angabe: bleibt nur im Kalender');
+  assert.equal((await calOf()).silent, true);
+  assert.equal((await admin('PUT', '/events/' + cal.data.id, { title: 'Nur Kalender', startsAt: soon, groups: ['atemschutz'], silent: true, notifyNow: true })).data.notified, 1,
+    'mit Zielgruppe wird wieder benachrichtigt – „nur im Kalender“ gibt es nur ohne Gruppe');
+  assert.equal((await calOf()).silent, false);
+  assert.equal((await admin('PUT', '/events/' + cal.data.id, { title: 'Nur Kalender', startsAt: soon, groups: [], silent: true, notifyNow: true })).data.notified, 0);
+  assert.equal((await admin('PUT', '/events/' + cal.data.id, { title: 'Nur Kalender', startsAt: soon, groups: [], silent: false, notifyNow: true })).data.notified, 2,
+    'wieder „Alle“ → alle mit Abo');
+  await admin('PUT', '/events/' + cal.data.id, { title: 'Nur Kalender', startsAt: soon, groups: [], silent: true });
+  assert.equal((await admin('POST', '/events', { title: 'Gruppe still?', startsAt: soon, groups: ['atemschutz'], silent: true, notifyNow: true })).data.notified, 1,
+    'mit Gruppe wird „silent“ ignoriert');
+  const calSeries = await admin('POST', '/events/series', { title: 'Stille Serie', startsAt: later + 3600000, starts: [later + 3600000, later + 8 * 86400000], groups: [], silent: true, notifyNow: true });
+  assert.deepEqual([calSeries.data.created, calSeries.data.notified], [2, 0], 'Serie nur im Kalender: kein Push');
+  for (const e of (await admin('GET', '/events')).data.filter(e => e.title === 'Stille Serie' || e.title === 'Gruppe still?')) {
+    if (e.title === 'Stille Serie') assert.equal(e.silent, true);
+    assert.equal((await admin('DELETE', '/events/' + e.id)).status, 200);
+  }
+
   assert.equal((await maxNow('PUT', '/admin/push-settings', { remindDays: 3 })).status, 403);
   assert.equal((await admin('PUT', '/admin/push-settings', { remindDays: 0 })).status, 400);
   assert.equal((await admin('PUT', '/admin/push-settings', { remindDays: 3 })).status, 200);
@@ -769,7 +794,7 @@ await step('Benachrichtigungen: Abo, Zielgruppen, sofort senden, Vorlaufzeit ein
   assert.equal((await anon('POST', '/cron/run', {})).status, 403, 'Wecker nur mit Schlüssel');
   assert.equal((await maxNow('DELETE', '/push/subscribe')).status, 200);
   assert.equal((await maxNow('GET', '/push/status')).data.subscribed, false);
-  for (const id of [as.data.id, all.data.id, quiet.data.id]) assert.equal((await admin('DELETE', '/events/' + id)).status, 200);
+  for (const id of [as.data.id, all.data.id, quiet.data.id, cal.data.id]) assert.equal((await admin('DELETE', '/events/' + id)).status, 200);
 });
 
 await step('Übungsplan: Admin lädt PDF je Jahr hoch, Kameraden sehen nur das aktuelle Jahr', async () => {

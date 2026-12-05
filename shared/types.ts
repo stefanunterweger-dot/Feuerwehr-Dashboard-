@@ -244,6 +244,9 @@ export interface EventItem {
   description: string;
   /** Zielgruppen (leer = alle) */
   groups: string[];
+  /** nur im Kalender: keine Zielgruppe gewählt → alle sehen den Termin, niemand wird benachrichtigt
+   *  (keine Erinnerung, kein Sofort-Push). Fehlt beim Ändern = bleibt, wie es war (ältere App-Versionen). */
+  silent?: boolean;
   createdBy: string;
   updatedAt: number;
 }

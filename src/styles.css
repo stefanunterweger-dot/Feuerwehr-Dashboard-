@@ -783,6 +783,15 @@ ol.steps { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.7; col
 /* Termin bearbeiten: Datum breiter, Uhrzeit daneben (auch „07:00 PM“ hat Platz); ganztägig nur Datum */
 .date-time-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; align-items: end; }
 .date-time-row > :only-child { grid-column: 1 / -1; }
+/* iPhone: Datums- und Uhrzeitfelder haben sonst eine feste Eigenbreite und ragen über den Rand */
+input[type='date'].input, input[type='time'].input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+input[type='date'].input::-webkit-date-and-time-value, input[type='time'].input::-webkit-date-and-time-value { text-align: left; }
+/* Termin ohne Zielgruppe: nur im Kalender, ohne Benachrichtigung */
+.silent-hint {
+  display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-md);
+  background: var(--warning-tint); color: var(--text);
+}
+.silent-hint svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warning); }
 .soon { font: 700 12px/1 var(--font-cond); letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-ink); }
 
 /* Ansicht wählen: Segment-Schalter über die volle Breite (Kommende | Jahresplan | Übungsplan) */

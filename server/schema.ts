@@ -384,6 +384,12 @@ const MIGRATIONS: string[][] = [
      SELECT 'ausbildung', 'Ausbildung', COALESCE(MAX(sort), 0) + 1 FROM groups
      WHERE NOT EXISTS (SELECT 1 FROM groups WHERE lower(trim(name)) = 'ausbildung')`,
   ],
+  // „Nur im Kalender“: Termine ohne Zielgruppe, zu denen niemand benachrichtigt wird (keine Erinnerung, kein Sofort-Push)
+  [
+    `CREATE TABLE IF NOT EXISTS event_silent (
+      event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE
+    )`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;

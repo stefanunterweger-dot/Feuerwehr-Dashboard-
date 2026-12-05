@@ -17,6 +17,10 @@
   und 2. Zug** ist das von Anfang an eingeschaltet (wer im 1. Zug ist, sieht auch die Termine des 2. Zugs und umgekehrt;
   ohne Zuteilung sieht man die Termine für alle und beider Züge). Die Zuteilung pflegt ein Admin bei jedem Mitglied
   („Zuteilung“). Gruppen lassen sich im Admin-Bereich anlegen, umbenennen und löschen.
+- **Nur im Kalender (ohne Benachrichtigung):** Bei „Für wen?“ nochmals auf **Alle** tippen, sodass **keine Gruppe**
+  markiert ist („Keine Gruppe gewählt – nur im Kalender“). Dann sehen alle den Termin, aber **niemand** bekommt eine
+  Erinnerung oder einen Push – auch „Push sofort versenden“ entfällt. In der Liste steht beim Termin
+  „ohne Erinnerung“. Wird später wieder „Alle“ oder eine Gruppe gewählt, gelten die normalen Benachrichtigungen.
 - **An alle Administratoren** (Rolle Administrator – nicht die Gruppe Kommandantschaft), auf jedem ihrer Geräte mit
   eingeschalteten Benachrichtigungen:
   - **Zurücksetzung beantragt** (Kamerad hat neues Handy oder Daten vergessen) – zusätzlich per **E-Mail**, wenn

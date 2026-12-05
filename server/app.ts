@@ -1099,12 +1099,16 @@ app.delete('/members/:id', async c => {
 
 interface EventRow {
   id: string; title: string; category: string; starts_at: number; ends_at: number | null; all_day: number;
-  location: string; description: string; created_by: string; updated_at: number;
+  location: string; description: string; created_by: string; updated_at: number; silent?: number;
 }
 const toEvent = (r: EventRow, groups: string[] = []): EventItem => ({
   id: r.id, title: r.title, category: r.category, startsAt: r.starts_at, endsAt: r.ends_at, allDay: !!r.all_day,
-  location: r.location, description: r.description, groups, createdBy: r.created_by, updatedAt: r.updated_at,
+  location: r.location, description: r.description, groups, silent: !!r.silent, createdBy: r.created_by, updatedAt: r.updated_at,
 });
+/** „Nur im Kalender“ (niemand wird benachrichtigt) setzen oder aufheben */
+const silentStmt = (db: D1Database, id: string, silent: boolean) => silent
+  ? db.prepare(`INSERT OR IGNORE INTO event_silent (event_id) VALUES (?)`).bind(id)
+  : db.prepare(`DELETE FROM event_silent WHERE event_id = ?`).bind(id);
 
 /** Prüft und normalisiert die Eingaben eines Termins; Fehlertext oder Werte */
 function readEvent(b: Partial<EventItem>): string | Omit<EventItem, 'id' | 'createdBy' | 'updatedAt' | 'groups'> {
@@ -1127,7 +1131,8 @@ app.get('/events', async c => {
   const since = c.req.query('past') === '1' ? from - 365 * DAY : from;
   const to = Number(c.req.query('to')) || Number.MAX_SAFE_INTEGER;
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM events WHERE starts_at >= ? AND COALESCE(ends_at, starts_at) >= ? AND starts_at < ? ORDER BY starts_at LIMIT 1000`,
+    `SELECT e.*, EXISTS (SELECT 1 FROM event_silent s WHERE s.event_id = e.id) AS silent FROM events e
+     WHERE e.starts_at >= ? AND COALESCE(e.ends_at, e.starts_at) >= ? AND e.starts_at < ? ORDER BY e.starts_at LIMIT 1000`,
   ).bind(since - 62 * DAY, since, to).all<EventRow>(); // mehrtägige Termine bis 2 Monate; der Index begrenzt nach unten
   const { results: eg } = await c.env.DB.prepare(
     `SELECT g.event_id, g.group_id FROM event_groups g JOIN events e ON e.id = g.event_id
@@ -1154,6 +1159,7 @@ app.post('/events/series', requireAdmin, async c => {
   const e = readEvent(b);
   if (typeof e === 'string') return fail(c, 400, e);
   const groups = (await validGroups(c, b.groups)) ?? [];
+  const silent = !groups.length && b.silent === true; // nur im Kalender – niemand wird benachrichtigt
   const days = await getRemindDays(c.env.DB);
   const starts = Array.isArray(b.starts) ? [...new Set(b.starts.map(Number))].filter(n => Number.isFinite(n) && n > 0) : [];
   if (!starts.length) return fail(c, 400, 'Keine Termine in der Serie');
@@ -1169,11 +1175,12 @@ app.post('/events/series', requireAdmin, async c => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(id, e.title, e.category, s, duration === null ? null : s + duration, e.allDay ? 1 : 0, e.location, e.description, by, now, now),
       ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+      ...(silent ? [silentStmt(c.env.DB, id, true)] : []),
       markReminder(c.env.DB, id, s, days),
     ];
   }));
   let notified = 0;
-  if (b.notifyNow) {
+  if (b.notifyNow && !silent) {
     const first = Math.min(...starts);
     notified = await enqueue(c.env.DB, eventAudience(groups, await readPublicGroups(c.env.DB)), {
       title: `Neue Termine: ${e.title}`,
@@ -1202,6 +1209,7 @@ app.post('/events', requireAdmin, async c => {
   const e = readEvent(b);
   if (typeof e === 'string') return fail(c, 400, e);
   const groups = (await validGroups(c, b.groups)) ?? [];
+  const silent = !groups.length && b.silent === true; // nur im Kalender – niemand wird benachrichtigt
   const id = randomHex(8);
   const now = Date.now();
   await c.env.DB.batch([
@@ -1210,9 +1218,10 @@ app.post('/events', requireAdmin, async c => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id, e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, c.get('user').name, now, now),
     ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
+    ...(silent ? [silentStmt(c.env.DB, id, true)] : []),
     markReminder(c.env.DB, id, e.startsAt, await getRemindDays(c.env.DB)),
   ]);
-  const notified = b.notifyNow && e.startsAt > now - DAY ? await notifyEvent(c, id, e, groups, false) : 0;
+  const notified = b.notifyNow && !silent && e.startsAt > now - DAY ? await notifyEvent(c, id, e, groups, false) : 0;
   return c.json({ id, notified });
 });
 
@@ -1227,16 +1236,20 @@ app.put('/events/:id', requireAdmin, async c => {
      WHERE id = ?`,
   ).bind(e.title, e.category, e.startsAt, e.endsAt, e.allDay ? 1 : 0, e.location, e.description, Date.now(), id).run();
   if (!res.meta.changes) return fail(c, 404, 'Termin nicht gefunden');
+  const target = groups ?? (await c.env.DB.prepare(`SELECT group_id FROM event_groups WHERE event_id = ?`).bind(id)
+    .all<{ group_id: string }>()).results.map(x => x.group_id);
+  // „nur im Kalender“ gibt es nur ohne Zielgruppe; fehlt die Angabe (ältere App-Version), bleibt es, wie es war
+  const silentIn = target.length ? false : typeof b.silent === 'boolean' ? b.silent : null;
   await c.env.DB.batch([
     ...(groups ? [
       c.env.DB.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
       ...groups.map(g => c.env.DB.prepare(`INSERT INTO event_groups VALUES (?, ?)`).bind(id, g)),
     ] : []),
+    ...(silentIn === null ? [] : [silentStmt(c.env.DB, id, silentIn)]),
     markReminder(c.env.DB, id, e.startsAt, await getRemindDays(c.env.DB)),
   ]);
-  const target = groups ?? (await c.env.DB.prepare(`SELECT group_id FROM event_groups WHERE event_id = ?`).bind(id)
-    .all<{ group_id: string }>()).results.map(x => x.group_id);
-  const notified = b.notifyNow && e.startsAt > Date.now() - DAY ? await notifyEvent(c, id, e, target, true) : 0;
+  const silent = silentIn ?? !!(await c.env.DB.prepare(`SELECT 1 AS x FROM event_silent WHERE event_id = ?`).bind(id).first());
+  const notified = b.notifyNow && !silent && e.startsAt > Date.now() - DAY ? await notifyEvent(c, id, e, target, true) : 0;
   return c.json({ ok: true, notified });
 });
 
@@ -1246,6 +1259,7 @@ app.delete('/events/:id', requireAdmin, async c => {
     c.env.DB.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
+    c.env.DB.prepare(`DELETE FROM event_silent WHERE event_id = ?`).bind(id),
     c.env.DB.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
   ]);
   return c.json({ ok: true });
@@ -1261,6 +1275,7 @@ const planDeleteStmts = (db: D1Database, ids: string[]) => ids.flatMap(id => [
   db.prepare(`DELETE FROM event_groups WHERE event_id = ?`).bind(id),
   db.prepare(`DELETE FROM event_push WHERE event_id = ?`).bind(id),
   db.prepare(`DELETE FROM plan_events WHERE event_id = ?`).bind(id),
+  db.prepare(`DELETE FROM event_silent WHERE event_id = ?`).bind(id),
   db.prepare(`DELETE FROM events WHERE id = ?`).bind(id),
 ]);
 

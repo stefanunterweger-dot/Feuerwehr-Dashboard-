@@ -138,6 +138,7 @@ export async function queueReminders(db: D1Database): Promise<number> {
     `SELECT e.id, e.title, e.starts_at, e.all_day, e.location FROM events e
      LEFT JOIN event_push p ON p.event_id = e.id
      WHERE e.starts_at > ? AND e.starts_at <= ? AND (p.event_id IS NULL OR p.reminder_at IS NULL)
+       AND NOT EXISTS (SELECT 1 FROM event_silent s WHERE s.event_id = e.id)
      ORDER BY e.starts_at LIMIT 8`,
   ).bind(now, now + days * DAY).all<{ id: string; title: string; starts_at: number; all_day: number; location: string }>();
   if (!results.length) return 0;
