@@ -115,14 +115,31 @@ export function AdminPage() {
   );
 }
 
-/** „Gerade aktiv“: App in den letzten 10 Minuten benutzt („zuletzt aktiv“ wird höchstens alle 5 Minuten gespeichert) */
+/** „Gerade aktiv“: App in den letzten 10 Minuten im Vordergrund („zuletzt aktiv“ wird höchstens alle 5 Minuten gespeichert) */
 const ACTIVE_WINDOW = 10 * 60_000;
 const WEEK = 7 * 86_400_000;
 const isActiveNow = (lastSeen: number, now = Date.now()) => now - lastSeen <= ACTIVE_WINDOW;
 const activityText = (lastSeen: number, now = Date.now()) =>
   (isActiveNow(lastSeen, now) ? 'gerade aktiv' : `zuletzt aktiv ${formatLastSeen(lastSeen, now)}`);
+const lastSeenText = (lastSeen: number) => (isActiveNow(lastSeen) ? 'gerade aktiv' : formatLastSeen(lastSeen));
+/** Letzte Nutzung eines Mitglieds (bleibt auch nach dem Entfernen des Geräts bekannt) */
+const lastSeenOf = (m: Member) => m.lastSeen ?? m.device?.lastSeen ?? null;
 
-type ActivityGroup = { id: string; title: string; members: Member[] };
+type ActivityBucket = 'now' | 'today' | 'week' | 'older' | 'never';
+const BUCKETS: { id: ActivityBucket; title: string }[] = [
+  { id: 'now', title: 'Gerade aktiv' },
+  { id: 'today', title: 'Heute' },
+  { id: 'week', title: 'Letzte 7 Tage' },
+  { id: 'older', title: 'Länger als 7 Tage nicht' },
+  { id: 'never', title: 'Noch nie aktiv' },
+];
+/** Jedes Mitglied genau einer Gruppe zuordnen – die erste passende gilt (kurz nach Mitternacht also „Gerade aktiv“) */
+function bucketOf(lastSeen: number | null, now: number): ActivityBucket {
+  if (lastSeen == null) return 'never';
+  if (isActiveNow(lastSeen, now)) return 'now';
+  if (lastSeen >= startOfDay(now)) return 'today';
+  return now - lastSeen <= WEEK ? 'week' : 'older';
+}
 
 /**
  * Wer nutzt die App gerade, wer war wann zuletzt aktiv? Angemeldet bleibt man auf einem registrierten Gerät dauerhaft –
@@ -151,32 +168,32 @@ function ActivityCard({ members, withDevice, onSelect, onRefresh }: {
     void onRefresh().finally(() => { setNow(Date.now()); setBusy(false); });
   };
 
-  const seen = members.filter(m => m.device).sort((a, b) => b.device!.lastSeen - a.device!.lastSeen);
+  const sorted = [...members].sort((a, b) => (lastSeenOf(b) ?? 0) - (lastSeenOf(a) ?? 0));
+  const groups = BUCKETS.map(g => ({ ...g, members: sorted.filter(m => bucketOf(lastSeenOf(m), now) === g.id) }));
+  // Kacheln je für sich gezählt: „heute“ = seit Mitternacht, „7 Tage“ = in den letzten 7 × 24 Stunden
+  const seen = sorted.map(lastSeenOf).filter((t): t is number => t != null);
   const today = startOfDay(now);
-  const groups: ActivityGroup[] = [
-    { id: 'now', title: 'Gerade aktiv', members: seen.filter(m => isActiveNow(m.device!.lastSeen, now)) },
-    { id: 'today', title: 'Heute', members: seen.filter(m => !isActiveNow(m.device!.lastSeen, now) && m.device!.lastSeen >= today) },
-    { id: 'week', title: 'Letzte 7 Tage', members: seen.filter(m => m.device!.lastSeen < today && now - m.device!.lastSeen <= WEEK) },
-    { id: 'older', title: 'Länger als 7 Tage nicht', members: seen.filter(m => m.device!.lastSeen < today && now - m.device!.lastSeen > WEEK) },
-    { id: 'never', title: 'Noch kein Gerät registriert', members: members.filter(m => !m.device) },
-  ];
-  const [activeNow, todayOnly, week, older] = groups.map(g => g.members.length);
+  const counts = {
+    now: seen.filter(t => isActiveNow(t, now)).length,
+    today: seen.filter(t => t >= today).length,
+    week: seen.filter(t => now - t <= WEEK).length,
+    older: seen.filter(t => now - t > WEEK).length,
+  };
 
-  const row = (m: Member) => (
-    <button key={m.id} className="list-item" onClick={() => onSelect(m)}>
-      <MemberAvatar m={m} />
-      <span className="grow" style={{ flex: 1, minWidth: 0 }}>
-        <div className="title">{m.name}{m.id === me?.id && <span className="muted"> (du)</span>}</div>
-        <div className="sub">
-          {m.device
-            ? [formatLastSeen(m.device.lastSeen, now), m.deviceCount > 1 ? `${m.deviceCount} Geräte, zuletzt ${m.device.label}` : m.device.label]
-                .filter(Boolean).join(' · ')
-            : 'noch nie angemeldet'}
-        </div>
-      </span>
-      <ChevronRight className="chev" />
-    </button>
-  );
+  const row = (m: Member) => {
+    const t = lastSeenOf(m);
+    const device = m.device ? (m.deviceCount > 1 ? `${m.deviceCount} Geräte, zuletzt ${m.device.label}` : m.device.label) : 'kein Gerät registriert';
+    return (
+      <button key={m.id} className="list-item" onClick={() => onSelect(m)}>
+        <MemberAvatar m={m} />
+        <span className="grow" style={{ flex: 1, minWidth: 0 }}>
+          <div className="title">{m.name}{m.id === me?.id && <span className="muted"> (du)</span>}</div>
+          <div className="sub">{[t != null ? formatLastSeen(t, now) : 'noch nie aktiv', device].filter(Boolean).join(' · ')}</div>
+        </span>
+        <ChevronRight className="chev" />
+      </button>
+    );
+  };
 
   return (
     <div className="card stack">
@@ -185,12 +202,12 @@ function ActivityCard({ members, withDevice, onSelect, onRefresh }: {
         <button className="btn small ghost" onClick={refresh} disabled={busy} aria-label="Aktivität aktualisieren"><RefreshCw /> Aktualisieren</button>
       </div>
       <div className="stats activity-stats">
-        <div className="stat live"><div className="v">{activeNow}</div><div className="l">gerade aktiv</div></div>
-        <div className="stat"><div className="v">{activeNow + todayOnly}</div><div className="l">heute aktiv</div></div>
-        <div className="stat"><div className="v">{activeNow + todayOnly + week}</div><div className="l">in den letzten 7 Tagen</div></div>
-        <div className="stat"><div className="v">{older}</div><div className="l">länger nicht aktiv</div></div>
+        <div className="stat live"><div className="v">{counts.now}</div><div className="l">gerade aktiv</div></div>
+        <div className="stat"><div className="v">{counts.today}</div><div className="l">heute aktiv</div></div>
+        <div className="stat"><div className="v">{counts.week}</div><div className="l">in den letzten 7 Tagen</div></div>
+        <div className="stat"><div className="v">{counts.older}</div><div className="l">länger nicht aktiv</div></div>
       </div>
-      {activeNow
+      {groups[0].members.length
         ? <div className="list">{groups[0].members.map(row)}</div>
         : <div className="small muted">Gerade nutzt niemand die App.</div>}
       <details className="activity-all">
@@ -204,8 +221,9 @@ function ActivityCard({ members, withDevice, onSelect, onRefresh }: {
       </details>
       <p className="small muted" style={{ margin: 0 }}>
         Auf einem registrierten Gerät bleibt man dauerhaft angemeldet – angemeldet {withDevice === 1 ? 'ist also 1 Mitglied' : `sind also ${withDevice} Mitglieder`}.
-        Hier siehst du, wann jemand die App zuletzt benutzt hat. „Gerade aktiv“ heißt: in den letzten 10 Minuten.
-        Gespeichert wird je Gerät nur der letzte Zeitpunkt (auf 5 Minuten genau), kein Verlauf.
+        Hier siehst du, wann jemand die App zuletzt benutzt hat. „Gerade aktiv“ heißt: App in den letzten 10 Minuten offen
+        (im Vordergrund). Gespeichert wird nur der letzte Zeitpunkt (auf 5 Minuten genau), kein Verlauf – er bleibt auch
+        erhalten, wenn ein Gerät entfernt wird.
       </p>
     </div>
   );
@@ -235,8 +253,8 @@ function MemberList({ members, groups, onSelect, empty }: { members: Member[]; g
             <div className="title">{m.name} {m.role === 'admin' && <span className="badge">Admin</span>}</div>
             <div className="sub">
               {[m.rank, m.device
-                ? `${m.deviceCount > 1 ? `${m.deviceCount} Geräte, zuletzt ${m.device.label}` : m.device.label}, ${activityText(m.device.lastSeen)}`
-                : 'kein Gerät registriert'].filter(Boolean).join(' · ')}
+                ? `${m.deviceCount > 1 ? `${m.deviceCount} Geräte, zuletzt ${m.device.label}` : m.device.label}, ${activityText(lastSeenOf(m) ?? m.device.lastSeen)}`
+                : `kein Gerät registriert${m.lastSeen ? `, ${activityText(m.lastSeen)}` : ''}`].filter(Boolean).join(' · ')}
             </div>
             {m.groups.length > 0 && <div className="sub" style={{ fontWeight: 600 }}>{m.groups.map(id => groups.find(g => g.id === id)?.name).filter(Boolean).join(', ')}</div>}
             {!m.passNumber && <div className="sub warn"><TriangleAlert aria-hidden="true" /> Feuerwehrpassnummer fehlt</div>}
@@ -615,15 +633,18 @@ function EditMemberSheet({ member, categories, groups, onClose, onSaved }: {
             <>
               <div className="kv"><span className="k">{member.deviceCount > 1 ? 'Zuletzt benutzt' : 'Gerät'}</span><span className="v">{member.device.label}</span></div>
               <div className="kv"><span className="k">Registriert</span><span className="v">{formatDateTime(member.device.createdAt)}</span></div>
-              <div className="kv"><span className="k">Zuletzt aktiv</span><span className="v">{isActiveNow(member.device.lastSeen) ? 'gerade aktiv' : formatLastSeen(member.device.lastSeen)}</span></div>
+              <div className="kv"><span className="k">Zuletzt aktiv</span><span className="v">{lastSeenText(lastSeenOf(member) ?? member.device.lastSeen)}</span></div>
               {self
                 ? <div className="small muted">Deine eigenen Geräte verwaltest du unter „Mein Konto“.</div>
                 : <button className="btn danger" onClick={removeDevice}><Trash2 /> {member.deviceCount > 1 ? 'Alle Geräte entfernen' : 'Gerät entfernen'}</button>}
             </>
           ) : (
-            <div className="small muted">
-              Kein Gerät registriert. {member.name} öffnet die App und meldet sich mit Vorname, Nachname und Feuerwehrpassnummer an.
-            </div>
+            <>
+              {member.lastSeen && <div className="kv"><span className="k">Zuletzt aktiv</span><span className="v">{lastSeenText(member.lastSeen)}</span></div>}
+              <div className="small muted">
+                Kein Gerät registriert. {member.name} öffnet die App und meldet sich mit Vorname, Nachname und Feuerwehrpassnummer an.
+              </div>
+            </>
           )}
         </div>
 

@@ -77,7 +77,10 @@ const DEVICE_COOKIE = 'ffs_device';
 const DEVICE_MAX_AGE = 400 * 86_400; // Sekunden – Höchstwert, den Browser für Cookies akzeptieren
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-/** „Zuletzt aktiv“ je Gerät höchstens alle 5 Minuten schreiben (Admin-Übersicht „Aktivität“; nur letzter Zeitpunkt, kein Verlauf) */
+/**
+ * „Zuletzt aktiv“ höchstens alle 5 Minuten schreiben (Admin-Übersicht „Aktivität“; nur letzter Zeitpunkt, kein Verlauf):
+ * je Gerät (devices.last_seen) und je Mitglied (members.last_login – bleibt erhalten, wenn ein Gerät entfernt wird)
+ */
 const SEEN_STEP = 5 * 60_000;
 const MAX_ADMIN_DEVICES = 5;
 const PAIR_TTL = 10 * 60_000;
@@ -166,11 +169,13 @@ async function registerDevice(c: C, memberId: string, label: string, mode: 'repl
   const db = c.env.DB;
   const values = [randomHex(8), memberId, await tokenHash(c, token), label, now, now];
   const insert = `INSERT INTO devices (id, member_id, token_hash, label, created_at, last_seen) SELECT ?, ?, ?, ?, ?, ?`;
+  const seen = db.prepare(`UPDATE members SET last_login = ? WHERE id = ?`).bind(now, memberId); // „zuletzt aktiv“ je Mitglied
   if (mode === 'replace') {
     await db.batch([
       db.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId), // neues Gerät = neues Abo
       db.prepare(`DELETE FROM devices WHERE member_id = ?`).bind(memberId),
       db.prepare(insert).bind(...values),
+      seen,
     ]);
   } else {
     const res = await db.prepare(
@@ -180,7 +185,7 @@ async function registerDevice(c: C, memberId: string, label: string, mode: 'repl
     ).bind(...values, memberId).run();
     if (!res.meta.changes) return false; // schon ein Gerät bzw. Höchstzahl erreicht
     // erstes Gerät: alte Abos ohne Gerät (z. B. vom entfernten Handy) aufräumen
-    if (mode === 'first') await db.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId).run();
+    await db.batch(mode === 'first' ? [db.prepare(`DELETE FROM push_subs WHERE member_id = ?`).bind(memberId), seen] : [seen]);
   }
   setDeviceCookie(c, token);
   return true;
@@ -250,7 +255,11 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set('deviceId', row.device_id);
   // "zuletzt aktiv" höchstens alle 5 Minuten schreiben und dabei das Cookie verlängern (altes Cookie sofort umziehen)
   if (Date.now() - row.last_seen > SEEN_STEP) {
-    await c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(Date.now(), row.device_id).run();
+    const now = Date.now();
+    await c.env.DB.batch([
+      c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(now, row.device_id),
+      c.env.DB.prepare(`UPDATE members SET last_login = ? WHERE id = ?`).bind(now, row.id),
+    ]);
     setDeviceCookie(c, token);
   } else if (found.legacy) {
     setDeviceCookie(c, token);
@@ -517,6 +526,7 @@ app.post('/reset-request', async c => {
 // ---------- Angemeldet
 
 app.use('/me', requireUser);
+app.use('/ping', requireUser);
 app.use('/logout', requireUser);
 app.use('/settings', requireUser);
 app.use('/einsatz', requireUser);
@@ -527,6 +537,9 @@ app.use('/members', requireUser, requireAdmin);
 app.use('/members/*', requireUser, requireAdmin);
 app.use('/admin/*', requireUser, requireAdmin);
 app.use('/rk/*', requireUser);
+
+/** Lebenszeichen der offenen App (alle paar Minuten, solange sie im Vordergrund ist) – zählt für „zuletzt aktiv“ */
+app.post('/ping', c => c.json({ ok: true }));
 
 app.get('/me', async c => {
   const { results } = await c.env.DB.prepare(`SELECT key, value FROM settings WHERE key IN ('archiveVisibility', 'tabOrder', 'design')`)
@@ -864,11 +877,12 @@ app.get('/members', async c => {
      LEFT JOIN member_login l ON l.member_id = m.id
      ORDER BY m.name`,
   ).all<MemberRow & {
-    device_label: string | null; device_created: number | null; device_seen: number | null; device_count: number; quiz_count: number;
+    device_label: string | null; device_created: number | null; device_seen: number | null; device_count: number; quiz_count: number; last_login: number | null;
     first_name: string | null; last_name: string | null; pass_number: string | null; group_ids: string | null; phone: string | null;
   }>();
   const members: Member[] = results.map(r => ({
     ...toMe(r),
+    lastSeen: Math.max(r.device_seen ?? 0, r.last_login ?? 0) || null,
     firstName: r.first_name ?? r.name.split(' ').slice(0, -1).join(' '),
     lastName: r.last_name ?? r.name.split(' ').slice(-1).join(''),
     passNumber: r.pass_number,

@@ -268,12 +268,13 @@ hell und dunkel, je nach Einstellung des Handys (Nachteinsatz ist immer dunkel).
   Einsatzkarten-Durchleitung fürs iPhone). Preview-Zugriffsschutz (Cloudflare Access) nicht einschalten, sonst ist die
   Durchleitung gesperrt. Die Einsatzkarte am iPhone zählt auf das gemeinsame Gratis-Kontingent (100.000 Aufrufe/Tag) –
   unter Metrics lässt sich das beobachten.
-- **Wer nutzt die App?** Admin-Bereich → Karte **Aktivität** (ganz oben): wie viele Kameraden gerade (letzte
-  10 Minuten), heute, in den letzten 7 Tagen und länger nicht aktiv waren, darunter die Namen derer, die gerade aktiv
+- **Wer nutzt die App?** Admin-Bereich → Karte **Aktivität** (ganz oben): wie viele Kameraden gerade (App in den
+  letzten 10 Minuten im Vordergrund offen), heute, in den letzten 7 Tagen und länger nicht aktiv waren, darunter die Namen derer, die gerade aktiv
   sind. **„Alle Mitglieder nach letzter Nutzung“** klappt die ganze Liste auf, Antippen öffnet das Mitglied. Die Karte
   lädt sich jede Minute selbst nach. Auf einem registrierten Gerät bleibt man dauerhaft angemeldet – aussagekräftig ist
-  daher der Zeitpunkt der letzten Nutzung. Gespeichert wird je Gerät nur dieser letzte Zeitpunkt (auf 5 Minuten genau),
-  kein Verlauf.
+  daher der Zeitpunkt der letzten Nutzung. Gespeichert wird nur dieser letzte Zeitpunkt (auf 5 Minuten genau), kein
+  Verlauf. Er bleibt auch erhalten, wenn ein Gerät entfernt wird. Die offene App meldet sich dafür alle paar Minuten
+  kurz beim Server, aber nur im Vordergrund.
 - **Mehrere Geräte für Administratoren** (z. B. Handy und PC): Kameraden haben genau ein Gerät, Admins bis zu fünf.
   Am schon angemeldeten Gerät **Mein Konto (Personen-Symbol oben rechts) → Weiteres Gerät hinzufügen** → es erscheint
   ein QR-Code mit einem Kopplungscode (10 Minuten gültig, nur einmal). Am neuen Gerät den QR-Code scannen – oder die App

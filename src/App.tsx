@@ -13,6 +13,7 @@ import { AccountSheet } from './screens/AccountSheet';
 import { applyDesign } from './lib/design';
 import { HelpSheet } from './help/HelpSheet';
 import { HELP } from './help/content';
+import { api } from './lib/api';
 
 // Bereiche werden erst beim Öffnen geladen → schnellerer Start bei schlechtem Netz.
 // Kurz nach dem Start werden alle im Hintergrund nachgeladen, damit sie auch offline verfügbar sind.
@@ -77,6 +78,9 @@ const PAGES: Record<TabId, ComponentType<PageProps>> = {
 // Adresse: #tab oder #tab?parameter (z. B. #gefahrstoff?un=1203)
 const tabFromHash = () => location.hash.replace('#', '').split('?')[0] || 'live';
 
+/** Abstand der Lebenszeichen (der Server speichert höchstens alle 5 Minuten; „gerade aktiv“ = letzte 10 Minuten) */
+const PING_MS = 4 * 60_000;
+
 export function App() {
   const { phase } = useAuth();
   if (phase === 'loading') return <div className="login splash" aria-busy="true"><LoginLogos /></div>;
@@ -107,6 +111,21 @@ function MainApp() {
   useEffect(() => {
     const t = setTimeout(() => Object.values(loaders).forEach(load => void load().catch(() => {})), 3000);
     return () => clearTimeout(t);
+  }, []);
+
+  // Lebenszeichen für „zuletzt aktiv“ (Administration → Aktivität), auch in Reitern ohne eigene Server-Abfragen:
+  // beim Zurückholen in den Vordergrund und alle 4 Minuten, solange die App sichtbar ist – im Hintergrund nie.
+  // Beim Start nicht nötig: die Anmeldung (/me) zählt schon.
+  useEffect(() => {
+    let last = Date.now();
+    const ping = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return;
+      last = Date.now();
+      api.post('/ping').catch(() => {});
+    };
+    const timer = setInterval(ping, PING_MS);
+    document.addEventListener('visibilitychange', ping);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', ping); };
   }, []);
 
   useEffect(() => {

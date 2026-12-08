@@ -98,6 +98,8 @@ export interface Member extends Me {
   device: DeviceInfo | null;
   /** Anzahl registrierter Geräte */
   deviceCount: number;
+  /** Zuletzt aktiv (ms) – auch nach dem Entfernen des Geräts bekannt; null = noch nie */
+  lastSeen: number | null;
   quizCount: number;
   /** Zuteilungen (Gruppen-IDs) */
   groups: string[];

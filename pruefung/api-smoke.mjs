@@ -288,8 +288,17 @@ await step('Admin sieht Geräte und entfernt eines – das Gerät ist sofort abg
   const members = (await admin('GET', '/members')).data;
   assert.equal(members.find(m => m.id === maxId).device.label, 'Android');
   assert.equal(members.find(m => m.id === annaId).device, null);
+  const seenBefore = members.find(m => m.id === maxId).lastSeen;
+  assert.ok(seenBefore > 0, 'zuletzt aktiv je Mitglied');
+  // Lebenszeichen der offenen App: nur mit registriertem Gerät
+  assert.deepEqual((await max('POST', '/ping')).data, { ok: true });
+  assert.equal((await device()('POST', '/ping')).status, 401);
   assert.equal((await admin('DELETE', '/members/' + maxId + '/device')).status, 200);
   assert.equal((await max('GET', '/me')).status, 401);
+  // „zuletzt aktiv“ bleibt nach dem Entfernen des Geräts erhalten
+  const after = (await admin('GET', '/members')).data.find(m => m.id === maxId);
+  assert.equal(after.device, null);
+  assert.ok(after.lastSeen >= seenBefore, 'zuletzt aktiv bleibt erhalten');
   const newPhone = device();
   assert.equal((await newPhone('POST', '/register', MAX)).status, 200);
 });

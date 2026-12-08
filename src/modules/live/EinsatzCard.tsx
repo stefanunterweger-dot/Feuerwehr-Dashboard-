@@ -72,7 +72,8 @@ export function EinsatzCard({ navigateTo, onActiveChange, mapBelow }: {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, REFRESH_MS);
+    // nur im Vordergrund nachladen (im Hintergrund unnötig; zählt sonst auch für „zuletzt aktiv“ in der Administration)
+    const t = setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
     const onVisible = () => document.visibilityState === 'visible' && load();
     document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVisible); };

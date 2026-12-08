@@ -390,6 +390,12 @@ const MIGRATIONS: string[][] = [
       event_id TEXT PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE
     )`,
   ],
+  // „Zuletzt aktiv“ auch je Mitglied (members.last_login), damit es nach dem Entfernen eines Geräts erhalten bleibt:
+  // einmal aus den vorhandenen Geräten übernehmen (wiederholbar – setzt nur spätere Zeitpunkte)
+  [
+    `UPDATE members SET last_login = (SELECT MAX(d.last_seen) FROM devices d WHERE d.member_id = members.id)
+     WHERE (SELECT MAX(d.last_seen) FROM devices d WHERE d.member_id = members.id) > COALESCE(last_login, 0)`,
+  ],
 ];
 
 let ready: Promise<void> | null = null;
