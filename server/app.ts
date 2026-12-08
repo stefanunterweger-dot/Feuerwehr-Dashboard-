@@ -77,6 +77,8 @@ const DEVICE_COOKIE = 'ffs_device';
 const DEVICE_MAX_AGE = 400 * 86_400; // Sekunden – Höchstwert, den Browser für Cookies akzeptieren
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+/** „Zuletzt aktiv“ je Gerät höchstens alle 5 Minuten schreiben (Admin-Übersicht „Aktivität“; nur letzter Zeitpunkt, kein Verlauf) */
+const SEEN_STEP = 5 * 60_000;
 const MAX_ADMIN_DEVICES = 5;
 const PAIR_TTL = 10 * 60_000;
 const LIVE_HOST = 'feuerwehr.einsatz.or.at';
@@ -246,8 +248,8 @@ const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   }
   c.set('user', toMe(row));
   c.set('deviceId', row.device_id);
-  // "zuletzt aktiv" höchstens stündlich schreiben und dabei das Cookie verlängern (altes Cookie sofort umziehen)
-  if (Date.now() - row.last_seen > HOUR) {
+  // "zuletzt aktiv" höchstens alle 5 Minuten schreiben und dabei das Cookie verlängern (altes Cookie sofort umziehen)
+  if (Date.now() - row.last_seen > SEEN_STEP) {
     await c.env.DB.prepare(`UPDATE devices SET last_seen = ? WHERE id = ?`).bind(Date.now(), row.device_id).run();
     setDeviceCookie(c, token);
   } else if (found.legacy) {
